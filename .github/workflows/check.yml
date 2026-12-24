@@ -1,0 +1,41 @@
+name: Simulator check
+on:
+  push:
+    branches: [ios-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npx expo prebuild --platform ios --no-install && cd ios && pod install
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/MoneyMoves.xcworkspace -scheme MoneyMoves -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -derivedDataPath build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- > x.log || (grep error: x.log; tail -40 x.log; exit 1)
+      - name: Run
+        run: |
+          mkdir shots
+          xcrun simctl list devices available | grep iPhone | head
+          D=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[67]" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D
+          xcrun simctl install $D build/Build/Products/Release-iphonesimulator/MoneyMoves.app
+          B=ge.kirtadze.moneymoves
+          xcrun simctl launch $D $B; sleep 25; xcrun simctl io $D screenshot shots/1.png
+          C=$(xcrun simctl get_app_container $D $B data); ls "$C/Documents"
+          mkdir -p "$C/Documents/sms-inbox"
+          N=$(($(date +%s)*1000))
+          printf 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026' > "$C/Documents/sms-inbox/$N-a.txt"
+          printf 'Purchase: GEL12.90\nCard:***2222\nBOLT TAXI\n24.12.2026' > "$C/Documents/sms-inbox/$N-b.txt"
+          sleep 9; xcrun simctl io $D screenshot shots/2.png; ls -la "$C/Documents/sms-inbox"
+          xcrun simctl terminate $D $B
+          printf 'Purchase: GEL7.50\nCard:***2222\nNIKORA\n24.12.2026' > "$C/Documents/sms-inbox/$((N+1))-c.txt"
+          xcrun simctl launch $D $B; sleep 12; xcrun simctl io $D screenshot shots/3.png; ls "$C/Documents/sms-inbox"
+          ls ~/Library/Logs/DiagnosticReports | grep -i money || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: shots, path: shots, retention-days: 1 }
