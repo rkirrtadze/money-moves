@@ -21,7 +21,7 @@ const STEPS = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
   '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ ძებნით დაამატე *Append to Note*. ტექსტად აირჩიე *Shortcut Input*, შემდეგ ხაზზე დაწერე ---, ჩანიშვნად კი „ბანკი“ მიუთითე.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
