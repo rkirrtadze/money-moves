@@ -15,12 +15,16 @@ import { Txt } from './Txt';
 export type SettingsPage = 'voice' | 'sms' | 'backup';
 const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
 
+/** iOS 27: ავტომატიზაცია ცალკე გვერდზე აღარ არის, Shortcut-ის თავშია. „*“ ღილაკის სახელს გამოყოფს. */
 const STEPS = [
   'Notes-ში შექმენი ჩანიშვნა „ბანკი“.',
-  'Shortcuts → Automation → + → Message. „Message Contains“-ში ჩაწერე GEL.',
-  'აირჩიე Run Immediately, მერე New Blank Automation.',
-  'დაამატე Append to Note: ტექსტად Shortcut Input და შემდეგ ხაზზე ---, ჩანიშვნად „ბანკი“.',
-  'ხანდახან ჩანიშვნა მთლიანად დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. უკვე ჩაწერილი აღარ განმეორდება.',
+  'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
+  'აირჩიე *Automation*, მერე *Message*.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  'ქვემოთ ძებნით დაამატე *Append to Note*. ტექსტად აირჩიე *Shortcut Input*, შემდეგ ხაზზე დაწერე ---, ჩანიშვნად კი „ბანკი“ მიუთითე.',
+  'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
+  'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
 ];
 
 const ERRORS: Record<string, string> = {
@@ -147,10 +151,13 @@ function SmsPage() {
         {STEPS.map((step, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
             <Txt weight="bold" style={{ width: 16 }}>{i + 1}</Txt>
-            <Txt style={{ flex: 1 }}>{step}</Txt>
+            <Txt style={{ flex: 1 }}>{step.split('*').map((part, j) => (j % 2 ? <Txt key={j} weight="semibold">{part}</Txt> : part))}</Txt>
           </View>
         ))}
       </View>
+      <Note>თუ ბანკი ქართულად გწერს, მეორე ასეთივე Shortcut გააკეთე და GEL-ის ნაცვლად „ლარი“ ჩაწერე.</Note>
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>აპში გადმოტანა</Txt>
+      <Note>ხანდახან ჩანიშვნა მთლიანად დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. უკვე ჩაწერილი აღარ განმეორდება.</Note>
     </>
   );
 }

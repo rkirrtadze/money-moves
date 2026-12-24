@@ -44,7 +44,9 @@ function Label({ text, on, width, onWidth }: { text: string; on: boolean; width:
   const opening = useAnimatedStyle(() => ({ width: (width + 8) * p.get(), opacity: p.get() }));
   return (
     <Animated.View style={[styles.label, opening]}>
-      <Txt tight size={14} weight="semibold" numberOfLines={1} onLayout={(e) => onWidth(Math.ceil(e.nativeEvent.layout.width))} style={styles.text}>{text}</Txt>
+      <View style={styles.free}>
+        <Txt tight size={14} weight="semibold" numberOfLines={1} onLayout={(e) => onWidth(Math.ceil(e.nativeEvent.layout.width))}>{text}</Txt>
+      </View>
     </Animated.View>
   );
 }
@@ -54,7 +56,7 @@ const styles = StyleSheet.create({
   tabs: { height: 56, borderRadius: 28, padding: 4, flexDirection: 'row' },
   tab: { height: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   label: { height: 22, overflow: 'hidden' },
-  // ტექსტი ბუნებრივი სიგანით იზომება და არა ღია ნაწილის მიხედვით
-  text: { position: 'absolute', left: 8, top: 2 },
+  // ტექსტი ბუნებრივი სიგანით იზომება. ამ სივრცის გარეშე iPhone მას ღია ნაწილის სიგანეზე ჭრის
+  free: { position: 'absolute', left: 8, top: 2, width: 300, alignItems: 'flex-start' },
   mic: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 24px rgba(47,111,228,0.42)' },
 });
