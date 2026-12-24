@@ -184,3 +184,39 @@ test('SMS-ები ერთი ღილაკით: გადახდაც
   await settle();
   expect(screen.queryByLabelText(NAME)).toBeNull();
 });
+
+test('დოლარი უინტერნეტოდ იწერება და კავშირის აღდგენისას იმ დღის კურსით სწორდება', async () => {
+  const stored = () => db.loadExpenses().map((e) => [e.name, e.amount, e.foreign]);
+  await openAdd();
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'Netflix');
+  await fireEvent.changeText(screen.getByLabelText(AMOUNT), '10');
+  await fireEvent.press(screen.getByRole('radio', { name: 'დოლარი' }));
+  expect(screen.getByLabelText('თანხა დოლარებში').props.value).toBe('10');
+  expect(screen.getByText(/^≈ .*ბოლო ცნობილი კურსი/)).toBeTruthy();
+  await submit();
+  expect(stored()).toEqual([['Netflix', 2580, { currency: 'USD', amount: 1000, rate: 2.58, pending: true }]]);
+  expect(screen.getByText('$10')).toBeTruthy();
+
+  jest.mocked(fetch).mockImplementation(async () => ({
+    ok: true, json: async () => [{ currencies: [{ code: 'USD', quantity: 1, rate: 2.7 }, { code: 'EUR', quantity: 1, rate: 3 }] }],
+  }) as Response);
+  await type('სასტუმრო 20 ევრო');
+  expect(stored()).toEqual(expect.arrayContaining([
+    ['Netflix', 2700, { currency: 'USD', amount: 1000, rate: 2.7 }],
+    ['სასტუმრო', 6000, { currency: 'EUR', amount: 2000, rate: 3 }],
+  ]));
+  expect(screen.getByText(/^დაემატა: სასტუმრო €20 = 60/)).toBeTruthy();
+
+  // გასწორება: ჯერ თანხა, მერე ლარზე გადართვა
+  await fireEvent.press(screen.getByText('Netflix'));
+  await fireEvent.changeText(screen.getByLabelText('თანხა დოლარებში'), '20');
+  expect(screen.getByText(/^= 54/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(stored()).toContainEqual(['Netflix', 5400, { currency: 'USD', amount: 2000, rate: 2.7 }]);
+  await fireEvent.press(screen.getByText('Netflix'));
+  await fireEvent.press(screen.getByRole('radio', { name: 'ლარი' }));
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(stored()).toContainEqual(['Netflix', 2000, undefined]);
+});

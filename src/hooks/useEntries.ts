@@ -5,17 +5,19 @@ import * as db from '../db';
 import { askCategory } from '../gemini';
 import { isSmsId, newId } from '../id';
 import { addedLine, smsLines } from '../messages';
-import { money } from '../money';
+import { money, toLari } from '../money';
 import { readForm, type FormChoice } from '../parser/form';
 import { NO_NAME, parse, type Parsed } from '../parser/parse';
 import { isNameless, looksLikeBankSms, parseSms } from '../parser/sms';
 import { isIncome } from '../summary';
-import type { Expense } from '../types';
+import type { Currency, Expense } from '../types';
 import type { ExpenseStore } from './useExpenses';
+import type { RatesState } from './useRates';
 import type { ToastControls } from './useToast';
 
 type Options = {
   store: ExpenseStore;
+  rates: RatesState;
   toast: ToastControls;
   apiKey: string | null;
   /** ახალი ჩანაწერის თვე ეკრანზე უნდა გამოჩნდეს */
@@ -26,7 +28,17 @@ type Options = {
 };
 
 /** ჩაწერა ხმით, „+“ ფანჯრიდან ან SMS-იდან, გასწორება და წაშლა. */
-export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: Options) {
+export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdded }: Options) {
+  /** ვალუტაში ნათქვამი თანხა ლარად */
+  const priced = (p: { amount: number; currency?: Currency; date: string }): Pick<Expense, 'amount' | 'foreign'> => {
+    if (!p.currency) return { amount: p.amount };
+    const { rate, pending } = rates.now(p.currency, p.date);
+    return { amount: toLari(p.amount, rate), foreign: { currency: p.currency, amount: p.amount, rate, ...(pending && { pending }) } };
+  };
+  const settle = () => {
+    rates.settle().then((fixed) => { for (const [before, after] of fixed) toast.replaceLine(addedLine(before), addedLine(after)); });
+  };
+
   /** უცნობ სიტყვას კატეგორიას Gemini ურჩევს. თუ ვერ შეძლო, ჩანაწერი „სხვაში“ რჩება. */
   const askAI = async (e: Expense) => {
     if (!apiKey) return;
@@ -37,7 +49,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
     if (!now || now.category !== 'other' || now.name !== e.name) return;
     store.upsert([{ ...now, category }]);
     store.learn(e.name, category);
-    toast.replaceLine(addedLine(e), addedLine({ ...e, category }));
+    toast.replaceLine(addedLine(now), addedLine({ ...now, category }));
   };
 
   const addSms = (text: string): Expense[] => {
@@ -46,7 +58,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
     const fresh = items.filter((p) => !known.has(p.id));
     const created = Date.now();
     const list = fresh.map((p, i): Expense => ({
-      id: p.id, name: p.name, amount: p.amount, category: p.category ?? 'other', date: p.date, createdAt: created + i,
+      id: p.id, name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i,
     }));
     if (list.length) {
       store.upsert(list);
@@ -57,6 +69,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
       smsLines(list, items.length - fresh.length, skipped),
       list.length ? [{ label: 'გაუქმება', run: () => store.remove(list) }] : undefined,
     );
+    settle();
     // Gemini-ს მხოლოდ მაღაზიის სახელი ეგზავნება, SMS-ის ტექსტი — არასდროს
     fresh.forEach((p, i) => { if (p.category === null) askAI(list[i]); });
     return list;
@@ -65,7 +78,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
     const created = Date.now();
     const list = items.map((p, i): Expense => ({
-      id: newId(), name: p.name, amount: p.amount, category: p.category ?? 'other', date: p.date, createdAt: created + i,
+      id: newId(), name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i,
     }));
     store.upsert(list);
     onAdded(list);
@@ -84,6 +97,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
       ...(unknown >= 0 ? [{ label: 'კატეგორიის არჩევა', run: choose }] : []),
       { label: 'გაუქმება', run: () => store.remove(list) },
     ]);
+    settle();
     items.forEach((p, i) => { if (p.category === null && p.name !== NO_NAME) askAI(list[i]); });
     return list;
   };
@@ -105,6 +119,7 @@ export function useEntries({ store, toast, apiKey, onMonth, onEdit, onAdded }: O
 
   const save = (before: Expense, after: Expense) => {
     store.upsert([after]);
+    settle();
     // ტიპის შეცვლა ამ ერთ ჩანაწერს ეხება: იმავე სახელზე ფული ორივე მიმართულებით შეიძლება მოძრაობდეს
     const sameKind = isIncome(after) === isIncome(before);
     if (sameKind && after.category !== before.category && !isNameless(after.name)) store.learn(after.name, after.category);

@@ -26,3 +26,5 @@ jest.mock('../../src/speech', () => ({ speechAvailable: () => true, speechNeedsK
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 // ტელეფონის UI ნაკადს ამზადებს; ტესტში ასეთი ნაკადი არ არის
 jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({ installUIRuntimeBindings: () => {} }));
+// ინტერნეტი ტესტში არ არის; კურსს ის ტესტი აძლევს, რომელსაც სჭირდება
+globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline')));

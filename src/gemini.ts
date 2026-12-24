@@ -75,7 +75,7 @@ export async function transcribe(key: string, base64: string, mimeType: string):
       {
         text:
           'Transcribe this Georgian (ka-GE) speech verbatim, in Georgian script. It is a note for a personal expense diary: ' +
-          'purchases with amounts in lari and tetri. Write every number exactly as spoken, in Georgian words, never as digits, ' +
+          'purchases with amounts in lari and tetri, sometimes in dollars or euros. Write every number exactly as spoken, in Georgian words, never as digits, ' +
           'and keep every part of a compound number (for example the hundreds). Do not translate, correct, summarise or add anything. ' +
           'If there is no intelligible speech, return an empty string.',
       },

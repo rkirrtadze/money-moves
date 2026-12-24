@@ -1,11 +1,13 @@
+import type { Currency } from '../types.ts';
 import { addDays, fromISO, MONTHS, toISO, WEEKDAYS } from '../dates.ts';
 import { categorize, nominative, type CategoryId } from './categories.ts';
 import { canJoin, openTwenty, wordToNumber } from './numbers.ts';
 
 export type Parsed = {
   name: string;
-  /** მთელი თეთრები */
+  /** მთელი თეთრები, ან ცენტები, თუ currency წერია */
   amount: number;
+  currency?: Currency;
   /** null — სიტყვა უცნობია */
   category: CategoryId | null;
   /** YYYY-MM-DD */
@@ -18,13 +20,21 @@ export const NO_NAME = 'ხარჯი';
 
 type Token =
   | { t: 'word'; text: string }
-  | { t: 'num'; value: number; marked: boolean } // value თეთრებში; marked: ახლავს „ლარი“ ან „თეთრი“
+  | { t: 'num'; value: number; marked: boolean; currency?: Currency } // value თეთრებში ან ცენტებში; marked: ახლავს „ლარი“, „თეთრი“ ან ვალუტა
   | { t: 'date'; date: string }
   | { t: 'and' }
   | { t: 'sep' };
 
 const LARI = /^(ლარ(ი|ად|ის|ს|ია|ში|იან(ი|ს)?|ამდე)?|ლ|₾|gel|lari)$/;
 const TETRI = /^(თეთრ(ი|ად|ის|ს|ია|იანი)?|თ)$/;
+const FOREIGN: [Currency, RegExp][] = [
+  ['USD', /^(დოლარ(ი|ად|ის|ს|ია|ში|იანი|ამდე)?|ბაქს(ი|ად|ის|ს)?|\$|usd)$/],
+  ['EUR', /^(ევრო(დ|ს|ა|ში|იანი|მდე)?|€|eur)$/],
+];
+const foreign = (word = '') => FOREIGN.find(([, re]) => re.test(word))?.[0];
+const CENT = /^(ცენტ(ი|ად|ის|ს|ია|იანი)?)$/;
+/** რიცხვის წინ მხოლოდ ნიშანი და კოდი იწერება: „$10“, „USD 10“ */
+const BEFORE = /^(\$|€|usd|eur)$/;
 const COUNT_UNIT = /^(ც|ცალი?|კგ|კილო|კილოგრამი?|ლიტრი?|ჭიქა|ბოთლი?|პაკეტი|კოლოფი|შეკვრა|გრამი?|გრ|ჯერ|კაცზე|კაცი)$/;
 const SEPARATOR = /^(კიდევ|მერე|შემდეგ|ასევე|აგრეთვე|პლუს)$/;
 const NOISE =
@@ -39,7 +49,8 @@ function tokenizeRaw(input: string): string[] {
     .replace(/(\d),(?=\d{3}(?!\d))/g, '$1') // 1,200 → 1200
     .replace(/([\d]+(?:․\d+)?)(?=[^\d\s․.,;])/g, '$1 ') // 60ლ → 60 ლ
     .replace(/გუშინ\s+წინ(ა|აზე)?(?=\s|$)/g, 'გუშინწინ')
-    .replace(/₾/g, ' ₾ ')
+    .replace(/[₾$€]/g, ' $& ')
+    .replace(/აშშ[-\s]+(?=დოლარ)/g, '')
     .replace(/[,;\n]+/g, ' , ')
     .replace(/[.!?]+(?=\s|$)/g, ' , ')
     .replace(/[„“”"«»()+:]/g, ' ')
@@ -118,7 +129,8 @@ function lex(input: string, today: string): Token[] {
     const wd = weekdayDate(w, today);
     if (wd) { out.push({ t: 'date', date: wd }); i++; continue; }
 
-    const num = readNumber(i);
+    const before = BEFORE.test(w) && readNumber(i + 1) ? foreign(w) : undefined;
+    const num = readNumber(before ? i + 1 : i);
     if (num) {
       const after = raw[num.next];
       // „3 დღის წინ“
@@ -152,9 +164,15 @@ function lex(input: string, today: string): Token[] {
         i = next + 1;
         continue;
       }
+      if (CENT.test(unit)) {
+        out.push({ t: 'num', value: Math.round(value), marked: true, currency: 'USD' });
+        i = next + 1;
+        continue;
+      }
       let tetri = Math.round(value * 100);
-      let marked = false;
-      if (LARI.test(unit)) { marked = true; next++; }
+      const currency = before ?? foreign(unit);
+      let marked = currency !== undefined;
+      if (LARI.test(unit) || foreign(unit)) { marked = true; next++; }
       if (marked && raw[next] === 'და' && /^ნახევარი?$/.test(raw[next + 1] ?? '')) { tetri += 50; next += 2; }
       // „5 ლარი და 50 თეთრი“, „5 ლარი 50“, „5 და 50“
       if (tetri % 100 === 0) {
@@ -163,11 +181,11 @@ function lex(input: string, today: string): Token[] {
         if (sub && Number.isInteger(sub.value) && sub.value > 0 && sub.value < 100) {
           const u = raw[sub.next] ?? '';
           const ends = !raw[sub.next] || [',', 'და'].includes(raw[sub.next]);
-          if (TETRI.test(u)) { tetri += sub.value; next = sub.next + 1; marked = true; }
+          if ((currency ? CENT : TETRI).test(u)) { tetri += sub.value; next = sub.next + 1; marked = true; }
           else if (ends && sub.value >= 10) { tetri += sub.value; next = sub.next; }
         }
       }
-      out.push({ t: 'num', value: tetri, marked });
+      out.push({ t: 'num', value: tetri, marked, currency });
       i = next;
       continue;
     }
@@ -178,7 +196,8 @@ function lex(input: string, today: string): Token[] {
   return out;
 }
 
-type Draft = { words: string[]; amount: number | null; date: string | null; numberFirst: boolean };
+type Money = { value: number; marked: boolean; currency?: Currency };
+type Draft = { words: string[]; amount: number | null; currency?: Currency; date: string | null; numberFirst: boolean };
 
 /** ერთ მონაკვეთს შლის ხარჯებად, როცა მათ შორის „და“ ან მძიმე არ არის. */
 function splitChunk(tokens: Token[]): Draft[] {
@@ -188,12 +207,12 @@ function splitChunk(tokens: Token[]): Draft[] {
     if (k.t === 'date') date = k.date;
     else if (k.t === 'word' || k.t === 'num') seq.push(k);
   }
-  const make = (words: string[], amount: number | null, numberFirst = false): Draft => ({ words, amount, date, numberFirst });
+  const make = (words: string[], n: Money | null, numberFirst = false): Draft => ({ words, amount: n?.value ?? null, currency: n?.currency, date, numberFirst });
   const nums = seq.filter((k) => k.t === 'num').length;
   if (nums === 0) return seq.length || date ? [make(seq.map((k) => (k as { text: string }).text), null)] : [];
 
   // დაჯგუფება: სიტყვების ჯგუფები და რიცხვები მორიგეობით
-  const groups: ({ words: string[] } | { value: number; marked: boolean })[] = [];
+  const groups: ({ words: string[] } | Money)[] = [];
   for (const k of seq) {
     const last = groups[groups.length - 1];
     if (k.t === 'word') {
@@ -203,8 +222,8 @@ function splitChunk(tokens: Token[]): Draft[] {
       // ორი რიცხვი ზედიზედ: პირველი სახელის ნაწილია („iPhone 16 3000 ლარი“)
       const before = groups[groups.length - 2];
       if (before && 'words' in before && !last.marked) before.words.push(String(last.value / 100));
-      groups[groups.length - 1] = { value: k.value, marked: k.marked };
-    } else groups.push({ value: k.value, marked: k.marked });
+      groups[groups.length - 1] = k;
+    } else groups.push(k);
   }
 
   const startsWithNumber = 'value' in groups[0];
@@ -218,15 +237,15 @@ function splitChunk(tokens: Token[]): Draft[] {
   const drafts: Draft[] = [];
   if ('value' in groups[0]) {
     for (let g = 0; g < groups.length; g += 2) {
-      const n = groups[g] as { value: number };
+      const n = groups[g] as Money;
       const w = groups[g + 1] as { words: string[] } | undefined;
-      drafts.push(make(w?.words ?? [], n.value, true));
+      drafts.push(make(w?.words ?? [], n, true));
     }
   } else {
     for (let g = 0; g < groups.length; g += 2) {
       const w = groups[g] as { words: string[] };
-      const n = groups[g + 1] as { value: number } | undefined;
-      if (n) drafts.push(make(w.words, n.value));
+      const n = groups[g + 1] as Money | undefined;
+      if (n) drafts.push(make(w.words, n));
       else drafts[drafts.length - 1].words.push(...w.words); // „ტაქსი 12 სახლამდე“
     }
   }
@@ -305,6 +324,7 @@ export function parse(input: string, today: string, learned: Record<string, Cate
       return {
         name: name || NO_NAME,
         amount: d.amount!,
+        ...(d.currency && { currency: d.currency }),
         category: name ? categorize(name, learned) : null,
         date: trailingDate ?? d.date ?? today,
       };

@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { faceOf } from '../faces';
 import { isSmsId } from '../id';
-import { money } from '../money';
+import { foreignMoney, money } from '../money';
 import { categoryLabel } from '../parser/categories';
 import { isIncome } from '../summary';
 import type { Expense } from '../types';
@@ -26,8 +26,9 @@ export const Row = memo(function Row({ expense: e, onOpen }: { expense: Expense;
         </Txt>
         <Txt size={17} weight="semibold" numberOfLines={1}>{e.name}</Txt>
       </View>
-      <View style={[styles.amount, { backgroundColor: income ? t.incomeBg : t.fill }]}>
+      <View style={[styles.amount, { backgroundColor: income ? t.incomeBg : t.fill }, e.foreign && styles.two]}>
         <Txt size={16} weight="semibold" color={income ? t.income : undefined}>{income ? '+' : '−'}{money(e.amount)}</Txt>
+        {e.foreign && <Txt size={12} color={t.soft} style={styles.foreign}>{foreignMoney(e.foreign.currency, e.foreign.amount)}</Txt>}
       </View>
     </Press>
   );
@@ -36,4 +37,6 @@ export const Row = memo(function Row({ expense: e, onOpen }: { expense: Expense;
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8 },
   amount: { minHeight: 34, borderRadius: 17, paddingHorizontal: 12, justifyContent: 'center' },
+  foreign: { textAlign: 'right', lineHeight: 14 },
+  two: { paddingVertical: 5 },
 });

@@ -1,10 +1,10 @@
-import { money } from './money.ts';
+import { fullMoney, money } from './money.ts';
 import { categoryLabel } from './parser/categories.ts';
 import type { SkipReason, SmsResult } from './parser/sms.ts';
 import { isIncome } from './summary.ts';
 import type { Expense } from './types.ts';
 
-export const addedLine = (e: Expense): string => `დაემატა: ${e.name} ${isIncome(e) ? '+' : ''}${money(e.amount)} · ${categoryLabel(e.category)}`;
+export const addedLine = (e: Expense): string => `დაემატა: ${e.name} ${isIncome(e) ? '+' : ''}${fullMoney(e)} · ${categoryLabel(e.category)}`;
 
 const SKIPPED: Record<SkipReason, string> = {
   refund: 'დაბრუნებული თანხა', cash: 'ნაღდი ფული', own: 'საკუთარ ანგარიშებს შორის',

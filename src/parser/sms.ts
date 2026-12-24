@@ -1,3 +1,4 @@
+import type { Currency } from '../types.ts';
 import { categorize, nameKey, type CategoryId } from './categories.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
@@ -6,8 +7,9 @@ export type SkipReason = 'refund' | 'cash' | 'own' | 'failed' | 'code' | 'curren
 export type SmsExpense = {
   id: string;
   name: string;
-  /** მთელი თეთრები */
+  /** მთელი თეთრები, ან ცენტები, თუ currency წერია */
   amount: number;
+  currency?: Currency;
   category: CategoryId | null;
   date: string;
   /** გადარიცხვა: სახელი არ ჩანს, AI-ს აზრი არ აქვს */
@@ -24,6 +26,8 @@ export const isNameless = (name: string) => [TRANSFER_NAME, INCOME_NAME, CARD_NA
 const NUM = String.raw`\d{1,3}(?:[ ,]\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 const GEL = String.raw`GEL|₾|ლარი|lari`;
 const FOREIGN = String.raw`USD|EUR|GBP|TRY|RUB|RUR|CHF|AED|AMD|AZN|UAH|KZT|PLN|CZK|CNY|JPY|ILS|THB|UZS|HUF|SEK|NOK|DKK|CAD|AUD|INR|BGN|RON|RSD|MKD|MDL|BAM|ISK|EGP|MXN|BRL|KRW|SGD|HKD|KGS|TJS|BYN|SAR|QAR|IDR|VND|LKR|\$|€|£|აშშ დოლარი|ევრო`;
+/** ამათ ლარად გადავიყვანთ, დანარჩენი ვალუტა გამოტოვდება */
+const KNOWN: [Currency, RegExp][] = [['USD', /^(?:USD|\$|აშშ დოლარი)$/i], ['EUR', /^(?:EUR|€|ევრო)$/i]];
 const CUR = `${GEL}|${FOREIGN}`;
 const MONEY = new RegExp(String.raw`(?<![\p{L}\d.,*])(?:(${CUR})\s?(${NUM})(?![\d*])|(${NUM})\s?(${CUR})(?!\p{L}))`, 'iu');
 const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))(?!\d)/g;
@@ -179,7 +183,7 @@ export const samePerson = (a: string, b: string): boolean => latinWords(b) !== '
 
 export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
   // ჩარიცხვები, რომლებიც შეიძლება საკუთარი გადარიცხვის მეორე მხარე იყოს; id-ის გარეშე უკვე გამოტოვებულია
-  const incomes: { amount: number; date: string; id?: string }[] = [];
+  const incomes: { amount: number; currency?: Currency; date: string; id?: string }[] = [];
   const texts = new Map<string, string>();
   const result: SmsResult = { items: [], skipped: [] };
   const seen: Record<string, number> = {};
@@ -191,7 +195,9 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const m = MONEY.exec(text);
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
-    if (!new RegExp(`^(?:${GEL})$`, 'i').test(m[1] ?? m[4])) { skip('currency'); continue; }
+    const unit = m[1] ?? m[4];
+    const currency = KNOWN.find(([, re]) => re.test(unit))?.[0];
+    if (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit)) { skip('currency'); continue; }
     const amount = toTetri(m[2] ?? m[3]);
     if (!(amount > 0)) { skip('unknown'); continue; }
 
@@ -200,7 +206,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const transfer = !income && TRANSFER.test(head);
     const person = transfer || income ? personName(text.slice(m.index + m[0].length)) : '';
     if (person && samePerson(person, ownName)) {
-      if (income) incomes.push({ amount, date });
+      if (income) incomes.push({ amount, currency, date });
       skip('own');
       continue;
     }
@@ -209,10 +215,11 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     seen[h] = (seen[h] ?? 0) + 1;
     const id = `sms-${h}${seen[h] > 1 ? `-${seen[h]}` : ''}`;
     texts.set(id, text);
-    if (income && !person) incomes.push({ amount, date, id });
+    if (income && !person) incomes.push({ amount, currency, date, id });
     result.items.push({
       id,
       name, amount, transfer,
+      ...(currency && { currency }),
       category: income ? 'income' : isNameless(name) ? 'unknown' : transfer ? personCategory(name, learned) : merchantCategory(name, learned),
       date,
     });
@@ -221,7 +228,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
   const own = new Set<string>();
   for (const e of result.items) {
     if (!e.transfer) continue;
-    const i = incomes.findIndex((x) => x.amount === e.amount && x.date === e.date);
+    const i = incomes.findIndex((x) => x.amount === e.amount && x.currency === e.currency && x.date === e.date);
     if (i < 0) continue;
     const [other] = incomes.splice(i, 1);
     for (const id of [e.id, other.id]) if (id) own.add(id);

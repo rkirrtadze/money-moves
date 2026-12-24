@@ -1,3 +1,5 @@
+import type { Currency, Expense } from './types.ts';
+
 /** თანხა ყველგან მთელ თეთრებშია, რომ დამრგვალების ცდომილება არ დაგროვდეს. */
 export function formatAmount(tetri: number): string {
   const lari = Math.floor(tetri / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
@@ -6,6 +8,15 @@ export function formatAmount(tetri: number): string {
 }
 
 export const money = (tetri: number) => `${formatAmount(tetri)}\u00A0₾`;
+
+const SIGN: Record<Currency, string> = { USD: '$', EUR: '€' };
+export const foreignMoney = (currency: Currency, cents: number) => SIGN[currency] + formatAmount(cents);
+
+/** „$10 = 27 ₾“, ლარით ჩაწერილზე კი მხოლოდ „27 ₾“ */
+export const fullMoney = ({ amount, foreign }: Pick<Expense, 'amount' | 'foreign'>) =>
+  (foreign ? `${foreignMoney(foreign.currency, foreign.amount)} = ` : '') + money(amount);
+
+export const toLari = (cents: number, rate: number) => Math.max(1, Math.round(cents * rate));
 
 /** რედაქტირების ველიდან: „12,5“ → 1250. */
 export function parseAmount(text: string): number | null {

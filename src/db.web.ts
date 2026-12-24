@@ -1,4 +1,4 @@
-import type { Expense, Learned } from './types';
+import type { Expense, Learned, Rates } from './types';
 
 // ბრაუზერის ვერსია მხოლოდ სწრაფი ნახვისთვისაა: მონაცემები localStorage-შია და ტელეფონს არ უკავშირდება.
 const read = <T,>(key: string, empty: T): T => {
@@ -31,3 +31,6 @@ export const setIgnored = (id: string, on: boolean): void =>
 
 export const loadOwnName = (): string => read('ownName', '');
 export const saveOwnName = (name: string): void => write('ownName', name);
+
+export const loadRates = (): Rates => read<Rates>('rates', {});
+export const saveRates = (date: string, day: Rates[string]): void => write('rates', { ...loadRates(), [date]: day });

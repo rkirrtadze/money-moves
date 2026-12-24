@@ -35,7 +35,7 @@ test('ხარჯი არ არის', () => {
   assert.deepEqual(skip('Reversal: 5.00 GEL (*1111) JETSHR Balance: 461.34 GEL 27/11/26 15:45'), ['refund']);
   assert.deepEqual(skip('SOLO: Withdrawal: GEL 100.00 Card: **** 2222 Remaining balance: GEL 44.35 14.12.2026'), ['cash']);
   assert.deepEqual(skip('Transfer between Accounts: 200.00 GEL From: MC GOLD To: MC STANDARD 15/12/2026'), ['own']);
-  assert.deepEqual(skip('Purchase: USD 4.49 Card: **** 2222 STEAMGAMES.COM Balance: GEL 100.00 23.12.2026'), ['currency']);
+  assert.deepEqual(skip('Purchase: GBP 4.49 Card: **** 2222 STEAMGAMES.COM Balance: GEL 100.00 23.12.2026'), ['currency']);
   assert.deepEqual(skip('98597 Please make sure that you are making payment at: SHOP 10.00 GEL 26.11.2026'), ['code']);
 });
 

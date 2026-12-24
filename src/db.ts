@@ -1,6 +1,6 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { migrate } from './migrations';
-import type { Expense, Learned } from './types';
+import type { Currency, Expense, Learned, Rates } from './types';
 
 // წაშლა რბილია (deleted_at), updated_at კი მომავალი სინქრონიზაციისთვის ინახება.
 // სახელი განზრახ ძველია: შეცვლისას შენახული ჩანაწერები აღარ გამოჩნდებოდა.
@@ -8,21 +8,27 @@ const db = openDatabaseSync('kharjebi.db');
 db.execSync('PRAGMA journal_mode = WAL');
 migrate(db);
 
+type Row = Omit<Expense, 'foreign'> & { currency: Currency | null; original: number; rate: number; pending: number };
+
 export function loadExpenses(): Expense[] {
-  return db.getAllSync<Expense>(
-    'SELECT id, name, amount, category, date, created_at AS createdAt FROM expenses WHERE deleted_at IS NULL',
-  );
+  return db.getAllSync<Row>(
+    `SELECT id, name, amount, category, date, created_at AS createdAt, currency, original, rate, rate_pending AS pending
+     FROM expenses WHERE deleted_at IS NULL`,
+  ).map(({ currency, original, rate, pending, ...e }) =>
+    currency ? { ...e, foreign: { currency, amount: original, rate, ...(pending ? { pending: true } : {}) } } : e);
 }
 
 export function saveExpenses(list: Expense[]): void {
   db.withTransactionSync(() => {
     for (const e of list) {
+      const f = e.foreign;
       db.runSync(
-        `INSERT INTO expenses (id, name, amount, category, date, created_at, updated_at, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, NULL)
+        `INSERT INTO expenses (id, name, amount, category, date, created_at, updated_at, deleted_at, currency, original, rate, rate_pending)
+         VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET name = excluded.name, amount = excluded.amount, category = excluded.category,
-           date = excluded.date, updated_at = excluded.updated_at, deleted_at = NULL`,
-        [e.id, e.name, e.amount, e.category, e.date, e.createdAt, Date.now()],
+           date = excluded.date, updated_at = excluded.updated_at, deleted_at = NULL,
+           currency = excluded.currency, original = excluded.original, rate = excluded.rate, rate_pending = excluded.rate_pending`,
+        [e.id, e.name, e.amount, e.category, e.date, e.createdAt, Date.now(), f?.currency ?? null, f?.amount ?? null, f?.rate ?? null, f?.pending ? 1 : 0],
       );
     }
   });
@@ -57,4 +63,11 @@ export const loadOwnName = (): string =>
 
 export const saveOwnName = (name: string): void => {
   db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('ownName', ?)", [name]);
+};
+
+export const loadRates = (): Rates =>
+  Object.fromEntries(db.getAllSync<{ date: string; usd: number; eur: number }>('SELECT date, usd, eur FROM rates').map((r) => [r.date, { USD: r.usd, EUR: r.eur }]));
+
+export const saveRates = (date: string, { USD, EUR }: Rates[string]): void => {
+  db.runSync('INSERT OR REPLACE INTO rates (date, usd, eur) VALUES (?, ?, ?)', [date, USD, EUR]);
 };

@@ -104,9 +104,15 @@ const cell = (s: string) => {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
+/** ვალუტის სვეტები მხოლოდ მაშინ ჩნდება, როცა საჭიროა. კურსი ცარიელია, თუ ჯერ დროებითია. */
 export function toCSV(list: Expense[], code?: (e: Expense) => string): string {
+  const foreign = list.some((e) => e.foreign);
   const rows = [...list]
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .map((e) => [e.date, cell(e.name), (e.amount / 100).toFixed(2), cell(categoryLabel(e.category as CategoryId)), ...(code ? [code(e)] : [])].join(','));
-  return [`თარიღი,დასახელება,თანხა,კატეგორია${code ? ',კოდი' : ''}`, ...rows].join('\n');
+    .map(({ foreign: f, ...e }) => [
+      e.date, cell(e.name), (e.amount / 100).toFixed(2), cell(categoryLabel(e.category as CategoryId)),
+      ...(code ? [code(e)] : []),
+      ...(foreign ? [f?.currency ?? '', f ? (f.amount / 100).toFixed(2) : '', f && !f.pending ? f.rate : ''] : []),
+    ].join(','));
+  return [`თარიღი,დასახელება,თანხა,კატეგორია${code ? ',კოდი' : ''}${foreign ? ',ვალუტა,ვალუტით,კურსი' : ''}`, ...rows].join('\n');
 }

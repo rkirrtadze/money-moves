@@ -6,7 +6,7 @@ import Animated, {
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { faceOf } from '../faces';
 import type { VoicePhase, VoiceState } from '../hooks/useVoice';
-import { money } from '../money';
+import { fullMoney } from '../money';
 import type { Expense } from '../types';
 import { FaceCircle } from './Face';
 import { Icon } from './Icon';
@@ -134,7 +134,7 @@ function Heard({ items, left, onShown }: { items: Expense[]; left: number; onSho
               <FaceCircle face={faceOf(e)} size={small ? 40 : 64} icon={small ? 24 : 36} />
             </Rise>
           </View>
-          <Txt size={small ? 20 : 28} weight="bold" color={WHITE} style={{ flexShrink: 1 }}>{e.name} {money(e.amount)}</Txt>
+          <Txt size={small ? 20 : 28} weight="bold" color={WHITE} style={{ flexShrink: 1 }}>{e.name} {fullMoney(e)}</Txt>
         </Rise>
       ))}
     </View>

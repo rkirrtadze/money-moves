@@ -16,7 +16,7 @@ function open() {
   const version = () => db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version;
   return { sqlite, db, version };
 }
-const ROW = "INSERT INTO expenses VALUES ('a', 'ყავა', 500, 'cafe', '2026-12-24', 1, 1, NULL)";
+const ROW = "INSERT INTO expenses (id, name, amount, category, date, created_at, updated_at, deleted_at) VALUES ('a', 'ყავა', 500, 'cafe', '2026-12-24', 1, 1, NULL)";
 const count = (sqlite: DatabaseSync) => (sqlite.prepare('SELECT count(*) AS n FROM expenses').get() as { n: number }).n;
 
 test('ახალი ბაზა ბოლო ვერსიამდე ადის, განმეორება არაფერს ცვლის', () => {

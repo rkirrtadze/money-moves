@@ -55,6 +55,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 - **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message at the top.
 - **Learns your categories**: change the category of a name once and the app remembers it.
+- **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
 - **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
@@ -151,7 +152,8 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Transfer to a person | Spending under their name, category **სხვა** (Other) until you pick one |
 | Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
 | Incoming money | Income |
-| Between your own accounts, cash, refunds, foreign currency | Skipped, with a note saying so |
+| Dollars or euros | Spending or income in lari, at the National Bank's rate for that day |
+| Between your own accounts, cash, refunds, other currencies | Skipped, with a note saying so |
 
 iOS doesn't let apps read SMS, so messages are pasted. Settings describes a Shortcuts automation that collects them in a note, ready to paste together.
 
@@ -163,6 +165,7 @@ iOS doesn't let apps read SMS, so messages are pasted. Settings describes a Shor
 | 💬 **SMS text** | Read on the phone and not sent anywhere |
 | 🎙️ **Recordings** | Sent to Gemini with your own key, only to be turned into text |
 | 🏷️ **Unknown names** | A shop's name the app doesn't know goes to Gemini to choose a category; amounts and the diary don't |
+| 💱 **Exchange rates** | Come from the National Bank of Georgia; the request holds only a date |
 | 🔑 **The key** | In the iOS Keychain |
 
 ## Architecture
@@ -202,6 +205,7 @@ flowchart TB
 │   ├── ui/                 Diary, statistics, sheets, theme, motion
 │   ├── db.ts               SQLite (db.web.ts: localStorage, for a look in the browser)
 │   ├── migrations.ts       Database versions
+│   ├── rates.ts            National Bank exchange rates
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics
 ├── assets/                 Fonts, category pictures, icons
@@ -211,7 +215,7 @@ flowchart TB
 
 Three rules that keep old data safe:
 
-- **Money is a whole number of tetri**, never a fraction of a lari.
+- **Money is a whole number of tetri**, never a fraction of a lari. A dollar or euro entry also keeps its cents and rate; entered offline, it uses the last known rate until the real one arrives.
 - **Migrations are only added.** To change a table, append a step to `MIGRATIONS`; released steps stay as they are.
 - **`slug` in `app.json` and the database file are still called `kharjebi`**, the app's first name. Expo Go separates data by `slug`, so renaming it would hide existing entries.
 

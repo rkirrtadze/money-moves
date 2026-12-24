@@ -1,6 +1,6 @@
 import { CATEGORIES, categoryLabel } from './parser/categories.ts';
 import { toCSV } from './summary.ts';
-import type { Expense } from './types.ts';
+import type { Currency, Expense, Foreign } from './types.ts';
 
 // ასლი ჩვეულებრივი CSV-ია: თვის CSV-საც კითხულობს და Excel-შიც იხსნება.
 
@@ -30,7 +30,17 @@ function parseRows(text: string): string[][] {
   return rows.filter((r) => r.length > 1);
 }
 
-const key = (e: Pick<Expense, 'date' | 'name' | 'amount'>) => `${e.date}|${e.name}|${e.amount}`;
+// კურსის გასწორებისას ლარი იცვლება, ვალუტაში თანხა კი არა
+const key = ({ date, name, amount, foreign: f }: Pick<Expense, 'date' | 'name' | 'amount' | 'foreign'>) =>
+  `${date}|${name}|${f ? f.currency + f.amount : amount}`;
+
+function readForeign(currency: string | undefined, original: string | undefined, rate: string | undefined, amount: number): Foreign | null {
+  const cents = Math.round(Number(original) * 100);
+  if ((currency !== 'USD' && currency !== 'EUR') || !(cents > 0)) return null;
+  return Number(rate) > 0
+    ? { currency: currency satisfies Currency, amount: cents, rate: Number(rate) }
+    : { currency, amount: cents, rate: amount / cents, pending: true };
+}
 
 /** აბრუნებს მხოლოდ იმ ჩანაწერებს, რომლებიც დღიურში ჯერ არ არის. */
 export function readBackup(text: string, existing: Expense[], newId: () => string) {
@@ -41,13 +51,19 @@ export function readBackup(text: string, existing: Expense[], newId: () => strin
   let same = 0;
   let broken = 0;
   const now = Date.now();
-  parseRows(text).slice(1).forEach(([date, name, amount, label, sms], i) => {
+  const [head, ...rows] = parseRows(text);
+  const column = (row: string[], title: string) => row[head.indexOf(title)]?.trim();
+  rows.forEach((row, i) => {
+    const [date, name, amount, label] = row;
+    const sms = column(row, 'კოდი');
     const tetri = Math.round(Number(amount) * 100);
     const clean = (name ?? '').replace(/^'(?=[=+\-@])/, '');
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date.trim()) || !(tetri > 0) || !clean) { broken++; return; }
+    const foreign = readForeign(column(row, 'ვალუტა'), column(row, 'ვალუტით'), column(row, 'კურსი'), tetri);
     const e: Expense = {
-      id: sms?.trim().startsWith('sms-') ? sms.trim() : newId(), date: date.trim(), name: clean, amount: tetri, createdAt: now + i,
+      id: sms?.startsWith('sms-') ? sms : newId(), date: date.trim(), name: clean, amount: tetri, createdAt: now + i,
       category: CATEGORIES.find((c) => categoryLabel(c.id) === label?.trim())?.id ?? 'other',
+      ...(foreign && { foreign }),
     };
     if (e.id.startsWith('sms-') && ids.has(e.id)) { same++; return; }
     const n = have.get(key(e)) ?? 0;

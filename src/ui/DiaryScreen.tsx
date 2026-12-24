@@ -7,6 +7,7 @@ import { useClipboard } from '../hooks/useClipboard';
 import { useEntries } from '../hooks/useEntries';
 import { useExpenses } from '../hooks/useExpenses';
 import { useFlight } from '../hooks/useFlight';
+import { useRates } from '../hooks/useRates';
 import { useSmsLink } from '../hooks/useSmsLink';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
@@ -49,6 +50,7 @@ export function DiaryScreen() {
 
   const today = useToday();
   const store = useExpenses();
+  const rates = useRates(store);
   const toast = useToast();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [tab, setTab] = useState<TabId>('list');
@@ -60,7 +62,7 @@ export function DiaryScreen() {
   const mic = useRef<ViewRef>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
-    store, toast, apiKey, onMonth: setMonth,
+    store, rates, toast, apiKey, onMonth: setMonth,
     onEdit: (expense) => setOpen({ name: 'edit', expense }),
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
@@ -162,6 +164,7 @@ export function DiaryScreen() {
             said={open.said}
             note={open.note}
             learned={store.learned}
+            rates={rates}
             today={today}
             onAdd={(name, amount, choice, icon) => {
               const list = entries.addForm(name, amount, choice);
@@ -177,6 +180,7 @@ export function DiaryScreen() {
             key={open.expense.id}
             expense={open.expense}
             learned={store.learned}
+            rates={rates}
             today={today}
             onSave={(e) => entries.save(open.expense, e)}
             onDelete={entries.del}

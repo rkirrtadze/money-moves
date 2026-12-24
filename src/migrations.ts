@@ -24,6 +24,12 @@ export const MIGRATIONS: string[] = [
    CREATE TABLE IF NOT EXISTS learned (name TEXT PRIMARY KEY NOT NULL, category TEXT NOT NULL);
    CREATE TABLE IF NOT EXISTS ignored (id TEXT PRIMARY KEY NOT NULL);
    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  // დოლარი და ევრო: amount ლარში რჩება, original ცენტებია
+  `ALTER TABLE expenses ADD COLUMN currency TEXT;
+   ALTER TABLE expenses ADD COLUMN original INTEGER;
+   ALTER TABLE expenses ADD COLUMN rate REAL;
+   ALTER TABLE expenses ADD COLUMN rate_pending INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE rates (date TEXT PRIMARY KEY NOT NULL, usd REAL NOT NULL, eur REAL NOT NULL);`,
 ];
 
 /** თითო ნაბიჯი ცალკე ტრანზაქციაა: შეცდომისას ბაზა წინა ვერსიაზე რჩება და მონაცემი არ იკარგება. */
