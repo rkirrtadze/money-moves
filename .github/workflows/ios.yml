@@ -1,0 +1,43 @@
+name: iPhone app
+
+# Builds an unsigned .ipa; Sideloadly signs it with the owner's own Apple ID.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Build
+        run: >
+          set -o pipefail;
+          xcodebuild -workspace ios/MoneyMoves.xcworkspace -scheme MoneyMoves -configuration Release
+          -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | tee xcodebuild.log | grep -E "error:|warning: .*Intent|BUILD" || (tail -60 xcodebuild.log; exit 1)
+      - name: Pack
+        run: |
+          app=build/Build/Products/Release-iphoneos/MoneyMoves.app
+          grep -q SaveSmsIntent "$app/Metadata.appintents/extract.actionsdata"
+          mkdir Payload && cp -R "$app" Payload/
+          zip -qry MoneyMoves.ipa Payload
+      - uses: actions/upload-artifact@v5
+        with:
+          name: MoneyMoves-ipa
+          path: MoneyMoves.ipa
+          if-no-files-found: error
+          retention-days: 7

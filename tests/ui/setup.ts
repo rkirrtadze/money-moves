@@ -28,3 +28,5 @@ jest.mock('react-native-safe-area-context', () => jest.requireActual('react-nati
 jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({ installUIRuntimeBindings: () => {} }));
 // ინტერნეტი ტესტში არ არის; კურსს ის ტესტი აძლევს, რომელსაც სჭირდება
 globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline')));
+// SMS-ებს ნამდვილ ტელეფონზე Shortcuts დებს; ტესტი თავად აძლევს
+jest.mock('../../src/inbox', () => ({ takeArrived: jest.fn() }));

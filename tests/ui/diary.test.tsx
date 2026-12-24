@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import * as db from '../../src/db';
+import { takeArrived } from '../../src/inbox';
 import { startSpeech } from '../../src/speech';
 import { DiaryScreen } from '../../src/ui/DiaryScreen';
 
@@ -183,6 +184,15 @@ test('SMS-ები ერთი ღილაკით: გადახდაც
   expect(saved()).toEqual(expect.arrayContaining([['NIKORA', 1780, 'market'], ['მაისურაძე ლევანი', 2000, 'income']]));
   await settle();
   expect(screen.queryByLabelText(NAME)).toBeNull();
+});
+
+test('Shortcuts-ის გადმოცემული SMS თავად იწერება და გახსნილ ფანჯარას არ ეხება', async () => {
+  await openAdd();
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა');
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: Date.now() }]));
+  await settle();
+  expect(saved()).toEqual([['მაისურაძე ლევანი', 100, 'income']]);
+  expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
 });
 
 test('დოლარი უინტერნეტოდ იწერება და კავშირის აღდგენისას იმ დღის კურსით სწორდება', async () => {

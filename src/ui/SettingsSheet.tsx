@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { monthName } from '../dates';
@@ -17,12 +18,11 @@ const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms
 
 /** iOS 27: ავტომატიზაცია ცალკე გვერდზე აღარ არის, Shortcut-ის თავშია. „*“ ღილაკის სახელს გამოყოფს. */
 const STEPS = [
-  'Notes-ში შექმენი ჩანიშვნა „ბანკი“.',
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი ცარიელი ადგილი (space) ჩაწერე.',
   'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
-  'ქვემოთ ძებნით დაამატე *Append to Note*. ტექსტად აირჩიე *Shortcut Input*, შემდეგ ხაზზე დაწერე ---, ჩანიშვნად კი „ბანკი“ მიუთითე.',
+  'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
 ];
@@ -57,7 +57,7 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, onKey, 
           {page === null && (
             <>
               <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
-              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური შეგროვება" onPress={() => setPage('sms')} />
+              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური ჩაწერა" onPress={() => setPage('sms')} />
               <Option
                 face="market" icon="list" title="თვის CSV" note={`${monthName(month)}, ${monthCount} ჩანაწერი, კოპირება ცხრილისთვის`}
                 disabled={!monthCount} onPress={() => onCSV().finally(sheet.close)}
@@ -145,8 +145,8 @@ function SmsPage() {
         <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
       </View>
       <Note>შენს სახელზე გადარიცხვა ხარჯად არ ჩაითვლება, ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ მოწყობილობაში ინახება.</Note>
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ავტომატური შეგროვება</Txt>
-      <Note>აპს SMS-ების წაკითხვა iPhone-ზე არ შეუძლია, მაგრამ Shortcuts მათ ერთ ჩანიშვნაში თავად შეაგროვებს:</Note>
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ავტომატური ჩაწერა</Txt>
+      <Note>აპს SMS-ების წაკითხვა iPhone-ზე არ შეუძლია, მაგრამ Shortcuts მათ თავად გადასცემს. ერთხელ უნდა ააწყო:</Note>
       <View style={{ gap: 8 }}>
         {STEPS.map((step, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
@@ -155,9 +155,9 @@ function SmsPage() {
           </View>
         ))}
       </View>
-      <Note>თუ ბანკი ქართულად გწერს, მეორე ასეთივე Shortcut გააკეთე და GEL-ის ნაცვლად „ლარი“ ჩაწერე.</Note>
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>აპში გადმოტანა</Txt>
-      <Note>ხანდახან ჩანიშვნა მთლიანად დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. უკვე ჩაწერილი აღარ განმეორდება.</Note>
+      <Note>თანხის გარეშე მოსულ SMS-ებს აპი არ ინახავს, დანარჩენიდან მხოლოდ ბანკისას წერს.{isRunningInExpoGo() ? ' ეს მოქმედება მხოლოდ ცალკე დაყენებულ აპს აქვს, Expo Go-ში არ ჩანს.' : ''}</Note>
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
+      <Note>დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი აღარ განმეორდება.</Note>
     </>
   );
 }

@@ -61,6 +61,9 @@ export const looksLikeBankSms = (text: string): boolean => {
   return MONEY.test(f) && BANKISH.test(f);
 };
 
+/** თანხა წერია, მაგრამ ბანკის შეტყობინებას შეიძლება არ ჰგავდეს */
+export const namesMoney = (text: string): boolean => MONEY.test(flat(text));
+
 /** „---“ ხაზს Shortcuts-ის ავტომატიზაცია დებს შეტყობინებებს შორის; მის გარეშე თარიღებით ვყოფთ. */
 export const splitMessages = (text: string): string[] => text.split(/^[ \t]*[-—–]{2,}[ \t]*$/m).flatMap(splitByDate);
 

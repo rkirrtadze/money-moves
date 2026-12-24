@@ -46,7 +46,8 @@
           "microphonePermission": "მიკროფონი საჭიროა, რომ ხარჯი ხმით ჩაწერო.",
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "./plugins/withSaveSmsIntent"
     ],
     "owner": "rkirrtadze",
     "extra": {
@@ -55,7 +56,10 @@
       }
     },
     "updates": {
-      "url": "https://u.expo.dev/c3788302-ad32-4334-9ee2-15f30223abc8"
+      "url": "https://u.expo.dev/c3788302-ad32-4334-9ee2-15f30223abc8",
+      "requestHeaders": {
+        "expo-channel-name": "phone"
+      }
     }
   }
 }

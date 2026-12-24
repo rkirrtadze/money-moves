@@ -1,14 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import { Keyboard, Platform } from 'react-native';
+import { readArrived } from '../arrived';
 import { toISO } from '../dates';
 import * as db from '../db';
 import { askCategory } from '../gemini';
 import { isSmsId, newId } from '../id';
+import type { Arrived } from '../inbox';
 import { addedLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
 import { readForm, type FormChoice } from '../parser/form';
 import { NO_NAME, parse, type Parsed } from '../parser/parse';
-import { isNameless, looksLikeBankSms, parseSms } from '../parser/sms';
+import { isNameless, looksLikeBankSms, parseSms, type SmsResult } from '../parser/sms';
 import { isIncome } from '../summary';
 import type { Currency, Expense } from '../types';
 import type { ExpenseStore } from './useExpenses';
@@ -52,27 +54,42 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.replaceLine(addedLine(now), addedLine({ ...now, category }));
   };
 
-  const addSms = (text: string): Expense[] => {
-    const { items, skipped } = parseSms(text, toISO(new Date()), store.learned, db.loadOwnName());
-    const known = new Set([...store.current().map((e) => e.id), ...db.loadIgnored()]);
-    const fresh = items.filter((p) => !known.has(p.id));
+  const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored()]);
+
+  const recordSms = (fresh: SmsResult['items']): Expense[] => {
     const created = Date.now();
     const list = fresh.map((p, i): Expense => ({
       id: p.id, name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i,
     }));
-    if (list.length) {
-      store.upsert(list);
-      onMonth(list.reduce((d, e) => (e.date > d ? e.date : d), '').slice(0, 7));
-    }
-    Keyboard.dismiss();
-    toast.show(
-      smsLines(list, items.length - fresh.length, skipped),
-      list.length ? [{ label: 'გაუქმება', run: () => store.remove(list) }] : undefined,
-    );
+    if (list.length) store.upsert(list);
+    return list;
+  };
+
+  const reportSms = (list: Expense[], fresh: SmsResult['items'], lines: string[]) => {
+    toast.show(lines, list.length ? [{ label: 'გაუქმება', run: () => store.remove(list) }] : undefined);
     settle();
     // Gemini-ს მხოლოდ მაღაზიის სახელი ეგზავნება, SMS-ის ტექსტი — არასდროს
     fresh.forEach((p, i) => { if (p.category === null) askAI(list[i]); });
+  };
+
+  /** ჩასმული SMS-ები */
+  const addSms = (text: string): Expense[] => {
+    const { items, skipped } = parseSms(text, toISO(new Date()), store.learned, db.loadOwnName());
+    const known = knownIds();
+    const fresh = items.filter((p) => !known.has(p.id));
+    const list = recordSms(fresh);
+    if (list.length) onMonth(list.reduce((d, e) => (e.date > d ? e.date : d), '').slice(0, 7));
+    Keyboard.dismiss();
+    reportSms(list, fresh, smsLines(list, items.length - fresh.length, skipped));
     return list;
+  };
+
+  /** თავად მოსული SMS-ები: რასაც მომხმარებელი ახლა აკეთებს, იმას არ ვაწყვეტინებთ */
+  const addArrived = (arrived: Arrived[]) => {
+    const { items, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
+    const list = recordSms(items);
+    const lines = smsLines(list, 0, skipped, strange);
+    if (lines.length) reportSms(list, items, lines);
   };
 
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
@@ -137,5 +154,5 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show([`წაიშალა: ${e.name} ${money(e.amount)}`], [{ label: 'დაბრუნება', run: back }]);
   };
 
-  return { add, addForm, addSms, save, del };
+  return { add, addForm, addSms, addArrived, save, del };
 }

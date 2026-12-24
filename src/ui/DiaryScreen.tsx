@@ -8,6 +8,7 @@ import { useEntries } from '../hooks/useEntries';
 import { useExpenses } from '../hooks/useExpenses';
 import { useFlight } from '../hooks/useFlight';
 import { useRates } from '../hooks/useRates';
+import { useSmsInbox } from '../hooks/useSmsInbox';
 import { useSmsLink } from '../hooks/useSmsLink';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
@@ -67,6 +68,7 @@ export function DiaryScreen() {
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   useSmsLink(entries.addSms);
+  useSmsInbox(entries.addArrived);
 
   const { waiting } = flight;
   const summary = useMemo(() => {

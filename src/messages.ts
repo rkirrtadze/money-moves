@@ -20,7 +20,7 @@ export function skippedLine(skipped: SmsResult['skipped']): string {
 const total = (list: Expense[]) => money(list.reduce((s, e) => s + e.amount, 0));
 
 /** SMS-ების ჩასმის შედეგი: ბევრ ჩანაწერს ცალ-ცალკე აღარ ჩამოვთვლით. */
-export function smsLines(added: Expense[], seen: number, skipped: SmsResult['skipped']): string[] {
+export function smsLines(added: Expense[], seen: number, skipped: SmsResult['skipped'], strange = 0): string[] {
   const incomes = added.filter(isIncome);
   const spent = added.filter((e) => !isIncome(e));
   const lines = added.length > 3
@@ -31,5 +31,6 @@ export function smsLines(added: Expense[], seen: number, skipped: SmsResult['ski
     : added.map(addedLine);
   if (seen) lines.push(`უკვე ნანახი: ${seen}`);
   if (skipped.length) lines.push(skippedLine(skipped));
+  if (strange) lines.push(`ბანკისას არ ჰგავს და არ ჩაიწერა: ${strange} SMS`);
   return lines;
 }
