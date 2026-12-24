@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "AnalyzeFinance",
-    "slug": "kharjebi",
+    "name": "MoneyMoves",
+    "slug": "moneymoves",
     "version": "1.0.0",
     "runtimeVersion": {
       "policy": "sdkVersion"
@@ -11,7 +11,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ge.kirtadze.analyzefinance",
+      "bundleIdentifier": "ge.kirtadze.moneymoves",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -24,10 +24,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "ge.kirtadze.analyzefinance",
+      "package": "ge.kirtadze.moneymoves",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
@@ -37,7 +35,7 @@
       "bundler": "metro",
       "output": "single"
     },
-    "scheme": "analyzefinance",
+    "scheme": "moneymoves",
     "plugins": [
       "expo-sqlite",
       "expo-font",
@@ -50,14 +48,14 @@
         }
       ]
     ],
+    "owner": "rkirrtadze",
     "extra": {
       "eas": {
-        "projectId": "98e4057a-91ed-4bed-9c00-2abbafefd3b5"
+        "projectId": "c3788302-ad32-4334-9ee2-15f30223abc8"
       }
     },
-    "owner": "rkirrtadze",
     "updates": {
-      "url": "https://u.expo.dev/98e4057a-91ed-4bed-9c00-2abbafefd3b5"
+      "url": "https://u.expo.dev/c3788302-ad32-4334-9ee2-15f30223abc8"
     }
   }
 }

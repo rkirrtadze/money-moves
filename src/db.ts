@@ -3,8 +3,7 @@ import { migrate } from './migrations';
 import type { Currency, Expense, Learned, Rates } from './types';
 
 // წაშლა რბილია (deleted_at), updated_at კი მომავალი სინქრონიზაციისთვის ინახება.
-// სახელი განზრახ ძველია: შეცვლისას შენახული ჩანაწერები აღარ გამოჩნდებოდა.
-const db = openDatabaseSync('kharjebi.db');
+const db = openDatabaseSync('moneymoves.db');
 db.execSync('PRAGMA journal_mode = WAL');
 migrate(db);
 

@@ -64,10 +64,10 @@ test('ჩვეულებრივი ფრაზა SMS-ად არ ით
 });
 
 test('ტექსტი ბმულიდან', () => {
-  for (const base of ['analyzefinance://sms', 'exp://192.168.0.5:8081/--/sms'])
+  for (const base of ['moneymoves://sms', 'exp://192.168.0.5:8081/--/sms'])
     assert.deepEqual(run(smsFromUrl(`${base}?text=${encodeURIComponent(TBC)}`)!), run(TBC));
   assert.equal(smsFromUrl('exp://192.168.0.5:8081'), null);
-  assert.equal(smsFromUrl('analyzefinance://sms?text=%E0%A4%A'), null);
+  assert.equal(smsFromUrl('moneymoves://sms?text=%E0%A4%A'), null);
 });
 
 test('Shortcuts-ის შეგროვებული ტექსტი: „---“ ყოფს უთარიღო შეტყობინებებსაც', () => {

@@ -238,7 +238,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
   return result;
 }
 
-/** ტექსტი ბმულიდან: analyzefinance://sms?text=… ან Expo Go-ში exp://…/--/sms?text=… */
+/** ტექსტი ბმულიდან: moneymoves://sms?text=… ან Expo Go-ში exp://…/--/sms?text=… */
 export function smsFromUrl(url: string): string | null {
   const m = /\/sms\/?\?(?:[^#]*&)?text=([^&#]*)/.exec(url);
   if (!m) return null;

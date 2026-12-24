@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Linking, Platform } from 'react-native';
 import { looksLikeBankSms, smsFromUrl } from '../parser/sms';
 
-/** iPhone-ის Shortcuts ხსნის ბმულს analyzefinance://sms?text=… */
+/** iPhone-ის Shortcuts ხსნის ბმულს moneymoves://sms?text=… */
 export function useSmsLink(onSms: (text: string) => void) {
   const receive = useRef(onSms);
   useEffect(() => { receive.current = onSms; });

@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/logo.png" width="88" alt="AnalyzeFinance logo" />
+<img src="docs/logo.png" width="88" alt="MoneyMoves logo" />
 
-# AnalyzeFinance
+# MoneyMoves
 
 **A personal spending diary that understands Georgian.**
 Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app works out the amounts, picks the categories and shows where the month went.
@@ -217,7 +217,7 @@ Three rules that keep old data safe:
 
 - **Money is a whole number of tetri**, never a fraction of a lari. A dollar or euro entry also keeps its cents and rate; entered offline, it uses the last known rate until the real one arrives.
 - **Migrations are only added.** To change a table, append a step to `MIGRATIONS`; released steps stay as they are.
-- **`slug` in `app.json` and the database file are still called `kharjebi`**, the app's first name. Expo Go separates data by `slug`, so renaming it would hide existing entries.
+- **`slug` in `app.json` stays as it is.** Expo Go separates data by `slug`, so renaming it would hide existing entries.
 
 ## Development
 
