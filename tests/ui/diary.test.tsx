@@ -1,0 +1,186 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as SecureStore from 'expo-secure-store';
+import * as db from '../../src/db';
+import { startSpeech } from '../../src/speech';
+import { DiaryScreen } from '../../src/ui/DiaryScreen';
+
+const NAME = 'რაში';
+const AMOUNT = 'თანხა ლარებში';
+const openAdd = () => fireEvent.press(screen.getByLabelText('დამატება'));
+/** ფანჯარა იხურება, თანხა სიაში ეშვება და შეტყობინება ჩნდება */
+const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(6000); });
+const submit = async () => { await fireEvent.press(screen.getByText('დამატება')); await settle(); };
+/** თანხა სახელის ველშიც იწერება, ამიტომ ერთი ტექსტი საკმარისია */
+const type = async (text: string) => {
+  await openAdd();
+  await fireEvent.changeText(screen.getByLabelText(NAME), text);
+  await submit();
+};
+const saved = () => db.loadExpenses().map((e) => [e.name, e.amount, e.category]);
+
+beforeEach(async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
+  db.deleteExpenses(db.loadExpenses().map((e) => e.id));
+  await render(<DiaryScreen />);
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.mocked(SecureStore.getItem).mockReturnValue(null);
+});
+
+test('ცარიელი თვე', () => {
+  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+});
+
+test('ტექსტი ორ ხარჯად იწერება, ფანჯარა იხურება, გაუქმება ორივეს შლის', async () => {
+  await type('ყავა 5 და ტაქსი 12');
+  expect(saved()).toEqual([['ყავა', 500, 'cafe'], ['ტაქსი', 1200, 'transport']]);
+  expect(screen.queryByLabelText(NAME)).toBeNull();
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 17/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('გაუქმება'));
+  expect(saved()).toEqual([]);
+});
+
+test('თანხის გარეშე ფანჯარა ღია რჩება', async () => {
+  await type('ყავა');
+  expect(saved()).toEqual([]);
+  expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
+  expect(screen.getByLabelText('კატეგორია: კაფე და რესტორანი')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText(AMOUNT), '5,50');
+  await submit();
+  expect(saved()).toEqual([['ყავა', 550, 'cafe']]);
+});
+
+test('გასწორება, წაშლა და დაბრუნება', async () => {
+  await type('ყავა 5');
+  await fireEvent.press(screen.getByText('ყავა'));
+  await fireEvent.changeText(screen.getByDisplayValue('5'), '7,50');
+  await fireEvent.press(screen.getByLabelText(/^კატეგორია:/));
+  await fireEvent.press(screen.getByRole('radio', { name: 'საჩუქრები' }));
+  await settle();
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(saved()).toEqual([['ყავა', 750, 'gifts']]);
+  await fireEvent.press(screen.getByText('ყავა'));
+  await fireEvent.press(screen.getByLabelText('წაშლა'));
+  await settle();
+  expect(saved()).toEqual([]);
+  await fireEvent.press(screen.getByText('დაბრუნება'));
+  expect(saved()).toEqual([['ყავა', 750, 'gifts']]);
+});
+
+test('კატეგორიის ფილტრი სიას ავიწროებს და იხსნება', async () => {
+  await type('ყავა 5 და ტაქსი 12');
+  const chip = () => screen.getByLabelText(/^ტრანსპორტი 12/);
+  await fireEvent.press(chip());
+  expect(screen.queryByText('ყავა')).toBeNull();
+  expect(screen.getByText('1 ჩანაწერი, 71%')).toBeTruthy();
+  await fireEvent.press(chip());
+  expect(screen.getByText('ყავა')).toBeTruthy();
+});
+
+test('სტატისტიკა', async () => {
+  await type('ყავა 5 და ტაქსი 15');
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  expect(screen.getByText('კატეგორიები')).toBeTruthy();
+  expect(screen.getByLabelText(/^ტრანსპორტი, 15/)).toBeTruthy();
+  expect(screen.getByLabelText(/^ხუთშაბათი, საშუალოდ 5/)).toBeTruthy();
+});
+
+test('თვის არჩევა', async () => {
+  await type('ყავა 5');
+  await fireEvent.press(screen.getByLabelText('დეკემბერი 2026, თვის არჩევა'));
+  await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 0/));
+  await settle();
+  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+});
+
+test('არჩეული თარიღით ჩაიწერება', async () => {
+  await openAdd();
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 5');
+  await fireEvent.press(screen.getByLabelText(/20 დეკემბერი$/));
+  await submit();
+  expect(db.loadExpenses()[0].date).toBe('2026-12-20');
+});
+
+test('ხმა: ნათქვამი იწერება, გაუქმებული კი არსად მიდის', async () => {
+  const cancel = jest.fn();
+  let said: (text: string) => void = () => {};
+  jest.mocked(startSpeech).mockImplementation(async (cb) => { said = cb.onFinal; return { stop: () => {}, cancel, level: () => 0 }; });
+  await screen.unmount();
+  jest.mocked(SecureStore.getItem).mockReturnValue('key');
+  await render(<DiaryScreen />);
+  const listen = async () => {
+    await fireEvent.press(screen.getByLabelText('ხმით ჩაწერა'));
+    await act(async () => { await jest.advanceTimersByTimeAsync(300); });
+  };
+  await listen();
+  await fireEvent.press(screen.getByLabelText('გაუქმება'));
+  expect(cancel).toHaveBeenCalled();
+  await settle();
+  await act(async () => said('ლუდი ხუთი ლარი'));
+  expect(saved()).toEqual([]);
+
+  await listen();
+  await act(async () => said('ლუდი ხუთი ლარი'));
+  expect(saved()).toEqual([['ლუდი', 500, 'cafe']]);
+  await settle();
+  expect(screen.queryByLabelText('ჩაწერის დასრულება')).toBeNull();
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
+});
+
+test('ბუფერიდან ასლი აღდგება, მეორედ აღარ მეორდება', async () => {
+  jest.mocked(Clipboard.getStringAsync).mockResolvedValue('თარიღი,დასახელება,თანხა,კატეგორია,კოდი\n2026-12-20,პური,2.50,მარკეტი,');
+  await openAdd();
+  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
+  await waitFor(() => expect(saved()).toEqual([['პური', 250, 'market']]));
+  await settle();
+  await openAdd();
+  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
+  await waitFor(() => expect(screen.getByText('უკვე იყო: 1')).toBeTruthy());
+  expect(saved()).toHaveLength(1);
+});
+
+test('შეტყობინება თავისით ქრება, მიკროფონი გასაღების გარეშე პარამეტრებს ხსნის', async () => {
+  await type('ყავა 5');
+  expect(screen.getByText(/^დაემატა: ყავა/)).toBeTruthy();
+  await act(async () => { jest.advanceTimersByTime(10_001); });
+  expect(screen.queryByText(/^დაემატა: ყავა/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText('ხმით ჩაწერა'));
+  await settle();
+  expect(screen.getByLabelText('Gemini-ს გასაღები')).toBeTruthy();
+});
+
+test('შემოსავალი ჯამს არ ცვლის, სიაში იფილტრება და ხარჯად გადაიქცევა', async () => {
+  await type('ყავა 5');
+  await openAdd();
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ხელფასი');
+  // ტიპი სიტყვიდან შეირჩა
+  expect(screen.getByRole('radio', { name: 'შემოსავალი' }).props.accessibilityState.checked).toBe(true);
+  await fireEvent.changeText(screen.getByLabelText(AMOUNT), '1200');
+  await submit();
+  expect(saved()).toContainEqual(['ხელფასი', 120000, 'income']);
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^შემოსავალი \+1/));
+  expect(screen.queryByText('ყავა')).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+  expect(screen.queryByText('ხელფასი')).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+
+  await fireEvent.press(screen.getByText('ხელფასი'));
+  await fireEvent.press(screen.getByRole('radio', { name: 'ხარჯი' }));
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(saved()).toContainEqual(['ხელფასი', 120000, 'other']);
+});
+
+test('SMS-ები ერთი ღილაკით: გადახდაც და ჩარიცხვაც', async () => {
+  jest.mocked(Clipboard.getStringAsync).mockResolvedValue('17.80GEL\n(*1111)\nNIKORA\nBalance: 518.20GEL\n\n20/12/26 09:42\nჩარიცხვა: GEL20.00\nმაისურაძე ლევანი\n24.12.2026');
+  await openAdd();
+  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
+  await waitFor(() => expect(saved()).toHaveLength(2));
+  expect(saved()).toEqual(expect.arrayContaining([['NIKORA', 1780, 'market'], ['მაისურაძე ლევანი', 2000, 'income']]));
+  await settle();
+  expect(screen.queryByLabelText(NAME)).toBeNull();
+});

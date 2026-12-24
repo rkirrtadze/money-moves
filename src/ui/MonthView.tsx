@@ -1,0 +1,226 @@
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { dayTitle } from '../dates';
+import { faceOf, type Face } from '../faces';
+import { money } from '../money';
+import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
+import type { Expense } from '../types';
+import { COLUMN, type Column, type ColumnsRef } from './Columns';
+import { DiaryHead, headSize } from './DiaryHead';
+import { FaceIcon } from './Face';
+import { Rise, type ViewRef } from './motion';
+import { Popover } from './Popover';
+import { Row } from './Row';
+import { RowIn, RowOut } from './RowMotion';
+import { useTheme } from './theme';
+import { Txt } from './Txt';
+import { where, type Point } from './where';
+
+export type DiaryRef = {
+  /** ახალი ჩანაწერი უნდა ჩანდეს: ფილტრი იხსნება და სია თავში ბრუნდება. აბრუნებს, რამდენი მწ უნდა დაველოდოთ */
+  prepare: (kind: Kind) => number;
+  /** სად უნდა დაეშვას ხატულა, სცენის კოორდინატებში */
+  aim: (e: Expense) => Promise<Point>;
+  /** სვეტები თავში ბრუნდება */
+  home: () => void;
+};
+
+type Props = {
+  ref: Ref<DiaryRef>;
+  today: string;
+  summary: Summary;
+  /** ახალი კატეგორიები, რომელთა ხატულები ჯერ მოფრინავს: მათი სვეტი უკვე ელოდება */
+  expected: Face[];
+  landed: { face: Face; id: number } | null;
+  stage: { width: number; height: number; left: number; top: number; bottom: number };
+  pill: number;
+  /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
+  opening: boolean;
+  onOpen: (e: Expense) => void;
+};
+
+type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense });
+type Item = Entry & { order: number };
+
+/** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
+const FEW = 3;
+
+export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen }: Props) {
+  const t = useTheme();
+  const still = useReducedMotion();
+  const { list, month } = summary;
+  const [pickedKind, setKind] = useState<Kind | null>(null);
+  // სხვა თვეში ან წაშლის შემდეგ ასეთი ჩანაწერი შეიძლება აღარ იყოს: ფილტრი თავისით იხსნება
+  const kind = pickedKind && summary[pickedKind].total > 0 ? pickedKind : null;
+  const side = summary[kind ?? 'out'];
+  const [picked, setPicked] = useState<Face | null>(null);
+  const filter = side.faces.find((f) => f.face === picked && f.total > 0) ?? null;
+  const [pop, setPop] = useState(false);
+
+  const columns: Column[] = side.faces.filter((f) => f.total > 0 || expected.includes(f.face));
+  for (const face of new Set(expected)) {
+    const mine = (face === 'income' || face === 'salary') === (kind === 'in');
+    if (mine && !columns.some((c) => c.face === face)) columns.push({ face, total: 0, prev: 0 });
+  }
+  const size = headSize(stage.top, stage.height, columns.length > 0);
+
+  // გახსნისას, სხვა თვეში და ფილტრის შეცვლისას რიგები მიყოლებით ამოდის; მერე გადასქროლილი უძრავია
+  const [rise, setRise] = useState({ id: 0, on: opening });
+  const reshuffle = () => setRise((r) => ({ id: r.id + 1, on: true }));
+  useEffect(() => {
+    if (!rise.on) return;
+    const timer = setTimeout(() => setRise((r) => ({ ...r, on: false })), 1100);
+    return () => clearTimeout(timer);
+  }, [rise]);
+  const first = rise.id === 0;
+  const delay = (order: number) => (!rise.on || order > 12 ? null : (first ? 300 : 40) + order * 40);
+
+  // რა დაემატა და რა წაიშალა იმავე თვეში: ახალი რიგი იშლება, წაშლილი იკეცება
+  const [seen, setSeen] = useState({ month, list });
+  const [fresh, setFresh] = useState<Expense[]>([]);
+  const [gone, setGone] = useState<Expense[]>([]);
+  if (seen.month !== month || seen.list !== list) {
+    setSeen({ month, list });
+    const few = (a: Expense[], b: Expense[]) => {
+      if (seen.month !== month) return [];
+      const ids = new Set(b.map((e) => e.id));
+      const extra = a.filter((e) => !ids.has(e.id));
+      return extra.length <= FEW ? extra : [];
+    };
+    setFresh(few(list, seen.list));
+    setGone(few(seen.list, list));
+    if (seen.month !== month) { setPicked(null); setPop(false); reshuffle(); }
+  }
+  useEffect(() => {
+    if (!fresh.length) return;
+    const timer = setTimeout(() => setFresh([]), 1200);
+    return () => clearTimeout(timer);
+  }, [fresh]);
+  useEffect(() => {
+    if (!gone.length) return;
+    const timer = setTimeout(() => setGone([]), 360);
+    return () => clearTimeout(timer);
+  }, [gone]);
+
+  const items = useMemo(() => {
+    const removed = new Set(gone.map((e) => e.id));
+    const shown = [...list, ...gone].sort(newestFirst).filter((e) => (filter ? faceOf(e) === filter.face : !kind || kindOf(e) === kind));
+    return groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
+      {
+        key: date, day: date, gone: all.every((e) => removed.has(e.id)),
+        total: all.reduce((n, e) => n + (isIncome(e) || removed.has(e.id) ? 0 : e.amount), 0),
+      },
+      ...all.map((e) => ({ key: e.id, expense: e, gone: removed.has(e.id) })),
+    ]).map((item, order): Item => ({ ...item, order }));
+  }, [list, gone, filter, kind]);
+
+  const scroll = useSharedValue(0);
+  const flat = useRef<ComponentRef<typeof FlatList<Item>>>(null);
+  const strip = useRef<ColumnsRef>(null);
+  const incomeBadge = useRef<ViewRef>(null);
+  const [stripX, setStripX] = useState(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scroll.set(e.contentOffset.y); });
+
+  useEffect(() => { strip.current?.home(); }, [month]);
+
+  useImperativeHandle(ref, () => ({
+    prepare: (added) => {
+      setPicked(null);
+      setPop(false);
+      if (kind && kind !== added) setKind(null);
+      if (scroll.get() < 4) return 0;
+      flat.current?.scrollToOffset({ offset: 0, animated: !still });
+      return 420;
+    },
+    aim: async (e) => (isIncome(e) === (kind === 'in')
+      ? { x: strip.current?.aim(faceOf(e)) ?? stage.width / 2, y: size.full - COLUMN.bottom - 52 }
+      : await where(incomeBadge, stage.left) ?? { x: stage.width / 2, y: stage.top + 198 }),
+    home: () => strip.current?.home(),
+  }));
+
+  const select = (face: Face) => {
+    const next = filter?.face === face ? null : face;
+    setPicked(next);
+    setPop(next !== null && scroll.get() < 4);
+    reshuffle();
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Animated.FlatList
+        ref={flat}
+        data={items}
+        keyExtractor={(item) => item.key}
+        onScroll={onScroll}
+        onScrollBeginDrag={() => setPop(false)}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        removeClippedSubviews={false}
+        initialNumToRender={14}
+        ListHeaderComponentStyle={styles.head}
+        ListHeaderComponent={(
+          <DiaryHead
+            summary={summary}
+            today={today}
+            kind={kind}
+            columns={columns}
+            size={size}
+            top={stage.top}
+            width={stage.width}
+            pill={pill}
+            scroll={scroll}
+            opening={opening}
+            selected={filter?.face ?? null}
+            landed={landed}
+            strip={strip}
+            incomeBadge={incomeBadge}
+            onKind={(k) => { setKind(kind === k ? null : k); setPicked(null); setPop(false); strip.current?.home(); reshuffle(); }}
+            onSelect={select}
+            onStrip={(x) => { setStripX(x); if (Math.abs(x - stripX) > 2) setPop(false); }}
+          />
+        )}
+        ListEmptyComponent={(
+          <View style={styles.empty}>
+            <FaceIcon face="other" size={56} />
+            <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
+            <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
+          </View>
+        )}
+        renderItem={({ item }) => {
+          const content = 'day' in item ? (
+            <View style={styles.day}>
+              <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>{dayTitle(item.day, today)}</Txt></View>
+              {item.total > 0 && <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>−{money(item.total)}</Txt></View>}
+            </View>
+          ) : <View style={styles.row}><Row expense={item.expense} onOpen={onOpen} /></View>;
+          if (item.gone) return <RowOut>{content}</RowOut>;
+          if ('expense' in item && fresh.some((e) => e.id === item.key)) return <RowIn key="new">{content}</RowIn>;
+          return <Rise key={rise.id} delay={delay(item.order)} y={first ? 34 : 18}>{content}</Rise>;
+        }}
+        // მოკლე სიაც ბოლომდე უნდა იწეოდეს, რომ თავი ნახევრად დაკეცილი არ დარჩეს
+        contentContainerStyle={{ minHeight: stage.height + size.range, paddingBottom: stage.bottom + 130 }}
+      />
+      {pop && filter && (
+        <Popover
+          key={filter.face}
+          item={filter}
+          total={side.total}
+          prevMonth={summary.prevMonth}
+          x={COLUMN.left + columns.findIndex((c) => c.face === filter.face) * COLUMN.pitch - stripX}
+          top={size.full - COLUMN.bottom - size.columns + 6}
+          width={stage.width}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { zIndex: 3, marginBottom: 8, pointerEvents: 'box-none' },
+  day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  tag: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center' },
+  row: { paddingHorizontal: 16 },
+  empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32, paddingTop: 36 },
+});

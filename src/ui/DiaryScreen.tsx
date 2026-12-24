@@ -1,0 +1,214 @@
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useClipboard } from '../hooks/useClipboard';
+import { useEntries } from '../hooks/useEntries';
+import { useExpenses } from '../hooks/useExpenses';
+import { useFlight } from '../hooks/useFlight';
+import { useSmsLink } from '../hooks/useSmsLink';
+import { useToast } from '../hooks/useToast';
+import { useToday } from '../hooks/useToday';
+import { useVoice } from '../hooks/useVoice';
+import { loadKey } from '../key';
+import { faceOf } from '../faces';
+import { monthSummary, monthTotals } from '../summary';
+import type { Expense } from '../types';
+import { Dock, type TabId } from './Dock';
+import { EntrySheet } from './EntrySheet';
+import { Fade } from './Fade';
+import { Flight } from './Flight';
+import { MonthsSheet } from './MonthsSheet';
+import { MonthView, type DiaryRef } from './MonthView';
+import { Rise, type ViewRef } from './motion';
+import { SettingsSheet, type SettingsPage } from './SettingsSheet';
+import { CLOSE_MS } from './Sheet';
+import { StatsView } from './StatsView';
+import { useTheme } from './theme';
+import { Toast } from './Toast';
+import { TopBar } from './TopBar';
+import { VoiceScreen } from './VoiceScreen';
+import { where, type Point } from './where';
+
+/** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
+const MAX_WIDTH = 520;
+
+type Open =
+  | { name: 'add'; said: string; note: string }
+  | { name: 'edit'; expense: Expense }
+  | { name: 'settings'; page: SettingsPage | null }
+  | { name: 'months' };
+
+export function DiaryScreen() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
+  const width = Math.min(screen.width, MAX_WIDTH);
+  const stage = { width, height: screen.height, left: (screen.width - width) / 2, top: insets.top, bottom: insets.bottom };
+
+  const today = useToday();
+  const store = useExpenses();
+  const toast = useToast();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [tab, setTab] = useState<TabId>('list');
+  const [open, setOpen] = useState<Open | null>(null);
+  const [apiKey, setApiKey] = useState(loadKey);
+  const [pill, setPill] = useState(0);
+
+  const diary = useRef<DiaryRef>(null);
+  const mic = useRef<ViewRef>(null);
+  const flight = useFlight(diary);
+  const entries = useEntries({
+    store, toast, apiKey, onMonth: setMonth,
+    onEdit: (expense) => setOpen({ name: 'edit', expense }),
+    onAdded: (list) => { flight.hold(list); changeTab('list'); },
+  });
+  useSmsLink(entries.addSms);
+
+  const { waiting } = flight;
+  const summary = useMemo(() => {
+    const later = new Set(waiting.map((e) => e.id));
+    return monthSummary(later.size ? store.expenses.filter((e) => !later.has(e.id)) : store.expenses, month, today);
+  }, [store.expenses, waiting, month, today]);
+  const expected = useMemo(() => waiting.filter((e) => e.date.startsWith(month)).map(faceOf), [waiting, month]);
+
+  const clipboard = useClipboard({
+    store, toast,
+    add: (text) => {
+      const list = entries.add(text);
+      if (list) flight.run(list, [{ x: width / 2, y: stage.height * 0.7 }], CLOSE_MS);
+      return list !== null;
+    },
+  });
+
+  // აპის გახსნისას სვეტები იზრდება; ჩანართზე გადასვლისას გვერდი დაჭერილი ღილაკის მხრიდან შემოდის
+  const [opening, setOpening] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOpening(false), 1600);
+    return () => clearTimeout(timer);
+  }, []);
+  const [swapped, setSwapped] = useState(false);
+  function changeTab(next: TabId) {
+    if (next === tab) return;
+    setOpening(false);
+    setSwapped(true);
+    setTab(next);
+  }
+
+  const openAdd = (said = '', note = '') => {
+    toast.hide();
+    setOpen({ name: 'add', said, note });
+  };
+  const voice = useVoice({
+    apiKey,
+    onNeedKey: () => setOpen({ name: 'settings', page: 'voice' }),
+    onText: (said) => {
+      const list = entries.add(said);
+      if (!list) openAdd(said, 'თანხა ვერ გავიგე. ჩაწერე და დაამატე.');
+      return list;
+    },
+    onUnavailable: () => openAdd('', 'აქ ხმის ამოცნობა არ არის. დაწერე, ან კლავიატურის მიკროფონით თქვი.'),
+  });
+  const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
+  const listen = () => {
+    toast.hide();
+    where(mic, stage.left).then((at) => {
+      setOrigin(at ?? { x: width - 50, y: stage.height - 50 });
+      voice.start();
+    });
+  };
+
+  // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
+  const closeOpen = () => setOpen((now) => (now === open ? null : now));
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
+      <View style={[styles.stage, { width, backgroundColor: t.bg }]}>
+        <Rise key={tab} delay={swapped ? 0 : null} x={tab === 'stats' ? 44 : -44} ms={380} style={{ flex: 1 }}>
+          {tab === 'list' ? (
+            <MonthView
+              ref={diary}
+              today={today}
+              summary={summary}
+              expected={expected}
+              landed={flight.landed}
+              stage={stage}
+              pill={pill}
+              opening={opening}
+              onOpen={(expense) => setOpen({ name: 'edit', expense })}
+            />
+          ) : (
+            <StatsView today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} />
+          )}
+        </Rise>
+
+        {tab === 'stats' && <Fade color={t.bg} from="top" solid={0.66} style={[styles.above, { top: 0, height: insets.top + 78 }]} />}
+        <Fade color={t.bg} from="bottom" solid={0.22} style={[styles.above, { bottom: 0, height: insets.bottom + 120 }]} />
+        <TopBar
+          month={month}
+          today={today}
+          top={insets.top}
+          onPill={setPill}
+          onMonths={() => setOpen({ name: 'months' })}
+          onSettings={() => setOpen({ name: 'settings', page: null })}
+          onAdd={() => openAdd()}
+        />
+        <Dock mic={mic} tab={tab} bottom={insets.bottom} onTab={changeTab} onMic={listen} />
+
+        {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
+
+        {open?.name === 'add' && (
+          <EntrySheet
+            said={open.said}
+            note={open.note}
+            learned={store.learned}
+            today={today}
+            onAdd={(name, amount, choice, icon) => {
+              const list = entries.addForm(name, amount, choice);
+              where(icon, stage.left).then((from) => flight.run(list, [from], CLOSE_MS));
+              return list.length > 0;
+            }}
+            onPaste={clipboard.paste}
+            onClose={closeOpen}
+          />
+        )}
+        {open?.name === 'edit' && (
+          <EntrySheet
+            key={open.expense.id}
+            expense={open.expense}
+            learned={store.learned}
+            today={today}
+            onSave={(e) => entries.save(open.expense, e)}
+            onDelete={entries.del}
+            onClose={closeOpen}
+          />
+        )}
+        {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={setMonth} onClose={closeOpen} />}
+        {open?.name === 'settings' && (
+          <SettingsSheet
+            start={open.page}
+            apiKey={apiKey}
+            month={month}
+            count={store.expenses.length}
+            monthCount={summary.list.length}
+            onKey={setApiKey}
+            onCSV={() => clipboard.copyMonth(summary.list)}
+            onBackup={clipboard.backup}
+            onRestore={clipboard.restore}
+            onClose={closeOpen}
+          />
+        )}
+        {voice.phase && (
+          <VoiceScreen phase={voice.phase} voice={voice} origin={origin} stage={stage} onShown={(items, from) => { voice.close(); flight.run(items, from); }} />
+        )}
+        {flight.flying && <Flight key={flight.flying.id} flying={flight.flying} />}
+      </View>
+      <StatusBar style={voice.phase ? 'light' : 'auto'} />
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  stage: { flex: 1, alignSelf: 'center', overflow: 'hidden' },
+  above: { zIndex: 4 },
+});

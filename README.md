@@ -1,0 +1,263 @@
+<div align="center">
+
+<img src="docs/logo.png" width="88" alt="AnalyzeFinance logo" />
+
+# AnalyzeFinance
+
+**A personal spending diary that understands Georgian.**
+Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app works out the amounts, picks the categories and shows where the month went.
+
+![Expo SDK 58](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
+![React Native 0.88](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/data-SQLite%20on%20the%20phone-003B57?logo=sqlite&logoColor=white)
+![Language](https://img.shields.io/badge/language-Georgian-2F6FE4)
+
+<br />
+
+<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: the month's total, a column per category and the latest entries" />
+&nbsp;
+<img src="docs/screenshots/voice-result.jpg" width="30%" alt="The voice screen after speaking: coffee 5 lari, petrol 60 lari" />
+&nbsp;
+<img src="docs/screenshots/statistics.jpg" width="30%" alt="Statistics: spending through the month compared with the previous one" />
+
+</div>
+
+---
+
+## Contents
+
+- [What's inside](#whats-inside)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Open it without the computer](#open-it-without-the-computer)
+- [How it works](#how-it-works)
+- [Privacy](#privacy)
+- [Architecture](#architecture)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Credits](#credits)
+
+## What's inside
+
+One phone app with no account and no server of its own. The interface is in Georgian.
+
+| | Way in | What happens |
+| :-- | :-- | :-- |
+| 🎙️ **Voice** | Tap the microphone and talk | Several purchases in one sentence become separate entries, each with its amount and category |
+| ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
+| 💬 **Bank SMS** | Copy the messages, then **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
+
+<details>
+<summary><b>Feature highlights</b></summary>
+
+<br />
+
+- **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message at the top.
+- **Learns your categories**: change the category of a name once and the app remembers it.
+- **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
+- **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
+- **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
+- **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
+- **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
+- **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
+
+</details>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The voice screen while listening" /><br /><sub><b>Listening</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/add.jpg" alt="Adding an entry by hand" /><br /><sub><b>Adding by hand</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/months.jpg" alt="Choosing a month from columns with totals" /><br /><sub><b>Choosing a month</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/diary-dark.jpg" alt="The diary in dark mode" /><br /><sub><b>Dark mode</b></sub></td>
+  </tr>
+</table>
+
+> The names and amounts in the screenshots are made up.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) LTS on the computer and **Expo Go** on the phone.
+
+```bash
+git clone https://github.com/rkirrtadze/analyze-finance.git
+cd analyze-finance
+npm install
+npm start
+```
+
+Scan the QR code: with the camera on an iPhone, from Expo Go on Android. The phone and the computer must be on the same Wi-Fi.
+
+In Windows PowerShell use `npm.cmd` instead of `npm` if scripts are blocked.
+
+### Turn on the voice
+
+iPhone dictation has no Georgian, so the app records the phrase and Google's Gemini turns it into text.
+
+1. Create a free key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. In the app open **პარამეტრები** (Settings) → **ხმა და AI** and paste it.
+
+The key is stored in the phone's Keychain and never goes into the code. Everything else works without it.
+
+## Open it without the computer
+
+The app can be published to Expo's servers (EAS Update) and opened in Expo Go from any network.
+
+```mermaid
+flowchart LR
+    A["npm run publish:phone"] -->|JavaScript and images| B["EAS Update"]
+    B -->|any network| C["📱 Expo Go"]
+    C --> D[("Diary stays<br/>on the phone")]
+```
+
+```bash
+npx eas-cli@latest login        # once
+npx eas-cli@latest init         # once: links the project to your Expo account
+npm run publish:phone           # after every change
+```
+
+Then open `exp://u.expo.dev/<projectId>?channel-name=phone` on the phone. Expo Go opens a published project only for the account that owns it, so sign in there with the same one.
+
+> [!NOTE]
+> Expo Go keeps the published app's data apart from the one started from the computer. Make a backup in Settings and restore it in the other one.
+
+## How it works
+
+### From a phrase to an entry
+
+```mermaid
+flowchart LR
+    V["🎙️ Voice"] --> G["Gemini<br/>speech to text"]
+    G --> P["Phrase parser<br/>numbers, names, dates"]
+    S["💬 Bank SMS"] --> Q["SMS parser<br/>on the phone"]
+    F["➕ Form"] --> C
+    P --> C{"Category known?"}
+    Q --> C
+    C -->|"yes: dictionary or learned"| D[("SQLite")]
+    C -->|"no: saved as Other"| D
+    D -.->|the name only| A["Gemini<br/>picks from the list"]
+    A -.-> D
+```
+
+Parsing amounts, dates and bank messages happens on the phone. If the amount in a phrase is unclear, the form opens with what was understood instead of guessing.
+
+### What a bank SMS becomes
+
+| Message | Saved as |
+| :-- | :-- |
+| Card payment | Spending, category from the shop's name |
+| Transfer to a person | Spending under their name, category **სხვა** (Other) until you pick one |
+| Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
+| Incoming money | Income |
+| Between your own accounts, cash, refunds, foreign currency | Skipped, with a note saying so |
+
+iOS doesn't let apps read SMS, so messages are pasted. Settings describes a Shortcuts automation that collects them in a note, ready to paste together.
+
+## Privacy
+
+| | Where it is |
+| :-- | :-- |
+| 📒 **The diary** | In SQLite on the phone. There is no account and no sync, so a backup is up to you |
+| 💬 **SMS text** | Read on the phone and not sent anywhere |
+| 🎙️ **Recordings** | Sent to Gemini with your own key, only to be turned into text |
+| 🏷️ **Unknown names** | A shop's name the app doesn't know goes to Gemini to choose a category; amounts and the diary don't |
+| 🔑 **The key** | In the iOS Keychain |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    UI["<b>src/ui</b><br/>screens, sheets, motion"]
+    Hooks["<b>src/hooks</b><br/>state and actions"]
+    Logic["<b>src</b>: parser · summary · stats · backup<br/>plain functions, no React"]
+    Data["<b>src/db</b><br/>SQLite and migrations"]
+    AI["<b>src/speech · src/gemini</b><br/>recording and recognition"]
+    UI --> Hooks
+    UI --> Logic
+    Hooks --> Logic
+    Hooks --> Data
+    Hooks --> AI
+```
+
+| | |
+| :-- | :-- |
+| Framework | Expo SDK 58, React Native 0.88, React 19 |
+| Language | TypeScript 6 |
+| Data | expo-sqlite, versioned with `PRAGMA user_version` |
+| Motion | Reanimated 4, Gesture Handler |
+| Drawing | react-native-svg, own components (no UI kit) |
+| Voice | expo-audio, Gemini |
+| Tests | `node:test` for the logic, Jest and Testing Library for the screens on a real SQLite |
+
+### Repository layout
+
+```text
+.
+├── App.tsx                 Fonts and the first screen
+├── src/
+│   ├── parser/             Georgian phrases, numbers, bank SMS, categories
+│   ├── hooks/              Entries, voice, clipboard, messages
+│   ├── ui/                 Diary, statistics, sheets, theme, motion
+│   ├── db.ts               SQLite (db.web.ts: localStorage, for a look in the browser)
+│   ├── migrations.ts       Database versions
+│   ├── summary.ts          Month totals and comparison
+│   └── stats.ts            Statistics
+├── assets/                 Fonts, category pictures, icons
+├── docs/                   Images in this README
+└── tests/                  Logic tests, and screens in tests/ui
+```
+
+Three rules that keep old data safe:
+
+- **Money is a whole number of tetri**, never a fraction of a lari.
+- **Migrations are only added.** To change a table, append a step to `MIGRATIONS`; released steps stay as they are.
+- **`slug` in `app.json` and the database file are still called `kharjebi`**, the app's first name. Expo Go separates data by `slug`, so renaming it would hide existing entries.
+
+## Development
+
+```bash
+npm start            # Expo Go
+npm run web          # a quick look in the browser
+npm run check        # types, ESLint and all tests
+npm run test:logic   # parser, totals, statistics, backup, migrations
+npm run test:ui      # the screens
+```
+
+A new word for a category goes into `src/parser/categories.ts`, a new shop into `src/parser/sms.ts`. Use made-up names and amounts in tests.
+
+## Troubleshooting
+
+<details>
+<summary><b>Expo Go can't reach the computer</b></summary>
+
+<br />
+
+Check that both are on the same Wi-Fi and that Windows Firewall allows Node.js on private networks. If the network blocks it, run `npm start -- --tunnel`, or [publish the app](#open-it-without-the-computer).
+
+</details>
+
+<details>
+<summary><b>Expo Go says the project is incompatible</b></summary>
+
+<br />
+
+The project needs an Expo Go that supports SDK 58. Update Expo Go from the store.
+
+</details>
+
+<details>
+<summary><b>The voice doesn't work</b></summary>
+
+<br />
+
+Check the microphone permission, the internet connection and the key in **პარამეტრები** → **ხმა და AI**. The free Gemini plan has a limit; if it is reached, wait a little or add the entry with **+**.
+
+</details>
+
+## Credits
+
+- **AFChunky** font: [Rubik](https://github.com/googlefonts/rubik) and [FiraGO](https://github.com/bBoxType/FiraGO) merged into one file, SIL Open Font License 1.1 ([licences](assets/fonts/)).
+- **Category pictures**: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT ([licence](assets/faces/README.md)).
+- **Line icons**: [Lucide](https://lucide.dev), ISC.
