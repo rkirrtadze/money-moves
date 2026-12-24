@@ -31,6 +31,7 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Open it without the computer](#open-it-without-the-computer)
+- [Install it as a real app](#install-it-as-a-real-app)
 - [How it works](#how-it-works)
 - [Privacy](#privacy)
 - [Architecture](#architecture)
@@ -46,7 +47,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 | :-- | :-- | :-- |
 | 🎙️ **Voice** | Tap the microphone and talk | Several purchases in one sentence become separate entries, each with its amount and category |
 | ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
-| 💬 **Bank SMS** | Copy the messages, then **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
+| 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
 
 <details>
 <summary><b>Feature highlights</b></summary>
@@ -124,6 +125,16 @@ Then open `exp://u.expo.dev/<projectId>?channel-name=phone` on the phone. Expo G
 > [!NOTE]
 > Expo Go keeps the published app's data apart from the one started from the computer. Make a backup in Settings and restore it in the other one.
 
+## Install it as a real app
+
+Expo Go can't take messages from Shortcuts; the installed app can. The **iPhone app** workflow in GitHub Actions builds an unsigned `MoneyMoves.ipa` on a cloud Mac, so no Mac of your own is needed.
+
+1. Run the workflow (**Actions** → **iPhone app** → **Run workflow**) and download the `MoneyMoves-ipa` artifact.
+2. Install the file with [Sideloadly](https://sideloadly.io) and your own Apple ID. A free Apple ID signs an app for 7 days; Sideloadly can renew it.
+3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and set up the shortcut once.
+
+The installed app also picks up what `npm run publish:phone` publishes. Only a change in native code (a new native package, `plugins/`, the icon) needs a new `.ipa`.
+
 ## How it works
 
 ### From a phrase to an entry
@@ -155,14 +166,25 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Dollars or euros | Spending or income in lari, at the National Bank's rate for that day |
 | Between your own accounts, cash, refunds, other currencies | Skipped, with a note saying so |
 
-iOS doesn't let apps read SMS, so messages are pasted. Settings describes a Shortcuts automation that collects them in a note, ready to paste together.
+iOS doesn't let apps read SMS. In the installed app a Shortcuts automation hands each message over instead:
+
+```mermaid
+flowchart LR
+    M["💬 New SMS"] --> S["Shortcuts<br/>automation"]
+    S --> I["App action in the background<br/>keeps texts that name money"]
+    I --> F[("sms-inbox<br/>on the phone")]
+    F -->|"when the app opens"| Q["SMS parser"]
+    Q --> D[("SQLite")]
+```
+
+In Expo Go, copy the messages and paste them together.
 
 ## Privacy
 
 | | Where it is |
 | :-- | :-- |
 | 📒 **The diary** | In SQLite on the phone. There is no account and no sync, so a backup is up to you |
-| 💬 **SMS text** | Read on the phone and not sent anywhere |
+| 💬 **SMS text** | Read on the phone and not sent anywhere. What Shortcuts hands over is deleted once it is in the diary |
 | 🎙️ **Recordings** | Sent to Gemini with your own key, only to be turned into text |
 | 🏷️ **Unknown names** | A shop's name the app doesn't know goes to Gemini to choose a category; amounts and the diary don't |
 | 💱 **Exchange rates** | Come from the National Bank of Georgia; the request holds only a date |
@@ -208,6 +230,7 @@ flowchart TB
 │   ├── rates.ts            National Bank exchange rates
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics
+├── plugins/                The Shortcuts action (Swift) and its Expo config plugin
 ├── assets/                 Fonts, category pictures, icons
 ├── docs/                   Images in this README
 └── tests/                  Logic tests, and screens in tests/ui
