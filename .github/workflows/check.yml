@@ -3,7 +3,7 @@ on:
   push:
     branches: [ios-check]
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: macos-26
@@ -36,6 +36,11 @@ jobs:
           printf 'Purchase: GEL7.50\nCard:***2222\nNIKORA\n24.12.2026' > "$C/Documents/sms-inbox/$((N+1))-c.txt"
           xcrun simctl launch $D $B; sleep 12; xcrun simctl io $D screenshot shots/3.png; ls "$C/Documents/sms-inbox"
           ls ~/Library/Logs/DiagnosticReports | grep -i money || true
-      - uses: actions/upload-artifact@v5
+      - name: Keep the pictures
         if: always()
-        with: { name: shots, path: shots, retention-days: 1 }
+        run: |
+          A=build/Build/Products/Release-iphonesimulator/MoneyMoves.app
+          plutil -p $A/Info.plist | grep -vi icon > shots/info.txt; plutil -p $A/Expo.plist >> shots/info.txt
+          python3 -m json.tool $A/Metadata.appintents/extract.actionsdata > shots/intent.json
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add -f shots && git commit -qm shots && git push -q origin HEAD:ios-check
