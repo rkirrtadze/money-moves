@@ -83,8 +83,8 @@ One phone app with no account and no server of its own. The interface is in Geor
 You need [Node.js](https://nodejs.org) LTS on the computer and **Expo Go** on the phone.
 
 ```bash
-git clone https://github.com/rkirrtadze/analyze-finance.git
-cd analyze-finance
+git clone https://github.com/rkirrtadze/money-moves.git
+cd money-moves
 npm install
 npm start
 ```
