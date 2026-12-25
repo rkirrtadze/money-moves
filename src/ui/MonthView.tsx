@@ -9,11 +9,12 @@ import type { Expense } from '../types';
 import { COLUMN, type Column, type ColumnsRef } from './Columns';
 import { DiaryHead, headSize } from './DiaryHead';
 import { FaceIcon } from './Face';
-import { Rise, type ViewRef } from './motion';
+import { Icon } from './Icon';
+import { Press, Rise, type ViewRef } from './motion';
 import { Popover } from './Popover';
 import { Row } from './Row';
 import { RowIn, RowOut } from './RowMotion';
-import { useTheme } from './theme';
+import { pastel, useTheme } from './theme';
 import { Txt } from './Txt';
 import { where, type Point } from './where';
 
@@ -38,6 +39,8 @@ type Props = {
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
   opening: boolean;
   onOpen: (e: Expense) => void;
+  /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
+  onSmsSetup?: () => void;
 };
 
 type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense });
@@ -46,7 +49,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, onSmsSetup }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -186,6 +189,16 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
             <FaceIcon face="other" size={56} />
             <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
             <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
+            {onSmsSetup && (
+              <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
+                <View style={[styles.circle, { backgroundColor: pastel(t, 'utilities') }]}><Icon name="clipboard-paste" /></View>
+                <View style={{ flex: 1 }}>
+                  <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
+                  <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
+                </View>
+                <Icon name="chevron-right" size={18} color={t.soft} />
+              </Press>
+            )}
           </View>
         )}
         renderItem={({ item }) => {
@@ -222,5 +235,7 @@ const styles = StyleSheet.create({
   day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   tag: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center' },
   row: { paddingHorizontal: 16 },
+  setup: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 14, marginTop: 26, marginHorizontal: -16, padding: 14, borderRadius: 24 },
+  circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32, paddingTop: 36 },
 });

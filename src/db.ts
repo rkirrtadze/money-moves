@@ -64,6 +64,14 @@ export const saveOwnName = (name: string): void => {
   db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('ownName', ?)", [name]);
 };
 
+/** როდის მოვიდა ბოლო SMS Shortcuts-იდან, მილიწამებში; null — ჯერ არცერთი */
+export const loadLastSms = (): number | null =>
+  Number(db.getFirstSync<{ value: string }>("SELECT value FROM settings WHERE key = 'lastSms'")?.value) || null;
+
+export const saveLastSms = (at: number): void => {
+  db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('lastSms', ?)", [String(at)]);
+};
+
 export const loadRates = (): Rates =>
   Object.fromEntries(db.getAllSync<{ date: string; usd: number; eur: number }>('SELECT date, usd, eur FROM rates').map((r) => [r.date, { USD: r.usd, EUR: r.eur }]));
 

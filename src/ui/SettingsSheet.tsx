@@ -1,7 +1,7 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { monthName } from '../dates';
+import { clock, dayTitle, monthName, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
 import { checkKey, GeminiError } from '../gemini';
@@ -16,8 +16,17 @@ import { Txt } from './Txt';
 export type SettingsPage = 'voice' | 'sms' | 'backup';
 const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
 
+/** მზა Shortcut-ის iCloud ბმული. სანამ ცარიელია, ღილაკის ნაცვლად ხელით აწყობის ნაბიჯები ჩანს. */
+const SHORTCUT_URL: string = '';
+
+const BY_LINK = [
+  'Shortcuts გაიხსნება: დააჭირე *Add Shortcut*.',
+  'დამატებულ Shortcut-ში დააჭირე ისარს და ჩართე *Enabled*.',
+  'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
+];
+
 /** iOS 27: ავტომატიზაცია ცალკე გვერდზე აღარ არის, Shortcut-ის თავშია. „*“ ღილაკის სახელს გამოყოფს. */
-const STEPS = [
+const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
   '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი ცარიელი ადგილი (space) ჩაწერე.',
@@ -40,6 +49,9 @@ type Props = {
   /** რამდენი ჩანაწერია სულ და ამ თვეში */
   count: number;
   monthCount: number;
+  today: string;
+  /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
+  lastSms: number | null;
   onKey: (key: string | null) => void;
   onCSV: () => Promise<void>;
   onBackup: () => Promise<void>;
@@ -47,7 +59,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function SettingsSheet({ start, apiKey, month, count, monthCount, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
+export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
   return (
@@ -66,7 +78,7 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, onKey, 
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
-          {page === 'sms' && <SmsPage />}
+          {page === 'sms' && <SmsPage today={today} lastSms={lastSms} />}
           {page === 'backup' && (
             <>
               <Note>ჩანაწერები მხოლოდ ამ მოწყობილობაშია. ასლი ხანდახან შეინახე Notes-ში ან გაუგზავნე შენს თავს. აღსადგენად მთელი ტექსტი დააკოპირე და აქ დააჭირე „აღდგენას“.</Note>
@@ -137,25 +149,73 @@ function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (
   );
 }
 
-function SmsPage() {
+function Steps({ list }: { list: string[] }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {list.map((step, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
+          <Txt weight="bold" style={{ width: 16 }}>{i + 1}</Txt>
+          <Txt style={{ flex: 1 }}>{step.split('*').map((part, j) => (j % 2 ? <Txt key={j} weight="semibold">{part}</Txt> : part))}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** სათაური, რომელზე დაჭერაც ქვემოთ მოთავსებულს ხსნის */
+function More({ label, children }: { label: string; children: ReactNode }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <View style={{ gap: 6 }}>
-        <Note>შენი სახელი და გვარი</Note>
-        <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
-      </View>
-      <Note>შენს სახელზე გადარიცხვა ხარჯად არ ჩაითვლება, ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ მოწყობილობაში ინახება.</Note>
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ავტომატური ჩაწერა</Txt>
-      <Note>აპს SMS-ების წაკითხვა iPhone-ზე არ შეუძლია, მაგრამ Shortcuts მათ თავად გადასცემს. ერთხელ უნდა ააწყო:</Note>
-      <View style={{ gap: 8 }}>
-        {STEPS.map((step, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-            <Txt weight="bold" style={{ width: 16 }}>{i + 1}</Txt>
-            <Txt style={{ flex: 1 }}>{step.split('*').map((part, j) => (j % 2 ? <Txt key={j} weight="semibold">{part}</Txt> : part))}</Txt>
+      <Press onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.more}>
+        <Txt weight="medium" color={t.soft}>{label}</Txt>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" size={18} color={t.soft} /></View>
+      </Press>
+      {open && children}
+    </>
+  );
+}
+
+function SmsSetup() {
+  const inExpoGo = isRunningInExpoGo() && <Note>ეს მხოლოდ ცალკე დაყენებულ აპში მუშაობს, Expo Go-ში არა.</Note>;
+  if (!SHORTCUT_URL) return <>{inExpoGo}<Steps list={BY_HAND} /></>;
+  return (
+    <>
+      <Button label="Shortcut-ის დაყენება" primary onPress={() => Linking.openURL(SHORTCUT_URL)} />
+      {inExpoGo}
+      <Steps list={BY_LINK} />
+      <More label="ხელით აწყობა"><Steps list={BY_HAND} /></More>
+    </>
+  );
+}
+
+function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) {
+  const t = useTheme();
+  const last = lastSms === null ? null : new Date(lastSms);
+  return (
+    <>
+      <Txt size={17} weight="bold" accessibilityRole="header">ავტომატური ჩაწერა</Txt>
+      {last ? (
+        <>
+          <View style={[styles.works, { backgroundColor: t.fill }]}>
+            <View style={[styles.circle, { backgroundColor: pastel(t, 'income') }]}><Icon name="check" /></View>
+            <View style={{ flex: 1 }}>
+              <Txt size={16} weight="semibold">მუშაობს</Txt>
+              <Note>ბოლო SMS მოვიდა: {dayTitle(toISO(last), today)}, {clock(last)}</Note>
+            </View>
           </View>
-        ))}
-      </View>
-      <Note>თანხის გარეშე მოსულ SMS-ებს აპი არ ინახავს, დანარჩენიდან მხოლოდ ბანკისას წერს.{isRunningInExpoGo() ? ' ეს მოქმედება მხოლოდ ცალკე დაყენებულ აპს აქვს, Expo Go-ში არ ჩანს.' : ''}</Note>
+          <More label="თავიდან დაყენება"><SmsSetup /></More>
+        </>
+      ) : (
+        <>
+          <Txt>ბანკის SMS მოსვლისთანავე ჩაიწერება, ჩასმა აღარ დაგჭირდება. ერთხელ დააყენე:</Txt>
+          <SmsSetup />
+        </>
+      )}
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>შენი სახელი და გვარი</Txt>
+      <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
+      <Note>შენს სახელზე გადარიცხვა ხარჯად არ ჩაითვლება, ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ მოწყობილობაში ინახება.</Note>
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
       <Note>დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი აღარ განმეორდება.</Note>
     </>
@@ -216,6 +276,8 @@ const styles = StyleSheet.create({
   page: { gap: 14, paddingBottom: 12 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
   circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   field: { height: 56, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
   button: { minHeight: 56, paddingHorizontal: 16, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
 });

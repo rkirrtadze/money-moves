@@ -35,6 +35,8 @@ export const monthIn = (month: string) => `${monthName(month).replace(/ი$/, ''
 export const daysIn = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
 export const monthTitle = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
 
+export const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
 export function dayTitle(iso: string, today: string): string {
   const d = fromISO(iso);
   const date = `${d.getDate()} ${MONTHS[d.getMonth()]}`;

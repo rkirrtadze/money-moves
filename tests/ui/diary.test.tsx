@@ -23,6 +23,7 @@ const saved = () => db.loadExpenses().map((e) => [e.name, e.amount, e.category])
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
   db.deleteExpenses(db.loadExpenses().map((e) => e.id));
+  db.saveLastSms(0);
   await render(<DiaryScreen />);
 });
 afterEach(() => {
@@ -193,6 +194,18 @@ test('Shortcuts-ის გადმოცემული SMS თავად ი
   await settle();
   expect(saved()).toEqual([['მაისურაძე ლევანი', 100, 'income']]);
   expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
+});
+
+test('მთავარი გვერდიდან SMS-ების დაყენება იხსნება, პირველი SMS-ის მერე კი ჩანს, რომ მუშაობს', async () => {
+  await fireEvent.press(screen.getByText('SMS-ები თავად ჩაიწეროს'));
+  await settle();
+  expect(screen.getByText(/Allow Running When Locked/)).toBeTruthy();
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: new Date(2026, 11, 24, 9, 5).getTime() }]));
+  await settle();
+  expect(screen.getByText('მუშაობს')).toBeTruthy();
+  expect(screen.getByText('ბოლო SMS მოვიდა: დღეს, 24 დეკემბერი, 09:05')).toBeTruthy();
+  expect(screen.queryByText('SMS-ები თავად ჩაიწეროს')).toBeNull();
+  expect(screen.queryByText(/Allow Running When Locked/)).toBeNull();
 });
 
 test('დოლარი უინტერნეტოდ იწერება და კავშირის აღდგენისას იმ დღის კურსით სწორდება', async () => {

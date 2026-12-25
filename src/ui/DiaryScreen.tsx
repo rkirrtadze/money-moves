@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as db from '../db';
 import { useClipboard } from '../hooks/useClipboard';
 import { useEntries } from '../hooks/useEntries';
 import { useExpenses } from '../hooks/useExpenses';
@@ -68,7 +69,13 @@ export function DiaryScreen() {
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   useSmsLink(entries.addSms);
-  useSmsInbox(entries.addArrived);
+  const [lastSms, setLastSms] = useState(db.loadLastSms);
+  useSmsInbox((list) => {
+    const { at } = list[list.length - 1];
+    db.saveLastSms(at);
+    setLastSms(at);
+    entries.addArrived(list);
+  });
 
   const { waiting } = flight;
   const summary = useMemo(() => {
@@ -140,6 +147,7 @@ export function DiaryScreen() {
               pill={pill}
               opening={opening}
               onOpen={(expense) => setOpen({ name: 'edit', expense })}
+              onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
             <StatsView today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} />
@@ -197,6 +205,8 @@ export function DiaryScreen() {
             month={month}
             count={store.expenses.length}
             monthCount={summary.list.length}
+            today={today}
+            lastSms={lastSms}
             onKey={setApiKey}
             onCSV={() => clipboard.copyMonth(summary.list)}
             onBackup={clipboard.backup}
