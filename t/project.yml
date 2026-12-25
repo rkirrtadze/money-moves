@@ -1,0 +1,16 @@
+name: T
+options: { bundleIdPrefix: com.example, deploymentTarget: { iOS: "26.0" } }
+settings: { SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: YES, CODE_SIGN_IDENTITY: "-" }
+targets:
+  MoneyMoves:
+    type: application
+    platform: iOS
+    sources: [{path: App, excludes: ["*.shortcut"]}, {path: App/MoneyMoves.shortcut, buildPhase: resources}]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: com.example.moneymoves, INFOPLIST_KEY_UILaunchScreen_Generation: YES }
+  UI:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UI]
+    dependencies: [{target: MoneyMoves}]
+schemes:
+  T: { build: { targets: { MoneyMoves: all, UI: [test] } }, test: { targets: [UI] } }
