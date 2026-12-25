@@ -1,7 +1,6 @@
 import XCTest
 final class T: XCTestCase {
-  func dump(_ n: String, _ a: XCUIApplication) { print("@@ == \(n)"); for l in a.debugDescription.split(separator: "
-") where l.contains("label:") || l.contains("value:") { print("@@ " + l.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "0x[0-9a-f]+, ", with: "", options: .regularExpression)) } }
+  func dump(_ n: String, _ a: XCUIApplication) { print("@@ == \(n)"); for l in a.debugDescription.split(separator: "\n") where l.contains("label:") || l.contains("value:") { print("@@ " + l.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "0x[0-9a-f]+, ", with: "", options: .regularExpression)) } }
   func testIt() {
     let a = XCUIApplication(); a.launch(); a.buttons["Share"].tap(); sleep(6)
     dump("sheet", a)
