@@ -131,7 +131,9 @@ Expo Go can't take messages from Shortcuts; the installed app can. The **iPhone 
 
 1. Run the workflow (**Actions** → **iPhone app** → **Run workflow**) and download the `MoneyMoves-ipa` artifact.
 2. Install the file with [Sideloadly](https://sideloadly.io) and your own Apple ID. A free Apple ID signs an app for 7 days; Sideloadly can renew it.
-3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and set up the shortcut once.
+3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and press **Shortcut-ის დაყენება**. The app makes the shortcut, with its automation, and hands it to Shortcuts; add it there and turn it on once.
+
+> iPhones only accept signed shortcuts, and signing needs a Mac, so the app sends the shortcut to [Shortcuty](https://github.com/Shortcuty/Signing-Server-API-Documentation) to be signed. It contains the app's name, bundle identifier and Apple team identifier, never messages or entries.
 
 The installed app also picks up what `npm run publish:phone` publishes. Only a change in native code (a new native package, `plugins/`, the icon) needs a new `.ipa`.
 

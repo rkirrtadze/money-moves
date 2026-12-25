@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import * as db from '../../src/db';
 import { takeArrived } from '../../src/inbox';
+import { appIdentity, installShortcut } from '../../src/installShortcut';
 import { startSpeech } from '../../src/speech';
 import { DiaryScreen } from '../../src/ui/DiaryScreen';
 
@@ -206,6 +207,21 @@ test('მთავარი გვერდიდან SMS-ების და�
   expect(screen.getByText('ბოლო SMS მოვიდა: დღეს, 24 დეკემბერი, 09:05')).toBeTruthy();
   expect(screen.queryByText('SMS-ები თავად ჩაიწეროს')).toBeNull();
   expect(screen.queryByText(/Allow Running When Locked/)).toBeNull();
+});
+
+test('დაყენებულ აპში ღილაკი მზა Shortcut-ს აწყობს, შეცდომისას კი ხელახლა ცდა შეიძლება', async () => {
+  const app = { bundleId: 'com.example.app', teamId: 'ABCDE12345' };
+  jest.mocked(appIdentity).mockReturnValueOnce(app);
+  jest.mocked(installShortcut).mockRejectedValueOnce(new Error('signer 503'));
+  await fireEvent.press(screen.getByText('SMS-ები თავად ჩაიწეროს'));
+  await settle();
+  await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
+  await settle();
+  expect(screen.getByText(/ვერ მომზადდა/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
+  await settle();
+  expect(screen.queryByText(/ვერ მომზადდა/)).toBeNull();
+  expect(installShortcut).toHaveBeenLastCalledWith(app);
 });
 
 test('დოლარი უინტერნეტოდ იწერება და კავშირის აღდგენისას იმ დღის კურსით სწორდება', async () => {

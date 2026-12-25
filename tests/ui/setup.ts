@@ -30,3 +30,4 @@ jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRu
 globalThis.fetch = jest.fn(() => Promise.reject(new Error('offline')));
 // SMS-ებს ნამდვილ ტელეფონზე Shortcuts დებს; ტესტი თავად აძლევს
 jest.mock('../../src/inbox', () => ({ takeArrived: jest.fn() }));
+jest.mock('../../src/installShortcut', () => ({ appIdentity: jest.fn(() => null), installShortcut: jest.fn(() => Promise.resolve()) }));

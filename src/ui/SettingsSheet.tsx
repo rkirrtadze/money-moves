@@ -5,6 +5,7 @@ import { clock, dayTitle, monthName, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
 import { checkKey, GeminiError } from '../gemini';
+import { appIdentity, installShortcut } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
@@ -16,11 +17,8 @@ import { Txt } from './Txt';
 export type SettingsPage = 'voice' | 'sms' | 'backup';
 const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
 
-/** მზა Shortcut-ის iCloud ბმული. სანამ ცარიელია, ღილაკის ნაცვლად ხელით აწყობის ნაბიჯები ჩანს. */
-const SHORTCUT_URL: string = '';
-
-const BY_LINK = [
-  'Shortcuts გაიხსნება: დააჭირე *Add Shortcut*.',
+const AFTER_BUTTON = [
+  'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
   'დამატებულ Shortcut-ში დააჭირე ისარს და ჩართე *Enabled*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
@@ -29,7 +27,7 @@ const BY_LINK = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი ცარიელი ადგილი (space) ჩაწერე.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი წერტილი ჩაწერე.',
   'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
@@ -178,13 +176,22 @@ function More({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function SmsSetup() {
-  const inExpoGo = isRunningInExpoGo() && <Note>ეს მხოლოდ ცალკე დაყენებულ აპში მუშაობს, Expo Go-ში არა.</Note>;
-  if (!SHORTCUT_URL) return <>{inExpoGo}<Steps list={BY_HAND} /></>;
+  const t = useTheme();
+  const [app] = useState(appIdentity);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!app) return <>{isRunningInExpoGo() && <Note>ეს მხოლოდ ცალკე დაყენებულ აპში მუშაობს, Expo Go-ში არა.</Note>}<Steps list={BY_HAND} /></>;
+  const install = () => {
+    setBusy(true);
+    setFailed(false);
+    installShortcut(app).catch(() => setFailed(true)).finally(() => setBusy(false));
+  };
   return (
     <>
-      <Button label="Shortcut-ის დაყენება" primary onPress={() => Linking.openURL(SHORTCUT_URL)} />
-      {inExpoGo}
-      <Steps list={BY_LINK} />
+      <Button label="Shortcut-ის დაყენება" primary busy={busy} disabled={busy} onPress={install} />
+      {failed && <Txt size={14} color={t.danger} accessibilityRole="alert">Shortcut ვერ მომზადდა. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
+      <Steps list={AFTER_BUTTON} />
+      <Note>iPhone ხელმოწერილ Shortcut-ს ითხოვს, ხელს უფასო სერვისი Shortcuty აწერს. SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
       <More label="ხელით აწყობა"><Steps list={BY_HAND} /></More>
     </>
   );
