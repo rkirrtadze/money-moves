@@ -20,6 +20,14 @@ function toXml(value: Plist): string {
   return `<dict>${Object.entries(value).map(([k, v]) => `<key>${escape(k)}</key>${toXml(v)}`).join('')}</dict>`;
 }
 
+/** რასაც Shortcuts ახალ Shortcut-ს თავად უწერს. ცარიელ სიაზე „Receive No“ ჩანს და SMS მოქმედებამდე შეიძლება ვერ მივიდეს. */
+const INPUT = [
+  'WFAppContentItem', 'WFAppStoreAppContentItem', 'WFArticleContentItem', 'WFContactContentItem', 'WFDateContentItem',
+  'WFEmailAddressContentItem', 'WFFolderContentItem', 'WFGenericFileContentItem', 'WFImageContentItem', 'WFiTunesProductContentItem',
+  'WFLocationContentItem', 'WFDCMapsLinkContentItem', 'WFAVAssetContentItem', 'WFPDFContentItem', 'WFPhoneNumberContentItem',
+  'WFRichTextContentItem', 'WFSafariWebPageContentItem', 'WFStringContentItem', 'WFURLContentItem',
+];
+
 /**
  * მზა Shortcut: როცა SMS-ში წერტილია (ბანკი თანხას ყოველთვის ასე წერს: 12.90), ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
  * ერთი ტრიგერია: ორი ერთ SMS-ს ორჯერ ჩაწერდა. ზედმეტს SaveSmsIntent.swift თავად გამოტოვებს.
@@ -32,7 +40,7 @@ export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
     WFWorkflowIcon: { WFWorkflowIconStartColor: 463140863, WFWorkflowIconGlyphNumber: 61467 },
     WFWorkflowHasShortcutInputVariables: true,
     WFWorkflowHasOutputFallback: false,
-    WFWorkflowInputContentItemClasses: [],
+    WFWorkflowInputContentItemClasses: INPUT,
     WFWorkflowOutputContentItemClasses: [],
     WFWorkflowTypes: ['WFWorkflowTypeShowInSearch'],
     WFQuickActionSurfaces: [],
@@ -60,9 +68,7 @@ export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
           WFSerializationType: 'WFTextTokenString',
           Value: {
             string: '\uFFFC',
-            attachmentsByRange: {
-              '{0, 1}': { Type: 'ExtensionInput', Aggrandizements: [{ Type: 'WFPropertyVariableAggrandizement', PropertyName: 'Content' }] },
-            },
+            attachmentsByRange: { '{0, 1}': { Type: 'ExtensionInput' } },
           },
         },
       },

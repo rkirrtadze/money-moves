@@ -30,5 +30,6 @@ test('Shortcut ერთ ტრიგერს და ამ აპის მო
   assert.equal(xml.split('WFMessageTrigger<').length, 2);
   assert.ok(xml.includes('<string>com.example.app.SaveSmsIntent</string>'));
   assert.ok(xml.includes('<key>TeamIdentifier</key><string>ABCDE12345</string>'));
+  assert.ok(xml.includes('<string>WFStringContentItem</string>'));
   assert.ok(xml.includes('<key>Text</key><string>.</string>'));
 });

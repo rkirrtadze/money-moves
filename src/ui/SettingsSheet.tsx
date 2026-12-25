@@ -19,7 +19,7 @@ const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms
 
 const AFTER_BUTTON = [
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებულ Shortcut-ში დააჭირე ისარს და ჩართე *Enabled*.',
+  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message*-ის ისარს დააჭირე და ჩართე *Enabled*. *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
