@@ -19,7 +19,7 @@ const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms
 
 const AFTER_BUTTON = [
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message*-ის ისარს დააჭირე და ჩართე *Enabled*. *Confirm Before Run* გამორთული უნდა იყოს.',
+  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Automation*. *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
@@ -28,7 +28,7 @@ const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
   '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი წერტილი ჩაწერე.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
