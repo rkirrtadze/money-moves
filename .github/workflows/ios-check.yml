@@ -6,28 +6,20 @@ permissions:
   contents: write
 jobs:
   look:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, xcode-27]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    runs-on: xcode-27
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - run: |
-          mkdir -p "shots/${{ matrix.os }}"; cd "shots/${{ matrix.os }}"
-          (sw_vers; ls /Applications | grep -i xcode; xcrun simctl list runtimes) > info.txt
-          id=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)['devices']
-          r=[(tuple(map(int,k.split('iOS-')[1].split('-'))),x) for k,v in d.items() if 'iOS-' in k for x in v if 'iPhone' in x['name']]
-          m=max(r,key=lambda x:x[0]); print(m[1]['udid']); print(m[0],m[1]['name'],file=sys.stderr)" 2>>info.txt)
+          mkdir -p shots
+          (sw_vers; ls /Applications | grep -i xcode; xcrun simctl list runtimes) | tee shots/info.txt
+          id=$(python3 look.py); echo "$id"; xcrun simctl list devices | grep "$id"
           xcrun simctl boot $id; xcrun simctl bootstatus $id -b > /dev/null
-          xcrun simctl openurl $id 'shortcuts://' ; sleep 25; xcrun simctl io $id screenshot 1.png
-          xcrun simctl openurl $id 'shortcuts://import-shortcut?name=MoneyMoves&url=https%3A%2F%2Fraw.githubusercontent.com%2Frkirrtadze%2Fmoney-moves%2Fios-check%2FMoneyMoves.shortcut'
-          sleep 15; xcrun simctl io $id screenshot 2.png; sleep 15; xcrun simctl io $id screenshot 3.png
-          app=$(xcrun simctl listapps $id | grep -i shortcuts | head -5); echo "$app" >> info.txt
+          cd shots
+          xcrun simctl openurl $id 'shortcuts://' || echo no-shortcuts; sleep 20; xcrun simctl io $id screenshot 1.png
+          xcrun simctl openurl $id 'shortcuts://import-shortcut?name=MoneyMoves&url=https%3A%2F%2Fraw.githubusercontent.com%2Frkirrtadze%2Fmoney-moves%2Fios-check%2FMoneyMoves.shortcut' || true
+          sleep 12; xcrun simctl io $id screenshot 2.png; sleep 12; xcrun simctl io $id screenshot 3.png
           sips -Z 1100 *.png > /dev/null
       - run: |
           git config user.name check; git config user.email check@users.noreply.github.com
-          git add shots; git commit -qm shots; git pull -q --rebase origin ios-check; git push -q origin HEAD:ios-check
+          git add shots; git commit -qm shots; git push -q origin HEAD:ios-check
