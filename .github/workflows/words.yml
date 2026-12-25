@@ -1,0 +1,33 @@
+name: Words
+on:
+  push:
+    branches: [ios-check]
+    paths: [.github/workflows/words.yml]
+permissions:
+  contents: read
+jobs:
+  words:
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - run: |
+          R=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['runtimeRoot'] for r in json.load(sys.stdin)['runtimes'] if r['identifier'].endswith('iOS-27-2')][0])")
+          echo "@@ $R"
+          for d in "$R" ""; do
+            for f in WorkflowKit WorkflowUI ActionKit VoiceShortcuts VoiceShortcutClient WorkflowEditor; do
+              for l in "$d"/System/Library/PrivateFrameworks/$f.framework; do [ -d "$l" ] || continue
+                echo "@@ dir $l"; find "$l/" -maxdepth 3 \( -name 'Localizable*' -o -name '*.loctable' \) | head -5 | sed 's/^/@@ file /'
+                for s in $(find "$l/" -maxdepth 4 \( -path '*en.lproj/*.strings' -o -name '*.loctable' \)); do
+                  plutil -convert json -o - "$s" 2>/dev/null | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin); d=d.get('en',d)
+          for k,v in d.items():
+              t=v if isinstance(v,str) else json.dumps(v)
+              if re.search(r'notif|confirm before|without asking|Running |when run|run immediately|Received a message',k+t,re.I): print('@@ str',k[:200],'=>',t[:200])" 2>/dev/null || true
+                done
+                for b in "$l/$f"; do [ -f "$b" ] && strings -a "$b" | grep -E 'WFTrigger[A-Z]|[sS]houldNotify|[sS]houldPrompt|NotifyWhen|ConfirmBefore|[nN]otificationLevel|[rR]unSilently' | sort -u | head -80 | sed "s/^/@@ bin /"; done
+              done
+            done
+          done
+          C=$(ls "$R"/System/Library/Caches/com.apple.dyld/* "$R"/System/Library/dyld/* /System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e* 2>/dev/null | grep -v map); echo "$C" | head | sed 's/^/@@ cache /'
+          for c in $C; do strings -a "$c" | grep -E '^(WFTrigger[A-Z][A-Za-z]*|[a-zA-Z]*[sS]houldNotify[A-Za-z:]*|[a-zA-Z]*[sS]houldPrompt[A-Za-z:]*|[A-Za-z]*NotifyWhen[A-Za-z]*|[A-Za-z]*ConfirmBefore[A-Za-z]*)$' ; done | sort -u | head -200 | sed 's/^/@@ dyld /'
