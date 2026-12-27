@@ -124,15 +124,21 @@ function findMerchant(rest: string): string {
 const MERCHANTS: [CategoryId, RegExp][] = [
   ['cafe', /wolt|glovo|bolt ?food|mc ?donald|dunkin|wendy|\bkfc\b|starbucks|burger|pizza|coffee|\bcafe\b|\bkafe\b|restaura?n|\bbar\b|bakery|sushi|shaurma|khinkal|entree|subway/],
   ['fuel', /wissol|visol|socar|\bgulf\b|lukoil|rompetrol|\bportal\b|petrol|connect fuel/],
-  ['transport', /bolt|yandex|maxim|taxi|tbctpbus|metro\b|\bttc\b|parking|railway|jetshr|airway|airline|ryanair|wizz|pegasus|scooter|qarimobility|(?:^|\W)bus(?:_|\b)/],
-  ['market', /nikora|carrefour|\bspar\b|ori ?nabiji|2 ?nabiji|magnit|agrohub|europroduct|goodwill|fresco|libre|\bmarket|supermark|smart ?\b|ioli|dona\b|zgapari|clean house/],
-  ['health', /aversi|\bpsp\b|\bgpc\b|pharm|apteka|aptiaki|clinic|klinika|hospital|dental|medic|evex|optic/],
+  ['travel', /booking\.com|airbnb|agoda|expedia|trip\.com|skyscanner|hotel|hostel|sastumro|guest ?house|resort|radisson|marriott|hilton|\btravel|airway|airline|ryanair|wizz|pegasus|flydubai/],
+  ['transport', /bolt|yandex|maxim|taxi|tbctpbus|metro\b|\bttc\b|parking|railway|jetshr|scooter|qarimobility|(?:^|\W)bus(?:_|\b)/],
+  ['market', /nikora|carrefour|\bspar\b|ori ?nabiji|2 ?nabiji|magnit|agrohub|europroduct|goodwill|fresco|libre|\bmarket|supermark|smart ?\b|ioli|dona\b|zgapari|clean house|\bpet ?shop|\bzoo ?(?:shop|market)/],
+  // „Medical University“ სწავლაა, „University Clinic“ კი ჯანმრთელობა
+  ['education', /universit(?!.*(?:clinic|klinika|hospital))|\bschool|\bskola|college|kolej|academy|akademia|kindergart|\bbaga\b|udemy|coursera|duolingo|preply/],
+  ['health', /aversi|\bpsp\b|\bgpc\b|pharm|apteka|aptiaki|clinic|klinika|hospital|dental|medic|evex|optic|\bvet\b|veterin/],
   ['telecom', /magti|mag_fttp|silknet|cellfie|beeline|geocell|citycom/],
   ['utilities', /energy|enerji|energo|telmico|telasi|tskali|water|\bgwp\b|dasuptaveb|socar gas|sakorggas/],
-  ['fun', /netflix|spotify|steam|apple\.com|itunes|google|youtube|playstation|cinema|cavea|openai|chatgpt|claude|anthropic|\bgym\b|fitness|tkt\.ge|biletebi/],
-  ['clothes', /\bzara\b|lc ?waikiki|\bh ?& ?m\b|bershka|pull ?& ?bear|adidas|nike|reserved|defacto|shoes/],
+  ['fun', /netflix|spotify|steam|apple\.com|itunes|google|youtube|playstation|cinema|cavea|openai|chatgpt|claude|anthropic|prime video|amazon prime|biblusi|\bgym\b|fitness|tkt\.ge|biletebi/],
+  ['clothes', /\bzara\b|lc ?waikiki|\bh ?& ?m\b|bershka|pull ?& ?bear|adidas|nike|reserved|defacto|shein|shoes/],
   ['home', /ikea|jysk|domino\b|gorgia|zoommer|\balta\b|elite ?electr|megatechnica|nova\b/],
   ['car', /avto|\bauto|automotive|car ?wash|tegeta|insurance/],
+  ['beauty', /beauty|barber|\bsalon|\bhair|\bnails?\b|manicur|manikiur|cosmet|kosmet|sephora|\bspa\b|par(?:f|ph)um|perfum|occitane|yves rocher/],
+  // აქ ყველაფერი იყიდება: კატეგორიას სახელი ვერ იტყვის
+  ['other', /amazon|\btemu\b|aliexpress|\bebay\b/],
 ];
 
 function merchantCategory(name: string, learned: Record<string, CategoryId>): CategoryId | null {

@@ -115,3 +115,18 @@ test('საკუთარ სახელზე გადარიცხვა
   // სხვისგან მიღებული იგივე თანხა ხარჯს არ აუქმებს
   assert.equal(parseSms('გასავალი: GEL45.00\nGE00***1111GEL\n12.12.2026\n' + SAMPLES[4], '2026-12-24').items.length, 2);
 });
+
+test('მაღაზიის სახელი კატეგორიას ამბობს', () => {
+  const names: Record<string, string> = {
+    'BEAUTY SALON': 'beauty', 'BARBERSHOP N1': 'beauty', 'KOSMETIKA': 'beauty',
+    'MEDICAL UNIVERSITY': 'education', 'KINDERGARTEN': 'education', 'UNIVERSITY CLINIC': 'health',
+    'BOOKING.COM': 'travel', 'AIRBNB': 'travel', 'HOTEL TBILISI': 'travel', 'TURKISH AIRLINES': 'travel',
+    'AMAZON': 'other', 'AMAZON PRIME': 'fun', 'TEMU.COM': 'other', 'SHEIN': 'clothes', 'BIBLUSI': 'fun',
+    'VETERINARI': 'health', 'PET SHOP': 'market',
+    // მსგავსი სახელები ძველ ადგილას რჩება
+    'SPAR': 'market', 'BOLT': 'transport', 'JETSHR': 'transport', 'NOVA BAR': 'cafe', 'ZOOMMER': 'home', 'AVTOSALONI': 'car',
+  };
+  for (const [name, category] of Object.entries(names)) {
+    assert.equal(parseSms(`Payment: GEL 10.00 Card: ***1234 ${name} 20/12/2026`, '2026-12-24').items[0].category, category, name);
+  }
+});
