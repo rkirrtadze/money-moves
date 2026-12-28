@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { CURRENCIES } from '../src/currencies.ts';
 import { buildShortcut, readIdentity } from '../src/shortcut.ts';
 
 const profile = (appId: string) => `0\u0082binary<?xml version="1.0"?><plist><dict>
@@ -31,5 +33,12 @@ test('Shortcut ერთ ტრიგერს და ამ აპის მო
   assert.ok(xml.includes('<string>com.example.app.SaveSmsIntent</string>'));
   assert.ok(xml.includes('<key>TeamIdentifier</key><string>ABCDE12345</string>'));
   assert.ok(xml.includes('<string>WFStringContentItem</string>'));
-  assert.ok(xml.includes('<key>Text</key><string>.</string>'));
+  assert.deepEqual([...xml.matchAll(/<key>Text<\/key><string>(.+?)<\/string>/g)].map((m) => m[1]), ['GEL', ...CURRENCIES]);
+  assert.ok(xml.includes('<key>WFActionParameterFilterPrefix</key><integer>0</integer>'));
+});
+
+test('ტელეფონის მოქმედება იმავე ვალუტებს ცნობს, რასაც აპი', () => {
+  const swift = readFileSync(new URL('../plugins/SaveSmsIntent.swift', import.meta.url), 'utf8');
+  const codes = /codes = "([A-Z|]+)"/.exec(swift)![1].split('|');
+  assert.deepEqual([...codes, 'USD', 'EUR'].sort(), [...CURRENCIES].sort());
 });

@@ -1,4 +1,4 @@
-import type { Currency } from '../types.ts';
+import { CURRENCIES, isCurrency, type Currency } from '../currencies.ts';
 import { categorize, nameKey, type CategoryId } from './categories.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
@@ -25,9 +25,14 @@ export const isNameless = (name: string) => [TRANSFER_NAME, INCOME_NAME, CARD_NA
 
 const NUM = String.raw`\d{1,3}(?:[ ,]\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 const GEL = String.raw`GEL|₾|ლარი|lari`;
-const FOREIGN = String.raw`USD|EUR|GBP|TRY|RUB|RUR|CHF|AED|AMD|AZN|UAH|KZT|PLN|CZK|CNY|JPY|ILS|THB|UZS|HUF|SEK|NOK|DKK|CAD|AUD|INR|BGN|RON|RSD|MKD|MDL|BAM|ISK|EGP|MXN|BRL|KRW|SGD|HKD|KGS|TJS|BYN|SAR|QAR|IDR|VND|LKR|\$|€|£|აშშ დოლარი|ევრო`;
-/** ამათ ლარად გადავიყვანთ, დანარჩენი ვალუტა გამოტოვდება */
-const KNOWN: [Currency, RegExp][] = [['USD', /^(?:USD|\$|აშშ დოლარი)$/i], ['EUR', /^(?:EUR|€|ევრო)$/i]];
+/** ეროვნული ბანკი ამათ კურსს არ აქვეყნებს: SMS გამოტოვდება */
+const NO_RATE = 'THB|BGN|MKD|BAM|MXN|SAR|IDR|VND|LKR';
+const FOREIGN = String.raw`${CURRENCIES.join('|')}|RUR|${NO_RATE}|\$|€|£|აშშ დოლარი|ევრო`;
+const ALIAS: Record<string, Currency> = { $: 'USD', 'აშშ დოლარი': 'USD', '€': 'EUR', ევრო: 'EUR', '£': 'GBP', RUR: 'RUB' };
+const currencyOf = (unit: string): Currency | undefined => {
+  const code = unit.toUpperCase();
+  return isCurrency(code) ? code : ALIAS[unit] ?? ALIAS[code];
+};
 const CUR = `${GEL}|${FOREIGN}`;
 const MONEY = new RegExp(String.raw`(?<![\p{L}\d.,*])(?:(${CUR})\s?(${NUM})(?![\d*])|(${NUM})\s?(${CUR})(?!\p{L}))`, 'iu');
 const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))(?!\d)/g;
@@ -205,7 +210,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
     const unit = m[1] ?? m[4];
-    const currency = KNOWN.find(([, re]) => re.test(unit))?.[0];
+    const currency = currencyOf(unit);
     if (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit)) { skip('currency'); continue; }
     const amount = toTetri(m[2] ?? m[3]);
     if (!(amount > 0)) { skip('unknown'); continue; }

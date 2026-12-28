@@ -21,13 +21,14 @@ const AFTER_BUTTON = [
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
   'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Automation*. *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
+  'თუ ძველი MoneyMoves უკვე გაქვს, ახლის ჩართვის მერე წაშალე.',
 ];
 
 /** iOS 27: ავტომატიზაცია ცალკე გვერდზე აღარ არის, Shortcut-ის თავშია. „*“ ღილაკის სახელს გამოყოფს. */
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი წერტილი ჩაწერე.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე GEL.',
   'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',

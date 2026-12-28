@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readArrived } from '../src/arrived.ts';
+import { dropRepeats, readArrived } from '../src/arrived.ts';
 import { smsLines } from '../src/messages.ts';
 import { parseSms } from '../src/parser/sms.ts';
 
@@ -25,6 +25,14 @@ test('ერთნაირი SMS მეორედ ცალკე გად�
   assert.equal(new Set(together).size, 2);
   // ჩანიშვნიდან მოგვიანებით ჩასმული იგივე ორი SMS აღარ დაემატება
   assert.deepEqual(parseSms(`${FARE}\n---\n${FARE}`, '2026-12-24').items.map((i) => i.id), together);
+});
+
+test('ორი Shortcut-ის გადმოცემული ერთი SMS ერთხელ ითვლება', () => {
+  const seen = new Map<string, number>();
+  const t = at(21);
+  assert.equal(dropRepeats([{ text: FARE, at: t }, { text: FARE, at: t + 400 }], seen).length, 1);
+  assert.equal(dropRepeats([{ text: FARE, at: t + 3000 }], seen).length, 0);
+  assert.equal(dropRepeats([{ text: FARE, at: t + 60_000 }, { text: 'სხვა', at: t + 60_000 }], seen).length, 2);
 });
 
 test('პირადი SMS არ იწერება, თანხიანზე გვეუბნება', () => {

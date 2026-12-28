@@ -13,6 +13,17 @@ function freeId(id: string, taken: ReadonlySet<string>): string {
   return next;
 }
 
+/** ერთი SMS, რომელიც ორმა Shortcut-მა გადმოგვცა (ძველმა და ახალმა): იგივე ტექსტი რამდენიმე წამში. seen ბოლო მოსვლებს იმახსოვრებს */
+const SAME_SMS = 10_000;
+export function dropRepeats(list: Arrived[], seen: Map<string, number>): Arrived[] {
+  return list.filter(({ text, at }) => {
+    const before = seen.get(text);
+    if (before !== undefined && Math.abs(at - before) < SAME_SMS) return false;
+    seen.set(text, at);
+    return true;
+  });
+}
+
 /** Shortcuts-ის გადმოცემული SMS-ები. თარიღის გარეშე მოსული იმ დღეს ეწერება, როცა მოვიდა, და არა აპის გახსნის დღეს. */
 export function readArrived(list: Arrived[], known: Iterable<string>, learned: Record<string, CategoryId>, ownName: string): ArrivedResult {
   const taken = new Set(known);

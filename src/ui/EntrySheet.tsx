@@ -144,13 +144,13 @@ export function EntrySheet(props: Props) {
 
           <Txt size={13} color={t.soft} style={styles.label}>თანხა</Txt>
           <Animated.View style={[styles.amountRow, amountShake.style]}>
-            <AmountField ref={amountField} value={amount} label={`თანხა ${IN[currency ?? 'GEL']}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
+            <AmountField ref={amountField} value={amount} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
             <CurrencySwitch value={currency} onChange={setPicked} />
           </Animated.View>
           {rate && (
             <Txt size={14} color={t.soft} style={{ marginTop: 6 }}>
               {original ? `${rate.pending ? '≈' : '='} ${money(toLari(original, rate.rate))} · ` : ''}
-              {rate.pending ? 'ბოლო ცნობილი' : 'ეროვნული ბანკის'} კურსი {Number(rate.rate.toFixed(4))}
+              {rate.pending ? 'ბოლო ცნობილი' : 'ეროვნული ბანკის'} კურსი {Number(rate.rate < 1 ? rate.rate.toPrecision(4) : rate.rate.toFixed(4))}
             </Txt>
           )}
 
@@ -201,7 +201,7 @@ export function EntrySheet(props: Props) {
 }
 
 const AMOUNT = 52;
-const IN: Record<Currency | 'GEL', string> = { GEL: 'ლარებში', USD: 'დოლარებში', EUR: 'ევროებში' };
+const IN: Partial<Record<Currency | 'GEL', string>> = { GEL: 'ლარებში', USD: 'დოლარებში', EUR: 'ევროებში' };
 
 /** გრძელი თანხა პატარავდება, რომ ვალუტის გვერდით მთლიანად ჩანდეს. */
 function AmountField({ ref, value, label, color, onChange, onSubmit }: {

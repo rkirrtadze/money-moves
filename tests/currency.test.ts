@@ -47,7 +47,10 @@ test('ბანკის SMS უცხო ვალუტით', () => {
   const run = (s: string, own = '') => parseSms(s, TODAY, {}, own);
   assert.deepEqual(run('Deposit: 200.00USD (*1111) ACME LLC Bal: 210.00 USD 22/12/26 10:54').items.map((p) => [p.amount, p.currency, p.category]), [[20000, 'USD', 'income']]);
   assert.deepEqual(run('Purchase: EUR 7.20 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').items.map(show), ['SOME SHOP|7.2|EUR']);
-  assert.deepEqual(run('Purchase: TRY 90.00 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').skipped.map((s) => s.reason), ['currency']);
+  assert.deepEqual(run('Purchase: TRY 90.00 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').items.map(show), ['SOME SHOP|90|TRY']);
+  assert.deepEqual(run('Purchase: HUF 12,500.00 Card: **** 2222 SOME SHOP Balance: HUF 100.00 22.12.2026').items.map(show), ['SOME SHOP|12500|HUF']);
+  assert.deepEqual(run('Payment: 10.00 RUR (*1111) SOME SHOP Bal: 10.00 GEL 22/12/26').items.map(show), ['SOME SHOP|10|RUB']);
+  assert.deepEqual(run('Purchase: THB 90.00 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').skipped.map((s) => s.reason), ['currency']);
   assert.deepEqual(run('Currency conversion: USD 100.00 GEL 258.00 22.12.2026').skipped.map((s) => s.reason), ['own']);
   // ერთნაირი რიცხვი სხვადასხვა ვალუტაში საკუთარი გადარიცხვა არ არის
   const mixed = 'Outgoing transaction: USD70.00 GE16***0000USD Balance: USD213.69 15.12.2026\nჩარიცხვა: GEL 70.00\nანგარიშზე: GE00LB07***00\n15.12.2026';
@@ -61,6 +64,8 @@ test('კურსი: იმ დღის, თუ არ არის — უ�
   assert.deepEqual(pickRate(rates, 'EUR', '2026-12-19'), { rate: 2.7, pending: true });
   assert.deepEqual(pickRate(rates, 'USD', '2026-12-01'), { rate: 2.5, pending: true });
   assert.equal(pickRate({}, 'USD', TODAY).pending, true);
+  // დღე გვაქვს, მაგრამ ამ ვალუტის კურსი მასში არ არის
+  assert.deepEqual(pickRate({ ...rates, '2026-12-12': { HUF: 0.0075 } }, 'HUF', '2026-12-20'), { rate: 0.0075, pending: true });
 });
 
 const real = globalThis.fetch;
@@ -70,8 +75,8 @@ test('ეროვნული ბანკის პასუხი', async () 
   const reply = (currencies: unknown[], status = 200) => {
     globalThis.fetch = (async (url: string) => { asked = url; return new Response(JSON.stringify([{ currencies }]), { status }); }) as typeof fetch;
   };
-  reply([{ code: 'EUR', quantity: 10, rate: 28 }, { code: 'USD', quantity: 1, rate: 2.6 }]);
-  assert.deepEqual(await fetchRates('2026-12-20'), { USD: 2.6, EUR: 2.8 });
+  reply([{ code: 'EUR', quantity: 10, rate: 28 }, { code: 'USD', quantity: 1, rate: 2.6 }, { code: 'HUF', quantity: 100, rate: 0.75 }, { code: 'XXX', quantity: 1, rate: 1 }]);
+  assert.deepEqual(await fetchRates('2026-12-20'), { USD: 2.6, EUR: 2.8, HUF: 0.0075 });
   assert.match(asked, /date=2026-12-20/);
   reply([{ code: 'USD', quantity: 1, rate: 2.6 }]);
   await assert.rejects(fetchRates('2026-12-20'));
