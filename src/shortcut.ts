@@ -28,10 +28,17 @@ const INPUT = [
   'WFRichTextContentItem', 'WFSafariWebPageContentItem', 'WFStringContentItem', 'WFURLContentItem',
 ];
 
+/** მხოლოდ ამ სიტყვიანი SMS-ები გადაეცემა აპს, დანარჩენს (კოდებს, პირად მიმოწერას) ის ვერ ხედავს */
+const WATCHED = [
+  { code: 'GEL', id: '6D0C2F0E-8B1B-4B53-9C0B-3C0E5A7D9F21' },
+  { code: 'USD', id: 'B2A7D9E4-31C6-4F58-A0D3-5E8B71C4F602' },
+  { code: 'EUR', id: 'E95F0B13-7C2D-4A86-B6E1-92D4A8370C5B' },
+];
+
 /**
- * მზა Shortcut: როცა SMS-ში წერტილია (ბანკი თანხას ყოველთვის ასე წერს: 12.90), ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
- * iPhone ერთ ტრიგერში მხოლოდ ერთ „Message contains“-ს იღებს: ვალუტების სიით ის საერთოდ აღარ მუშაობდა.
- * ტრიგერი ერთია, ამიტომ ერთი გადამრთველი აქვს და SMS-ს ერთხელ გადასცემს. ვალუტას SaveSmsIntent.swift ამოწმებს და ზედმეტს აგდებს.
+ * მზა Shortcut: ვალუტის კოდიანი SMS-ის ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
+ * iPhone ერთ ტრიგერში მხოლოდ ერთ „Message contains“-ს იღებს, ამიტომ თითო ვალუტას თავისი ტრიგერი აქვს.
+ * ორვალუტიანი SMS ორჯერ მოდის: მეორეს dropRepeats აგდებს.
  */
 export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
   return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0">${toXml({
@@ -45,20 +52,20 @@ export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
     WFWorkflowOutputContentItemClasses: [],
     WFWorkflowTypes: ['WFWorkflowTypeShowInSearch'],
     WFQuickActionSurfaces: [],
-    WFWorkflowTriggers: [{
+    WFWorkflowTriggers: WATCHED.map(({ code, id }) => ({
       WFTriggerIdentifier: 'WFMessageTrigger',
-      WFTriggerUUID: '6D0C2F0E-8B1B-4B53-9C0B-3C0E5A7D9F21',
+      WFTriggerUUID: id,
       WFTriggerSerializedParameters: {
         WFMessageConditions: {
           WFSerializationType: 'WFContentPredicateTableTemplate',
           Value: {
             WFContentPredicateBoundedDate: false,
             WFActionParameterFilterPrefix: 1,
-            WFActionParameterFilterTemplates: [{ Operator: 1, Property: 'Message', Removable: false, Values: { Text: '.' } }],
+            WFActionParameterFilterTemplates: [{ Operator: 1, Property: 'Message', Removable: false, Values: { Text: code } }],
           },
         },
       },
-    }],
+    })),
     WFWorkflowActions: [{
       WFWorkflowActionIdentifier: `${bundleId}.SaveSmsIntent`,
       WFWorkflowActionParameters: {

@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
+import { useRef } from 'react';
 import { Keyboard, Platform } from 'react-native';
-import { readArrived } from '../arrived';
+import { dropRepeats, readArrived } from '../arrived';
 import { toISO } from '../dates';
 import * as db from '../db';
 import { askCategory } from '../gemini';
@@ -85,7 +86,9 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
   };
 
   /** თავად მოსული SMS-ები: რასაც მომხმარებელი ახლა აკეთებს, იმას არ ვაწყვეტინებთ */
-  const addArrived = (arrived: Arrived[]) => {
+  const seen = useRef(new Map<string, number>());
+  const addArrived = (all: Arrived[]) => {
+    const arrived = dropRepeats(all, seen.current);
     const { items, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
     const list = recordSms(items);
     const lines = smsLines(list, 0, skipped, strange);
