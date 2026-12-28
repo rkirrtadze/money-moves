@@ -9,8 +9,9 @@ export function formatAmount(tetri: number): string {
 
 export const money = (tetri: number) => `${formatAmount(tetri)}\u00A0₾`;
 
-const SIGN: Record<Currency, string> = { USD: '$', EUR: '€' };
-export const foreignMoney = (currency: Currency, cents: number) => SIGN[currency] + formatAmount(cents);
+const SIGN: Partial<Record<Currency, string>> = { USD: '$', EUR: '€', GBP: '£' };
+/** „$10“, ნიშნის გარეშე კი „HUF 5 000“ */
+export const foreignMoney = (currency: Currency, cents: number) => (SIGN[currency] ?? `${currency}\u00A0`) + formatAmount(cents);
 
 /** „$10 = 27 ₾“, ლარით ჩაწერილზე კი მხოლოდ „27 ₾“ */
 export const fullMoney = ({ amount, foreign }: Pick<Expense, 'amount' | 'foreign'>) =>

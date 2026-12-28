@@ -30,6 +30,8 @@ export const MIGRATIONS: string[] = [
    ALTER TABLE expenses ADD COLUMN rate REAL;
    ALTER TABLE expenses ADD COLUMN rate_pending INTEGER NOT NULL DEFAULT 0;
    CREATE TABLE rates (date TEXT PRIMARY KEY NOT NULL, usd REAL NOT NULL, eur REAL NOT NULL);`,
+  // ყველა ვალუტის კურსი JSON-ად. ძველი rates რჩება: აპის წინა ვერსია მის გარეშე ვერ გაიხსნება
+  `CREATE TABLE day_rates (date TEXT PRIMARY KEY NOT NULL, rates TEXT NOT NULL);`,
 ];
 
 /** თითო ნაბიჯი ცალკე ტრანზაქციაა: შეცდომისას ბაზა წინა ვერსიაზე რჩება და მონაცემი არ იკარგება. */

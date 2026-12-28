@@ -165,8 +165,8 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Transfer to a person | Spending under their name, category **სხვა** (Other) until you pick one |
 | Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
 | Incoming money | Income |
-| Dollars or euros | Spending or income in lari, at the National Bank's rate for that day |
-| Between your own accounts, cash, refunds, other currencies | Skipped, with a note saying so |
+| Any of the 42 currencies the National Bank quotes | Spending or income in lari, at the National Bank's rate for that day |
+| Between your own accounts, cash, refunds, currencies without a rate | Skipped, with a note saying so |
 
 iOS doesn't let apps read SMS. In the installed app a Shortcuts automation hands each message over instead:
 
@@ -240,7 +240,7 @@ flowchart TB
 
 Three rules that keep old data safe:
 
-- **Money is a whole number of tetri**, never a fraction of a lari. A dollar or euro entry also keeps its cents and rate; entered offline, it uses the last known rate until the real one arrives.
+- **Money is a whole number of tetri**, never a fraction of a lari. A foreign currency entry also keeps its own amount and rate; entered offline, it uses the last known rate until the real one arrives.
 - **Migrations are only added.** To change a table, append a step to `MIGRATIONS`; released steps stay as they are.
 - **`slug` in `app.json` stays as it is.** Expo Go separates data by `slug`, so renaming it would hide existing entries.
 

@@ -73,8 +73,8 @@ export const saveLastSms = (at: number): void => {
 };
 
 export const loadRates = (): Rates =>
-  Object.fromEntries(db.getAllSync<{ date: string; usd: number; eur: number }>('SELECT date, usd, eur FROM rates').map((r) => [r.date, { USD: r.usd, EUR: r.eur }]));
+  Object.fromEntries(db.getAllSync<{ date: string; rates: string }>('SELECT date, rates FROM day_rates').map((r) => [r.date, JSON.parse(r.rates) as Rates[string]]));
 
-export const saveRates = (date: string, { USD, EUR }: Rates[string]): void => {
-  db.runSync('INSERT OR REPLACE INTO rates (date, usd, eur) VALUES (?, ?, ?)', [date, USD, EUR]);
+export const saveRates = (date: string, day: Rates[string]): void => {
+  db.runSync('INSERT OR REPLACE INTO day_rates (date, rates) VALUES (?, ?)', [date, JSON.stringify(day)]);
 };
