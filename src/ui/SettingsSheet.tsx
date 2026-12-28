@@ -21,7 +21,6 @@ const AFTER_BUTTON = [
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
   'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Automation*. *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
-  'თუ ძველი MoneyMoves უკვე გაქვს, ახლის ჩართვის მერე წაშალე.',
 ];
 
 /** iOS 27: ავტომატიზაცია ცალკე გვერდზე აღარ არის, Shortcut-ის თავშია. „*“ ღილაკის სახელს გამოყოფს. */
