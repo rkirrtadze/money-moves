@@ -1,20 +1,19 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, type Face } from '../faces';
 import { money } from '../money';
 import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
 import type { Expense } from '../types';
 import { COLUMN, type Column, type ColumnsRef } from './Columns';
-import { DiaryHead, headSize } from './DiaryHead';
+import { DiaryHead, headSize, skyHeight } from './DiaryHead';
 import { FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { Popover } from './Popover';
 import { Row, type RowParts } from './Row';
 import { RowIn, RowOut } from './RowMotion';
-import { Sky } from './Sky';
 import { useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
@@ -45,6 +44,10 @@ type Props = {
   recurring?: ReactElement | null;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
+  /** რამდენად დამალულია ცა სქროლით, 0–1 */
+  skyHide: SharedValue<number>;
+  /** რომელი კატეგორიის ფერს იღებს ცა */
+  onFace: (face: Face | null) => void;
 };
 
 type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense } | { card: ReactElement });
@@ -53,7 +56,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -128,9 +131,12 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
   const strip = useRef<ColumnsRef>(null);
   const incomeBadge = useRef<ViewRef>(null);
   const [stripX, setStripX] = useState(0);
-  // სია რომ ჩამოიწევა, ცა მხოლოდ თავის უკან რჩება
-  const sky = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - scroll.get() / size.range) }));
-  const onScroll = useAnimatedScrollHandler((e) => { scroll.set(e.contentOffset.y); });
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scroll.set(e.contentOffset.y);
+    skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / size.range)));
+  });
+  const face = filter?.face ?? null;
+  useEffect(() => { onFace(face); }, [face, onFace]);
 
   useEffect(() => { strip.current?.home(); }, [month]);
 
@@ -158,7 +164,6 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View style={[styles.sky, sky]}><Sky width={stage.width} height={size.full} face={filter?.face ?? null} opening={opening} /></Animated.View>
       <Animated.FlatList
         ref={flat}
         data={items}
@@ -182,8 +187,9 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
             width={stage.width}
             pill={pill}
             scroll={scroll}
+            sky={skyHeight(stage.top, stage.height)}
             opening={opening}
-            selected={filter?.face ?? null}
+            selected={face}
             landed={landed}
             strip={strip}
             incomeBadge={incomeBadge}
@@ -239,7 +245,6 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 }
 
 const styles = StyleSheet.create({
-  sky: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   head: { zIndex: 3, marginBottom: 8, pointerEvents: 'box-none' },
   day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   tag: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center' },

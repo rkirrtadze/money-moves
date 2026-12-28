@@ -22,6 +22,9 @@ export function headSize(top: number, screen: number, hasColumns: boolean) {
   return { columns, full, folded, range: full - folded };
 }
 
+/** ცა ორივე გვერდზე ერთი სიმაღლისაა, ცარიელ თვეშიც */
+export const skyHeight = (top: number, screen: number) => headSize(top, screen, true).full;
+
 type Props = {
   summary: Summary;
   today: string;
@@ -35,6 +38,8 @@ type Props = {
   pill: number;
   /** სიის სქროლი */
   scroll: SharedValue<number>;
+  /** ცის სიმაღლე */
+  sky: number;
   opening: boolean;
   selected: Face | null;
   landed: { face: Face; id: number } | null;
@@ -46,7 +51,7 @@ type Props = {
 };
 
 /** დღიურის თავი: ჯამი, შედარება, ხარჯი/შემოსავალი და სვეტები. სიის ჩამოწევისას ზედა ზოლში იკეცება. */
-export function DiaryHead({ summary, today, kind, columns, size, top, width, pill, scroll, opening, selected, landed, strip, incomeBadge, onKind, onSelect, onStrip }: Props) {
+export function DiaryHead({ summary, today, kind, columns, size, top, width, pill, scroll, sky, opening, selected, landed, strip, incomeBadge, onKind, onSelect, onStrip }: Props) {
   const t = useTheme();
   const shown = kind ?? 'out';
   const income = shown === 'in';
@@ -56,6 +61,8 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
 
   const p = useDerivedValue(() => Math.max(0, Math.min(1, scroll.get() / size.range)));
   const pinned = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scroll.get()) }] }));
+  // რიგებს მხოლოდ ასქროლილზე ფარავს. ზედა კიდეზე და ჩამოწევისას უკან ერთი მთლიანი ცა ჩანს.
+  const cover = useAnimatedStyle(() => ({ opacity: scroll.get() > 0 ? 1 : 0 }));
   const backdrop = useAnimatedStyle(() => ({ opacity: p.get() }));
   // ჩრდილი მხოლოდ მაშინ სჭირდება, როცა რიგები თავს უახლოვდება
   const edge = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.get() - 0.6) / 0.4) }));
@@ -76,9 +83,9 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
 
   return (
     <View style={{ height: size.full, pointerEvents: 'box-none' }}>
-      <Animated.View style={[styles.layer, { height: size.folded, backgroundColor: t.bg }, pinned]}>
+      <Animated.View style={[styles.layer, { height: size.folded, backgroundColor: t.bg }, pinned, cover]}>
         {/* იგივე ცა, რაც სიის უკანაა: აქ ის რიგებს ფარავს, რომლებიც თავის ქვეშ სრიალებს */}
-        <View style={styles.sky}><Sky width={width} height={size.full} face={selected} opening={opening} /></View>
+        <View style={styles.sky}><Sky width={width} height={sky} face={selected} opening={false} /></View>
         {/* ქვედა კიდეზე ზუსტად იმდენადვე ქრება, რამდენადაც სიის უკან, ამიტომ ნაკერი არ ჩანს */}
         <Animated.View style={[styles.sky, backdrop]}><Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: '70%' }} /></Animated.View>
         <Animated.View style={[styles.shade, edge]}><Fade color={t.bg} from="top" solid={0} style={{ height: 16 }} /></Animated.View>
