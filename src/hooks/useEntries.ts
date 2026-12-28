@@ -103,7 +103,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     Keyboard.dismiss();
 
-    const lines = list.map(addedLine);
+    const lines = smsLines(list, 0, []);
     if (leftover.length) lines.push(`თანხის გარეშე დარჩა: ${leftover.join(', ')}`);
     const unknown = items.findIndex((p) => p.category === null);
     const choose = () => {

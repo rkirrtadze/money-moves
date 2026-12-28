@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { faceLabel, faceOf } from '../faces';
 import type { RatesState } from '../hooks/useRates';
@@ -18,7 +18,7 @@ import { KindSwitch } from './KindSwitch';
 import { Press, Rise, type ViewRef } from './motion';
 import { PeriodSwitch } from './PeriodSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Sheet, SHEET_HEAD, sheetTop, useAppear, useSheet } from './Sheet';
+import { Sheet, SHEET_HEAD, SheetScroll, sheetTop, useAppear, useSheet } from './Sheet';
 import { font, useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
@@ -95,9 +95,11 @@ export function EntrySheet(props: Props) {
   const appear = useAppear(sheet);
   const top = sheetTop(useSafeAreaInsets().top) + SHEET_HEAD;
   const [firstFace] = useState(face);
-  const nameFly = useFly(sheet.grown, from?.name, top, 17 / 32);
-  const amountFly = useFly(sheet.grown, expense?.foreign ? undefined : from?.amount, top, 16 / AMOUNT, 22);
-  const iconFly = useFly(sheet.grown, from?.face, top, 26 / 30, 3);
+  /** დახურვისას გადასქროლილი შიგთავსიც თავის რიგში უნდა დაბრუნდეს */
+  const scrolled = useSharedValue(0);
+  const nameFly = useFly(sheet.grown, scrolled, from?.name, top, 17 / 32);
+  const amountFly = useFly(sheet.grown, scrolled, expense?.foreign ? undefined : from?.amount, top, 16 / AMOUNT, 22);
+  const iconFly = useFly(sheet.grown, scrolled, from?.face, top, 26 / 30, 3);
 
   const nameField = useRef<ComponentRef<typeof TextInput>>(null);
   const amountField = useRef<ComponentRef<typeof TextInput>>(null);
@@ -146,7 +148,7 @@ export function EntrySheet(props: Props) {
         sheet={sheet}
         title={<KindSwitch income={income} onChange={setKind} />}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.body} contentContainerStyle={styles.content}>
+        <SheetScroll onScroll={(e) => scrolled.set(e.nativeEvent.contentOffset.y)} scrollEventThrottle={16} style={styles.body} contentContainerStyle={styles.content}>
           <Animated.View style={[styles.label, appear]}><Txt size={13} color={t.soft}>{nameLabel}</Txt></Animated.View>
           <Animated.View onLayout={nameFly.place} style={nameShake.style}>
             <Animated.View style={[styles.fly, nameFly.style]}>
@@ -170,7 +172,7 @@ export function EntrySheet(props: Props) {
           <Animated.View style={[styles.label, appear]}><Txt size={13} color={t.soft}>თანხა</Txt></Animated.View>
           <Animated.View onLayout={amountFly.place} style={[styles.amountRow, amountShake.style]}>
             <Animated.View style={[{ flex: 1 }, styles.fly, expense?.foreign ? appear : amountFly.style]}>
-              <AmountField ref={amountField} value={amount} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
+              <AmountField ref={amountField} value={amount} hint={original && !several ? formatAmount(original) : '0'} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
             </Animated.View>
             <Animated.View style={appear}><CurrencySwitch value={currency} onChange={setPicked} /></Animated.View>
           </Animated.View>
@@ -233,7 +235,7 @@ export function EntrySheet(props: Props) {
               <Txt size={16} weight="semibold" color={t.bg}>{expense ? 'შენახვა' : 'დამატება'}</Txt>
             </Press>
           </Animated.View>
-        </ScrollView>
+        </SheetScroll>
       </Sheet>
       {picking && <CategoryPicker selected={shownCategory} onPick={setCategory} onClose={() => setPicking(false)} />}
     </>
@@ -244,8 +246,8 @@ const AMOUNT = 52;
 const IN: Partial<Record<Currency | 'GEL', string>> = { GEL: 'ლარებში', USD: 'დოლარებში', EUR: 'ევროებში' };
 
 /** გრძელი თანხა პატარავდება, რომ ვალუტის გვერდით მთლიანად ჩანდეს. */
-function AmountField({ ref, value, label, color, onChange, onSubmit }: {
-  ref: Ref<ComponentRef<typeof TextInput>>; value: string; label: string; color: string; onChange: (v: string) => void; onSubmit: () => void;
+function AmountField({ ref, value, hint, label, color, onChange, onSubmit }: {
+  ref: Ref<ComponentRef<typeof TextInput>>; value: string; /** სახელში ნახსენები თანხა, სანამ აქ არაფერი წერია */ hint: string; label: string; color: string; onChange: (v: string) => void; onSubmit: () => void;
 }) {
   const t = useTheme();
   const [room, setRoom] = useState(0);
@@ -254,7 +256,7 @@ function AmountField({ ref, value, label, color, onChange, onSubmit }: {
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width - 6)}>
       <View aria-hidden style={styles.mirror}>
-        <Txt maxFontSizeMultiplier={1.2} numberOfLines={1} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ fontSize: AMOUNT, letterSpacing: -1, fontFamily: font.bold }}>{value || '0'}</Txt>
+        <Txt maxFontSizeMultiplier={1.2} numberOfLines={1} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ fontSize: AMOUNT, letterSpacing: -1, fontFamily: font.bold }}>{value || hint}</Txt>
       </View>
       <TextInput
         ref={ref}
@@ -263,7 +265,7 @@ function AmountField({ ref, value, label, color, onChange, onSubmit }: {
         onSubmitEditing={onSubmit}
         submitBehavior="submit"
         keyboardType="decimal-pad"
-        placeholder="0"
+        placeholder={hint}
         placeholderTextColor={t.soft}
         maxLength={12}
         maxFontSizeMultiplier={1.2}
@@ -279,7 +281,7 @@ function AmountField({ ref, value, label, color, onChange, onSubmit }: {
  * ელემენტი თავის ადგილზე დგას, მაგრამ გაშლის დასაწყისში იქ ჩანს, სადაც რიგში იყო, და იმავე ზომით.
  * top — სად იწყება შიგთავსი ეკრანზე; inset — რამდენით არის ტექსტი თავის ჩარჩოში შეწეული.
  */
-function useFly(grown: SharedValue<number>, from: Rect | undefined, top: number, small: number, inset = 0) {
+function useFly(grown: SharedValue<number>, scrolled: SharedValue<number>, from: Rect | undefined, top: number, small: number, inset = 0) {
   const at = useSharedValue<{ x: number; y: number } | null>(null);
   const style = useAnimatedStyle(() => {
     const q = 1 - grown.get();
@@ -288,7 +290,7 @@ function useFly(grown: SharedValue<number>, from: Rect | undefined, top: number,
     if (!place) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
     return {
       opacity: 1,
-      transform: [{ translateX: (from.x + inset - 20 - place.x) * q }, { translateY: (from.y + from.height / 2 - place.y) * q }, { scale: 1 - (1 - small) * q }],
+      transform: [{ translateX: (from.x + inset - 20 - place.x) * q }, { translateY: (from.y + from.height / 2 - place.y + scrolled.get()) * q }, { scale: 1 - (1 - small) * q }],
     };
   });
   return {
@@ -308,7 +310,7 @@ function useShake() {
 const styles = StyleSheet.create({
   // კიდიდან კიდემდე: თარიღების ზოლი ეკრანის ბოლომდე სრიალებს
   body: { marginHorizontal: -20 },
-  content: { paddingHorizontal: 20, paddingBottom: 8 },
+  content: { paddingHorizontal: 20 },
   label: { marginTop: 18, alignItems: 'flex-start' },
   fly: { transformOrigin: 'left' },
   name: { height: 50, fontSize: 32, padding: 0, outlineWidth: 0, outlineStyle: 'solid' },

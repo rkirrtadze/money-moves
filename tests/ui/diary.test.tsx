@@ -224,6 +224,15 @@ test('დაყენებულ აპში ღილაკი მზა Shor
   expect(installShortcut).toHaveBeenLastCalledWith(app);
 });
 
+test('სახელში ნახსენები თანხა ცარიელ ველშიც ჩანს', async () => {
+  await openAdd();
+  expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('0');
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6.50');
+  expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('6.50');
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6 და ტაქსი 8');
+  expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('0');
+});
+
 test('დოლარი უინტერნეტოდ იწერება და კავშირის აღდგენისას იმ დღის კურსით სწორდება', async () => {
   const stored = () => db.loadExpenses().map((e) => [e.name, e.amount, e.foreign]);
   await openAdd();
