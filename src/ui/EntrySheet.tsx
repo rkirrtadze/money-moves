@@ -6,6 +6,7 @@ import type { RatesState } from '../hooks/useRates';
 import { formatAmount, money, parseAmount, toLari } from '../money';
 import type { CategoryId } from '../parser/categories';
 import { readForm, soundsLikeIncome, type FormChoice } from '../parser/form';
+import type { Period } from '../recurring';
 import { isIncome } from '../summary';
 import type { Currency, Expense, Learned } from '../types';
 import { CategoryPicker } from './CategoryPicker';
@@ -15,6 +16,7 @@ import { FaceCircle, FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { KindSwitch } from './KindSwitch';
 import { Press, Rise, type ViewRef } from './motion';
+import { PeriodSwitch } from './PeriodSwitch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet, SHEET_HEAD, sheetTop, useAppear, useSheet } from './Sheet';
 import { font, useTheme } from './theme';
@@ -43,7 +45,9 @@ type Props = {
   expense: Expense;
   /** ფანჯარა ამ რიგიდან იშლება; null — ჩვეულებრივ ამოდის */
   from: RowRects | null;
-  onSave: (e: Expense) => void;
+  /** რამდენ ხანში ერთხელ მეორდება */
+  period: Period | null;
+  onSave: (e: Expense, period: Period | null) => void;
   onDelete: (e: Expense) => void;
 });
 
@@ -62,6 +66,7 @@ export function EntrySheet(props: Props) {
   const [date, setDate] = useState<string | null>(expense?.date ?? null);
   /** undefined — არ აურჩევია: „10 დოლარი“ სახელშიც შეიძლება ეწეროს */
   const [picked, setPicked] = useState<Currency | null | undefined>(expense ? expense.foreign?.currency ?? null : undefined);
+  const [period, setPeriod] = useState<Period | null>(props.expense ? props.period : null);
   const [picking, setPicking] = useState(false);
 
   const income = kind ?? soundsLikeIncome(name);
@@ -111,7 +116,7 @@ export function EntrySheet(props: Props) {
       if (!name.trim()) { nameField.current?.focus(); return nameShake.run(); }
       if (parsed === null) { amountField.current?.focus(); return amountShake.run(); }
       const foreign = currency && rate ? { currency, amount: parsed, rate: rate.rate, ...(rate.pending && { pending: true }) } : undefined;
-      props.onSave({ ...expense, name: name.trim(), amount: rate ? toLari(parsed, rate.rate) : parsed, foreign, category: shownCategory, date: date ?? expense.date });
+      props.onSave({ ...expense, name: name.trim(), amount: rate ? toLari(parsed, rate.rate) : parsed, foreign, category: shownCategory, date: date ?? expense.date }, income ? props.period : period);
       // სხვა დღეზე გადასული ჩანაწერი თავის ძველ ადგილას აღარ არის
       return sheet.close(day !== expense.date);
     }
@@ -205,6 +210,12 @@ export function EntrySheet(props: Props) {
           )}
 
           <Animated.View style={appear}><Dates value={day} today={today} onChange={setDate} /></Animated.View>
+          {expense && !income && (
+            <Animated.View style={[{ marginTop: 20 }, appear]}>
+              <Txt size={13} color={t.soft} style={{ marginBottom: 8 }}>მეორდება</Txt>
+              <PeriodSwitch never value={period} onChange={setPeriod} />
+            </Animated.View>
+          )}
 
           <Animated.View style={[styles.actions, appear]}>
             {expense ? (

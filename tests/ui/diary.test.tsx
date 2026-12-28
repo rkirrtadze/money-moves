@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as SecureStore from 'expo-secure-store';
 import * as db from '../../src/db';
@@ -258,4 +258,42 @@ test('დოლარი უინტერნეტოდ იწერება
   await fireEvent.press(screen.getByText('შენახვა'));
   await settle();
   expect(stored()).toContainEqual(['Netflix', 2000, undefined]);
+});
+
+test('რეგულარული: აპი პოულობს, კითხულობს, სიაში წერს და აჩერებს', async () => {
+  const pays = ['2026-10-06', '2026-11-06', '2026-12-06'].map((date, i) => ({ id: `r${i}`, name: 'Magti', amount: 4500, category: 'telecom' as const, date, createdAt: i }));
+  db.saveExpenses(pays);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  await fireEvent.press(screen.getByText('1 გადახდა მეორდება'));
+  expect(screen.getByText('ყოველი თვის 6-ში, 45\u00A0₾')).toBeTruthy();
+  await fireEvent.press(screen.getByText('კი, რეგულარულია'));
+  await settle();
+  expect(db.loadDecisions()).toEqual([{ key: 'magti|', on: true, period: 'month' }]);
+  await fireEvent.press(screen.getByText('სიის ნახვა'));
+  await settle();
+  expect(screen.getByText('უკვე გადახდილი')).toBeTruthy();
+  await fireEvent.press(within(screen.getByLabelText('რეგულარული გადახდები')).getByText('Magti'));
+  expect(screen.getByText('შემდეგი: 6 იანვარს')).toBeTruthy();
+  await fireEvent.press(screen.getByText('აღარ ვიხდი'));
+  await settle();
+  expect(db.loadDecisions()).toEqual([{ key: 'magti|', on: false, period: 'month' }]);
+  expect(screen.queryByText('უკვე გადახდილი')).toBeNull();
+});
+
+test('რეგულარული ხელით: ჩანაწერიდან ირთვება და ითიშება', async () => {
+  await type('ქირა 800');
+  const pick = async (name: string) => {
+    await fireEvent.press(screen.getByText('ქირა'));
+    await fireEvent.press(screen.getByRole('radio', { name }));
+    await fireEvent.press(screen.getByText('შენახვა'));
+    await settle();
+  };
+  const mine = () => db.loadDecisions().find((d) => d.key === 'ქირა|');
+  await pick('თვე');
+  expect(mine()).toEqual({ key: 'ქირა|', on: true, period: 'month' });
+  expect(screen.getByText('დეკემბერში ყველაფერი გადახდილია')).toBeTruthy();
+  await pick('არა');
+  expect(mine()?.on).toBe(false);
+  expect(screen.queryByText('დეკემბერში ყველაფერი გადახდილია')).toBeNull();
 });

@@ -13,6 +13,8 @@ const light = {
   income: '#23784C', incomeBg: '#DDF3E4',
   /** წინა თვე: წყვეტილი ჩარჩო და ხაზი */ dash: 'rgba(23,23,26,0.34)',
   scrim: 'rgba(10,10,14,0.36)',
+  /** ნიშნები რეგულარულ გადახდებზე: რჩევა, გაძვირდა, დაგვიანდა */
+  accentBg: '#E3EDFD', up: '#9A2F1C', upBg: '#FFE3DC', late: '#6E5200', lateBg: '#FFEFC2',
 };
 const dark: typeof light = {
   dark: true,
@@ -20,6 +22,7 @@ const dark: typeof light = {
   fill: '#1D1D21', pick: '#2F2F35', raise: '#1C1C20', shadow: '0px 0px 0px 1px rgba(255,255,255,0.06), 0px 8px 24px rgba(0,0,0,0.5)',
   accent: '#2F6FE4', onAccent: '#FFFFFF', accentInk: '#8AB4FF',
   income: '#7FD3A2', incomeBg: '#1C3728', dash: 'rgba(255,255,255,0.4)', scrim: 'rgba(10,10,14,0.36)',
+  accentBg: '#1B2A47', up: '#FFB8A6', upBg: '#4A2219', late: '#F0D27A', lateBg: '#43360F',
 };
 
 export type Theme = typeof light;

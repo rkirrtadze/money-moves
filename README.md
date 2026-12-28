@@ -60,6 +60,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
+- **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
 - **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
@@ -231,6 +232,7 @@ flowchart TB
 │   ├── db.ts               SQLite (db.web.ts: localStorage, for a look in the browser)
 │   ├── migrations.ts       Database versions
 │   ├── rates.ts            National Bank exchange rates
+│   ├── recurring.ts        Which payments repeat and when the next one is due
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics
 ├── plugins/                The Shortcuts action (Swift) and its Expo config plugin

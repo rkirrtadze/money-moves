@@ -32,6 +32,8 @@ export const MIGRATIONS: string[] = [
    CREATE TABLE rates (date TEXT PRIMARY KEY NOT NULL, usd REAL NOT NULL, eur REAL NOT NULL);`,
   // ყველა ვალუტის კურსი JSON-ად. ძველი rates რჩება: აპის წინა ვერსია მის გარეშე ვერ გაიხსნება
   `CREATE TABLE day_rates (date TEXT PRIMARY KEY NOT NULL, rates TEXT NOT NULL);`,
+  // რეგულარულ გადახდებზე მომხმარებლის პასუხები; თვითონ გადახდები expenses-შია
+  `CREATE TABLE recurring (key TEXT PRIMARY KEY NOT NULL, is_on INTEGER NOT NULL, period TEXT NOT NULL, kept_at TEXT);`,
 ];
 
 /** თითო ნაბიჯი ცალკე ტრანზაქციაა: შეცდომისას ბაზა წინა ვერსიაზე რჩება და მონაცემი არ იკარგება. */

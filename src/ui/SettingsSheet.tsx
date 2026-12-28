@@ -51,6 +51,9 @@ type Props = {
   today: string;
   /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
   lastSms: number | null;
+  /** რამდენი რეგულარული გადახდაა */
+  recurring: number;
+  onRecurring: () => void;
   onKey: (key: string | null) => void;
   onCSV: () => Promise<void>;
   onBackup: () => Promise<void>;
@@ -58,7 +61,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
+export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, recurring, onRecurring, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
   return (
@@ -69,6 +72,7 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, today, 
             <>
               <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
               <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური ჩაწერა" onPress={() => setPage('sms')} />
+              <Option face="fun" icon="repeat" title="რეგულარული გადახდები" note={recurring ? `${recurring} გადახდა` : 'ინტერნეტი, დარბაზი, გამოწერები'} onPress={onRecurring} />
               <Option
                 face="market" icon="list" title="თვის CSV" note={`${monthName(month)}, ${monthCount} ჩანაწერი, კოპირება ცხრილისთვის`}
                 disabled={!monthCount} onPress={() => onCSV().finally(sheet.close)}

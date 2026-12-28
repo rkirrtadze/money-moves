@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
@@ -41,17 +41,19 @@ type Props = {
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
   opening: boolean;
   onOpen: (e: Expense, parts: RowParts) => void;
+  /** რეგულარული გადახდების ბარათი; მხოლოდ მიმდინარე თვეში */
+  recurring?: ReactElement | null;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
 };
 
-type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense });
+type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense } | { card: ReactElement });
 type Item = Entry & { order: number };
 
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, onSmsSetup }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -111,14 +113,15 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
   const items = useMemo(() => {
     const removed = new Set(gone.map((e) => e.id));
     const shown = [...list, ...gone].sort(newestFirst).filter((e) => (filter ? faceOf(e) === filter.face : !kind || kindOf(e) === kind));
-    return groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
+    const card = recurring && !filter && kind !== 'in' && shown.length ? [{ key: 'recurring', gone: false, card: recurring }] : [];
+    return [...card, ...groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
       {
         key: date, day: date, gone: all.every((e) => removed.has(e.id)),
         total: all.reduce((n, e) => n + (isIncome(e) || removed.has(e.id) ? 0 : e.amount), 0),
       },
       ...all.map((e) => ({ key: e.id, expense: e, gone: removed.has(e.id) })),
-    ]).map((item, order): Item => ({ ...item, order }));
-  }, [list, gone, filter, kind]);
+    ])].map((item, order): Item => ({ ...item, order }));
+  }, [list, gone, filter, kind, recurring]);
 
   const scroll = useSharedValue(0);
   const flat = useRef<ComponentRef<typeof FlatList<Item>>>(null);
@@ -207,7 +210,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
           </View>
         )}
         renderItem={({ item }) => {
-          const content = 'day' in item ? (
+          const content = 'card' in item ? item.card : 'day' in item ? (
             <View style={styles.day}>
               <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>{dayTitle(item.day, today)}</Txt></View>
               {item.total > 0 && <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>−{money(item.total)}</Txt></View>}
