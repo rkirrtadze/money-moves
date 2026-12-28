@@ -1,5 +1,3 @@
-import { CURRENCIES } from './currencies.ts';
-
 /** ვისი სახელით ირთვება მოქმედება: Shortcuts აპს ამ სამით პოულობს. Sideloadly identifier-ს ცვლის, ამიტომ ტელეფონზე იკითხება. */
 export type AppIdentity = { bundleId: string; teamId: string };
 
@@ -31,8 +29,9 @@ const INPUT = [
 ];
 
 /**
- * მზა Shortcut: როცა SMS-ში რომელიმე ვალუტის კოდია, ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
- * ტრიგერი ერთია, ამიტომ ერთი გადამრთველი აქვს და SMS-ს ერთხელ გადასცემს. ზედმეტს SaveSmsIntent.swift თავად გამოტოვებს.
+ * მზა Shortcut: როცა SMS-ში წერტილია (ბანკი თანხას ყოველთვის ასე წერს: 12.90), ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
+ * iPhone ერთ ტრიგერში მხოლოდ ერთ „Message contains“-ს იღებს: ვალუტების სიით ის საერთოდ აღარ მუშაობდა.
+ * ტრიგერი ერთია, ამიტომ ერთი გადამრთველი აქვს და SMS-ს ერთხელ გადასცემს. ვალუტას SaveSmsIntent.swift ამოწმებს და ზედმეტს აგდებს.
  */
 export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
   return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0">${toXml({
@@ -54,10 +53,8 @@ export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
           WFSerializationType: 'WFContentPredicateTableTemplate',
           Value: {
             WFContentPredicateBoundedDate: false,
-            // 0 — Any: ერთი დამთხვევაც საკმარისია, 1 — All
-            WFActionParameterFilterPrefix: 0,
-            WFActionParameterFilterTemplates: ['GEL', ...CURRENCIES].map((code, i) => (
-              { Operator: 1, Property: 'Message', Removable: i > 0, Values: { Text: code } })),
+            WFActionParameterFilterPrefix: 1,
+            WFActionParameterFilterTemplates: [{ Operator: 1, Property: 'Message', Removable: false, Values: { Text: '.' } }],
           },
         },
       },

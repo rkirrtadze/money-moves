@@ -27,14 +27,13 @@ test('აპის იდენტიფიკატორი ხელმოწ
   assert.equal(readIdentity('სხვა ფაილი'), null);
 });
 
-test('Shortcut ერთ ტრიგერს და ამ აპის მოქმედებას შეიცავს', () => {
+test('Shortcut ერთ ტრიგერს, ერთ ფილტრს და ამ აპის მოქმედებას შეიცავს', () => {
   const xml = buildShortcut({ bundleId: 'com.example.app', teamId: 'ABCDE12345' });
   assert.equal(xml.split('WFMessageTrigger<').length, 2);
   assert.ok(xml.includes('<string>com.example.app.SaveSmsIntent</string>'));
   assert.ok(xml.includes('<key>TeamIdentifier</key><string>ABCDE12345</string>'));
   assert.ok(xml.includes('<string>WFStringContentItem</string>'));
-  assert.deepEqual([...xml.matchAll(/<key>Text<\/key><string>(.+?)<\/string>/g)].map((m) => m[1]), ['GEL', ...CURRENCIES]);
-  assert.ok(xml.includes('<key>WFActionParameterFilterPrefix</key><integer>0</integer>'));
+  assert.deepEqual([...xml.matchAll(/<key>Text<\/key><string>(.+?)<\/string>/g)].map((m) => m[1]), ['.']);
 });
 
 test('ტელეფონის მოქმედება იმავე ვალუტებს ცნობს, რასაც აპი', () => {

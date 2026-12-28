@@ -19,8 +19,9 @@ export type SettingsPage = 'voice' | 'sms' | 'backup';
 const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
 
 const AFTER_BUTTON = [
+  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Automation*. *Confirm Before Run* გამორთული უნდა იყოს.',
+  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
@@ -28,8 +29,8 @@ const AFTER_BUTTON = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე GEL.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი წერტილი ჩაწერე.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
