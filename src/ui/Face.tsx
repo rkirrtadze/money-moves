@@ -1,6 +1,6 @@
 import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import type { Face } from '../faces';
-import { pastel, useTheme } from './theme';
+import { Tint } from './Tint';
 
 const IMAGES: Record<Face, ImageSourcePropType> = {
   fuel: require('../../assets/faces/fuel.webp'),
@@ -31,9 +31,9 @@ export const FaceIcon = ({ face, size = 26 }: { face: Face; size?: number }) => 
 
 /** ხატულა თავისი ფერის წრეში */
 export function FaceCircle({ face, size = 48, icon = 26, style }: { face: Face; size?: number; icon?: number; style?: StyleProp<ViewStyle> }) {
-  const t = useTheme();
   return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: pastel(t, face) }, style]}>
+    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, style]}>
+      <Tint face={face} radius={size / 2} />
       <FaceIcon face={face} size={icon} />
     </View>
   );

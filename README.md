@@ -62,6 +62,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
+- **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
 - **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
 
 </details>

@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, type Face } from '../faces';
 import { money } from '../money';
@@ -12,9 +12,11 @@ import { FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { Popover } from './Popover';
-import { Row } from './Row';
+import { Row, type RowParts } from './Row';
 import { RowIn, RowOut } from './RowMotion';
-import { pastel, useTheme } from './theme';
+import { Sky } from './Sky';
+import { useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
 import { where, type Point } from './where';
 
@@ -38,7 +40,7 @@ type Props = {
   pill: number;
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
   opening: boolean;
-  onOpen: (e: Expense) => void;
+  onOpen: (e: Expense, parts: RowParts) => void;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
 };
@@ -123,6 +125,8 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
   const strip = useRef<ColumnsRef>(null);
   const incomeBadge = useRef<ViewRef>(null);
   const [stripX, setStripX] = useState(0);
+  // სია რომ ჩამოიწევა, ცა მხოლოდ თავის უკან რჩება
+  const sky = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - scroll.get() / size.range) }));
   const onScroll = useAnimatedScrollHandler((e) => { scroll.set(e.contentOffset.y); });
 
   useEffect(() => { strip.current?.home(); }, [month]);
@@ -151,6 +155,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 
   return (
     <View style={{ flex: 1 }}>
+      <Animated.View style={[styles.sky, sky]}><Sky width={stage.width} height={size.full} face={filter?.face ?? null} opening={opening} /></Animated.View>
       <Animated.FlatList
         ref={flat}
         data={items}
@@ -191,7 +196,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
             <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
             {onSmsSetup && (
               <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
-                <View style={[styles.circle, { backgroundColor: pastel(t, 'utilities') }]}><Icon name="clipboard-paste" /></View>
+                <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
                 <View style={{ flex: 1 }}>
                   <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
                   <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
@@ -231,6 +236,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 }
 
 const styles = StyleSheet.create({
+  sky: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   head: { zIndex: 3, marginBottom: 8, pointerEvents: 'box-none' },
   day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   tag: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center' },

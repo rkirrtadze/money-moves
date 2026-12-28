@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { faceOf } from '../faces';
 import { isSmsId } from '../id';
@@ -7,26 +7,31 @@ import { categoryLabel } from '../parser/categories';
 import { isIncome } from '../summary';
 import type { Expense } from '../types';
 import { FaceCircle } from './Face';
-import { Press } from './motion';
+import { Press, type ViewRef } from './motion';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
 
+/** რიგის ნაწილები: გასწორების ფანჯარა მათგან იშლება */
+export type RowParts = Record<'row' | 'face' | 'name' | 'amount', ViewRef | null>;
+
 /** ერთი ჩანაწერი სიაში. */
-export const Row = memo(function Row({ expense: e, onOpen }: { expense: Expense; onOpen: (e: Expense) => void }) {
+export const Row = memo(function Row({ expense: e, onOpen }: { expense: Expense; onOpen: (e: Expense, parts: RowParts) => void }) {
   const t = useTheme();
+  const parts = useRef<RowParts>({ row: null, face: null, name: null, amount: null });
+  const part = (name: keyof RowParts) => (node: ViewRef | null) => { parts.current[name] = node; };
   const income = isIncome(e);
   const face = faceOf(e);
   return (
-    <Press onPress={() => onOpen(e)} to={0.98} accessibilityRole="button" accessibilityHint="გასწორება ან წაშლა" style={styles.row}>
-      <FaceCircle face={face} />
+    <Press ref={part('row')} onPress={() => onOpen(e, parts.current)} to={0.98} accessibilityRole="button" accessibilityHint="გასწორება ან წაშლა" style={styles.row}>
+      <View ref={part('face')} collapsable={false}><FaceCircle face={face} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={13} color={t.soft} numberOfLines={1}>
           {face === 'unknown' ? <Txt size={13} weight="medium" color={t.accentInk}>აირჩიე კატეგორია</Txt> : categoryLabel(e.category)}
           {isSmsId(e.id) ? ' · SMS' : ''}
         </Txt>
-        <Txt size={17} weight="semibold" numberOfLines={1}>{e.name}</Txt>
+        <View ref={part('name')} collapsable={false}><Txt size={17} weight="semibold" numberOfLines={1}>{e.name}</Txt></View>
       </View>
-      <View style={[styles.amount, { backgroundColor: income ? t.incomeBg : t.fill }, e.foreign && styles.two]}>
+      <View ref={part('amount')} collapsable={false} style={[styles.amount, { backgroundColor: income ? t.incomeBg : t.fill }, e.foreign && styles.two]}>
         <Txt size={16} weight="semibold" color={income ? t.income : undefined}>{income ? '+' : '−'}{money(e.amount)}</Txt>
         {e.foreign && <Txt size={12} color={t.soft} style={styles.foreign}>{foreignMoney(e.foreign.currency, e.foreign.amount)}</Txt>}
       </View>

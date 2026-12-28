@@ -19,12 +19,13 @@ import { faceOf } from '../faces';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { Dock, type TabId } from './Dock';
-import { EntrySheet } from './EntrySheet';
+import { EntrySheet, type RowRects } from './EntrySheet';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
 import { Rise, type ViewRef } from './motion';
+import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
 import { StatsView } from './StatsView';
@@ -32,14 +33,14 @@ import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
 import { VoiceScreen } from './VoiceScreen';
-import { where, type Point } from './where';
+import { rectOf, where, type Point } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
 const MAX_WIDTH = 520;
 
 type Open =
   | { name: 'add'; said: string; note: string }
-  | { name: 'edit'; expense: Expense }
+  | { name: 'edit'; expense: Expense; from: RowRects | null }
   | { name: 'settings'; page: SettingsPage | null }
   | { name: 'months' };
 
@@ -65,7 +66,7 @@ export function DiaryScreen() {
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
-    onEdit: (expense) => setOpen({ name: 'edit', expense }),
+    onEdit: (expense) => setOpen({ name: 'edit', expense, from: null }),
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   useSmsLink(entries.addSms);
@@ -130,6 +131,12 @@ export function DiaryScreen() {
     });
   };
 
+  // რიგის ფანჯარა თვითონ რიგიდან იშლება
+  const edit = (expense: Expense, parts: RowParts) => {
+    const [row, face, name, amount] = [parts.row, parts.face, parts.name, parts.amount].map((node) => rectOf(node, stage.left));
+    setOpen({ name: 'edit', expense, from: row && face && name && amount ? { row, face, name, amount } : null });
+  };
+
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
   const closeOpen = () => setOpen((now) => (now === open ? null : now));
   return (
@@ -146,7 +153,7 @@ export function DiaryScreen() {
               stage={stage}
               pill={pill}
               opening={opening}
-              onOpen={(expense) => setOpen({ name: 'edit', expense })}
+              onOpen={edit}
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
@@ -165,7 +172,7 @@ export function DiaryScreen() {
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
         />
-        <Dock mic={mic} tab={tab} bottom={insets.bottom} onTab={changeTab} onMic={listen} />
+        <Dock mic={mic} tab={tab} bottom={insets.bottom} live={!open && !voice.phase} onTab={changeTab} onMic={listen} />
 
         {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
 
@@ -189,6 +196,7 @@ export function DiaryScreen() {
           <EntrySheet
             key={open.expense.id}
             expense={open.expense}
+            from={open.from}
             learned={store.learned}
             rates={rates}
             today={today}

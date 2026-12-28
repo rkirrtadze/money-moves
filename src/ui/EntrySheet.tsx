@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { faceLabel, faceOf } from '../faces';
 import type { RatesState } from '../hooks/useRates';
 import { formatAmount, money, parseAmount, toLari } from '../money';
@@ -15,9 +15,15 @@ import { FaceCircle, FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { KindSwitch } from './KindSwitch';
 import { Press, Rise, type ViewRef } from './motion';
-import { Sheet, useSheet } from './Sheet';
-import { font, pastel, useTheme } from './theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sheet, SHEET_HEAD, sheetTop, useAppear, useSheet } from './Sheet';
+import { font, useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
+import type { Rect } from './where';
+
+/** სად იყო რიგის ნაწილები, როცა მას დააჭირეს */
+export type RowRects = Record<'row' | 'face' | 'name' | 'amount', Rect>;
 
 type Props = {
   today: string;
@@ -35,6 +41,8 @@ type Props = {
   expense?: undefined;
 } | {
   expense: Expense;
+  /** ფანჯარა ამ რიგიდან იშლება; null — ჩვეულებრივ ამოდის */
+  from: RowRects | null;
   onSave: (e: Expense) => void;
   onDelete: (e: Expense) => void;
 });
@@ -43,7 +51,8 @@ type Props = {
 export function EntrySheet(props: Props) {
   const t = useTheme();
   const { today, learned, rates, onClose, expense } = props;
-  const sheet = useSheet(onClose);
+  const from = props.expense ? props.from : null;
+  const sheet = useSheet(onClose, from?.row);
   const [name, setName] = useState(expense ? expense.name : props.said);
   const [amount, setAmount] = useState(expense ? formatAmount(expense.foreign?.amount ?? expense.amount).replace(/\u00A0/g, '') : '');
   const [note, setNote] = useState(expense ? '' : props.note);
@@ -77,6 +86,14 @@ export function EntrySheet(props: Props) {
   useEffect(() => { if (needsRate) load(day); }, [needsRate, day, load]);
 
   const icon = useRef<ViewRef>(null);
+  // სახელი, თანხა და ხატულა თავიანთი რიგიდან მოფრინავს, დანარჩენი მერე ჩნდება
+  const appear = useAppear(sheet);
+  const top = sheetTop(useSafeAreaInsets().top) + SHEET_HEAD;
+  const [firstFace] = useState(face);
+  const nameFly = useFly(sheet.grown, from?.name, top, 17 / 32);
+  const amountFly = useFly(sheet.grown, expense?.foreign ? undefined : from?.amount, top, 16 / AMOUNT, 22);
+  const iconFly = useFly(sheet.grown, from?.face, top, 26 / 30, 3);
+
   const nameField = useRef<ComponentRef<typeof TextInput>>(null);
   const amountField = useRef<ComponentRef<typeof TextInput>>(null);
   const nameShake = useShake();
@@ -95,7 +112,8 @@ export function EntrySheet(props: Props) {
       if (parsed === null) { amountField.current?.focus(); return amountShake.run(); }
       const foreign = currency && rate ? { currency, amount: parsed, rate: rate.rate, ...(rate.pending && { pending: true }) } : undefined;
       props.onSave({ ...expense, name: name.trim(), amount: rate ? toLari(parsed, rate.rate) : parsed, foreign, category: shownCategory, date: date ?? expense.date });
-      return sheet.close();
+      // სხვა დღეზე გადასული ჩანაწერი თავის ძველ ადგილას აღარ არის
+      return sheet.close(day !== expense.date);
     }
     if (!items.length) {
       const field = name.trim() ? amountField : nameField;
@@ -124,62 +142,73 @@ export function EntrySheet(props: Props) {
         title={<KindSwitch income={income} onChange={setKind} />}
       >
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.body} contentContainerStyle={styles.content}>
-          <Txt size={13} color={t.soft} style={styles.label}>{nameLabel}</Txt>
-          <Animated.View style={nameShake.style}>
-            <TextInput
-              ref={nameField}
-              value={name}
-              onChangeText={(v) => { setName(v); setNote(''); }}
-              onSubmitEditing={() => (items.length ? submit() : amountField.current?.focus())}
-              submitBehavior="submit"
-              autoCorrect={false}
-              returnKeyType="done"
-              maxLength={300}
-              accessibilityLabel={nameLabel}
-              selectionColor={t.accent}
-              maxFontSizeMultiplier={1.2}
-              style={[styles.name, input]}
-            />
+          <Animated.View style={[styles.label, appear]}><Txt size={13} color={t.soft}>{nameLabel}</Txt></Animated.View>
+          <Animated.View onLayout={nameFly.place} style={nameShake.style}>
+            <Animated.View style={[styles.fly, nameFly.style]}>
+              <TextInput
+                ref={nameField}
+                value={name}
+                onChangeText={(v) => { setName(v); setNote(''); }}
+                onSubmitEditing={() => (items.length ? submit() : amountField.current?.focus())}
+                submitBehavior="submit"
+                autoCorrect={false}
+                returnKeyType="done"
+                maxLength={300}
+                accessibilityLabel={nameLabel}
+                selectionColor={t.accent}
+                maxFontSizeMultiplier={1.2}
+                style={[styles.name, input]}
+              />
+            </Animated.View>
           </Animated.View>
 
-          <Txt size={13} color={t.soft} style={styles.label}>თანხა</Txt>
-          <Animated.View style={[styles.amountRow, amountShake.style]}>
-            <AmountField ref={amountField} value={amount} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
-            <CurrencySwitch value={currency} onChange={setPicked} />
+          <Animated.View style={[styles.label, appear]}><Txt size={13} color={t.soft}>თანხა</Txt></Animated.View>
+          <Animated.View onLayout={amountFly.place} style={[styles.amountRow, amountShake.style]}>
+            <Animated.View style={[{ flex: 1 }, styles.fly, expense?.foreign ? appear : amountFly.style]}>
+              <AmountField ref={amountField} value={amount} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
+            </Animated.View>
+            <Animated.View style={appear}><CurrencySwitch value={currency} onChange={setPicked} /></Animated.View>
           </Animated.View>
           {rate && (
-            <Txt size={14} color={t.soft} style={{ marginTop: 6 }}>
-              {original ? `${rate.pending ? '≈' : '='} ${money(toLari(original, rate.rate))} · ` : ''}
-              {rate.pending ? 'ბოლო ცნობილი' : 'ეროვნული ბანკის'} კურსი {Number(rate.rate < 1 ? rate.rate.toPrecision(4) : rate.rate.toFixed(4))}
-            </Txt>
+            <Animated.View style={appear}>
+              <Txt size={14} color={t.soft} style={{ marginTop: 6 }}>
+                {original ? `${rate.pending ? '≈' : '='} ${money(toLari(original, rate.rate))} · ` : ''}
+                {rate.pending ? 'ბოლო ცნობილი' : 'ეროვნული ბანკის'} კურსი {Number(rate.rate < 1 ? rate.rate.toPrecision(4) : rate.rate.toFixed(4))}
+              </Txt>
+            </Animated.View>
           )}
 
           {!!hint && <Txt size={14} color={note ? t.ink : t.soft} accessibilityLiveRegion="polite" style={{ marginTop: 14 }}>{hint}</Txt>}
           {several ? (
             <View style={styles.several}>{items.slice(0, 6).map((p, i) => <FaceCircle key={i} face={faceOf({ ...p, category: p.category ?? 'other' })} />)}</View>
           ) : (
-            <Rise key={face} delay={0} scale={0.9} ms={380} spring style={{ alignSelf: 'flex-start' }}>
-              <Press
-                onPress={() => setPicking(true)}
-                disabled={income}
-                accessibilityRole="button"
-                accessibilityLabel={`კატეგორია: ${faceLabel(face)}`}
-                style={[styles.category, { backgroundColor: pastel(t, face) }]}
-              >
-                <View ref={icon} collapsable={false}>
-                  <Rise delay={0} scale={0} turn={-50} ms={520} spring><FaceIcon face={face} size={30} /></Rise>
-                </View>
-                <Txt weight="semibold">{face === 'unknown' || (face === 'other' && !category) ? 'აირჩიე კატეგორია' : faceLabel(face)}</Txt>
-                {!income && <Icon name="chevron-right" size={18} />}
-              </Press>
-            </Rise>
+            <View onLayout={iconFly.place} style={styles.categoryRow}>
+              <Rise key={face} delay={from && face === firstFace ? null : 0} scale={0.9} ms={380} spring style={{ alignSelf: 'flex-start' }}>
+                <Press
+                  onPress={() => setPicking(true)}
+                  disabled={income}
+                  accessibilityRole="button"
+                  accessibilityLabel={`კატეგორია: ${faceLabel(face)}`}
+                  style={styles.category}
+                >
+                  <Animated.View style={[StyleSheet.absoluteFill, appear]}><Tint face={face} radius={24} /></Animated.View>
+                  <Animated.View ref={icon} collapsable={false} style={[styles.fly, iconFly.style]}>
+                    <Rise delay={from && face === firstFace ? null : 0} scale={0} turn={-50} ms={520} spring><FaceIcon face={face} size={30} /></Rise>
+                  </Animated.View>
+                  <Animated.View style={[styles.categoryName, appear]}>
+                    <Txt weight="semibold">{face === 'unknown' || (face === 'other' && !category) ? 'აირჩიე კატეგორია' : faceLabel(face)}</Txt>
+                    {!income && <Icon name="chevron-right" size={18} />}
+                  </Animated.View>
+                </Press>
+              </Rise>
+            </View>
           )}
 
-          <Dates value={day} today={today} onChange={setDate} />
+          <Animated.View style={appear}><Dates value={day} today={today} onChange={setDate} /></Animated.View>
 
-          <View style={styles.actions}>
+          <Animated.View style={[styles.actions, appear]}>
             {expense ? (
-              <Press onPress={() => { props.onDelete(expense); sheet.close(); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: t.fill }]}>
+              <Press onPress={() => { props.onDelete(expense); sheet.close(true); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: t.fill }]}>
                 <Icon name="trash" color={t.danger} />
               </Press>
             ) : (
@@ -192,7 +221,7 @@ export function EntrySheet(props: Props) {
               <Icon name="check" size={20} color={t.bg} />
               <Txt size={16} weight="semibold" color={t.bg}>{expense ? 'შენახვა' : 'დამატება'}</Txt>
             </Press>
-          </View>
+          </Animated.View>
         </ScrollView>
       </Sheet>
       {picking && <CategoryPicker selected={shownCategory} onPick={setCategory} onClose={() => setPicking(false)} />}
@@ -235,6 +264,29 @@ function AmountField({ ref, value, label, color, onChange, onSubmit }: {
   );
 }
 
+/**
+ * ელემენტი თავის ადგილზე დგას, მაგრამ გაშლის დასაწყისში იქ ჩანს, სადაც რიგში იყო, და იმავე ზომით.
+ * top — სად იწყება შიგთავსი ეკრანზე; inset — რამდენით არის ტექსტი თავის ჩარჩოში შეწეული.
+ */
+function useFly(grown: SharedValue<number>, from: Rect | undefined, top: number, small: number, inset = 0) {
+  const at = useSharedValue<{ x: number; y: number } | null>(null);
+  const style = useAnimatedStyle(() => {
+    const q = 1 - grown.get();
+    const place = at.get();
+    if (!from) return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    if (!place) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    return {
+      opacity: 1,
+      transform: [{ translateX: (from.x + inset - 20 - place.x) * q }, { translateY: (from.y + from.height / 2 - place.y) * q }, { scale: 1 - (1 - small) * q }],
+    };
+  });
+  return {
+    style,
+    /** onLayout: მარცხენა კიდე და შუა ხაზი შიგთავსში */
+    place: (e: { nativeEvent: { layout: Rect } }) => { const l = e.nativeEvent.layout; at.set({ x: l.x - 20, y: top + l.y + l.height / 2 }); },
+  };
+}
+
 /** ველი თავს აქნევს: აქ რაღაც აკლია */
 function useShake() {
   const x = useSharedValue(0);
@@ -246,12 +298,15 @@ const styles = StyleSheet.create({
   // კიდიდან კიდემდე: თარიღების ზოლი ეკრანის ბოლომდე სრიალებს
   body: { marginHorizontal: -20 },
   content: { paddingHorizontal: 20, paddingBottom: 8 },
-  label: { marginTop: 18 },
+  label: { marginTop: 18, alignItems: 'flex-start' },
+  fly: { transformOrigin: 'left' },
   name: { height: 50, fontSize: 32, padding: 0, outlineWidth: 0, outlineStyle: 'solid' },
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   amount: { height: 68, letterSpacing: -1, padding: 0, outlineWidth: 0, outlineStyle: 'solid' },
   mirror: { position: 'absolute', opacity: 0, width: 2000, alignItems: 'flex-start', pointerEvents: 'none' },
-  category: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, marginTop: 16 },
+  categoryRow: { marginTop: 16 },
+  category: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14 },
+  categoryName: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   several: { flexDirection: 'row', gap: 8, marginTop: 10 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 24 },
   action: { height: 56, borderRadius: 28, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },

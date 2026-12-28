@@ -11,7 +11,8 @@ import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 import { Press, Rise } from './motion';
 import { Sheet, useSheet } from './Sheet';
-import { font, pastel, useTheme } from './theme';
+import { font, useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
 
 export type SettingsPage = 'voice' | 'sms' | 'backup';
@@ -206,7 +207,7 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
       {last ? (
         <>
           <View style={[styles.works, { backgroundColor: t.fill }]}>
-            <View style={[styles.circle, { backgroundColor: pastel(t, 'income') }]}><Icon name="check" /></View>
+            <View style={styles.circle}><Tint face="income" radius={24} /><Icon name="check" /></View>
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">მუშაობს</Txt>
               <Note>ბოლო SMS მოვიდა: {dayTitle(toISO(last), today)}, {clock(last)}</Note>
@@ -238,7 +239,7 @@ function Option({ face, icon, title, note, disabled, onPress }: { face: Face; ic
   const t = useTheme();
   return (
     <Press onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} style={[styles.option, disabled && { opacity: 0.45 }]}>
-      <View style={[styles.circle, { backgroundColor: pastel(t, face) }]}><Icon name={icon} /></View>
+      <View style={styles.circle}><Tint face={face} radius={24} /><Icon name={icon} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
