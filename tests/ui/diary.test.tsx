@@ -91,6 +91,34 @@ test('სტატისტიკა', async () => {
   expect(screen.getByLabelText(/^ხუთშაბათი, საშუალოდ 5/)).toBeTruthy();
 });
 
+test('ჩანართზე დაბრუნებისას გვერდი ისეთივეა, როგორიც დატოვე', async () => {
+  await type('ყავა 5 და ტაქსი 15');
+  const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
+  await fireEvent.press(screen.getByLabelText(/^ტრანსპორტი 15/));
+  await tab('სტატისტიკა');
+  await settle();
+  // დამალული დღიური ეკრანის წამკითხველს არ ხვდება
+  expect(screen.queryByText('1 ჩანაწერი, 75%')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'წელი' }));
+  await tab('დღიური');
+  await settle();
+  expect(screen.queryByText('კატეგორიები')).toBeNull();
+  expect(screen.queryByText('ყავა')).toBeNull();
+  expect(screen.getByText('ტაქსი')).toBeTruthy();
+  await tab('სტატისტიკა');
+  await settle();
+  expect(screen.getByRole('radio', { name: 'წელი', checked: true })).toBeTruthy();
+
+  // ღია შიდა გვერდიდან დღიურზე გადასვლა მას ხურავს
+  await fireEvent.press(screen.getByLabelText(/^ტრანსპორტი, 15/));
+  await settle();
+  await tab('დღიური');
+  await settle();
+  await tab('სტატისტიკა');
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+});
+
 test('სტატისტიკიდან კატეგორიის გვერდი, გასწორება და უკან', async () => {
   await type('ვახშამი 5 და ლანჩი 20 და ტაქსი 15');
   await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));

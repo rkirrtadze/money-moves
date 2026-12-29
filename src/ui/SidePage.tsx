@@ -56,7 +56,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, children }
   const hide = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { hide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60))); });
   const veil = useAnimatedStyle(() => ({ opacity: hide.get() }));
-  const sky = { width, height: skyHeight(top, stage.height), face, opening: false };
+  const sky = { width, height: skyHeight(top, stage.height), face, opening: false, steady: true };
   return (
     <Animated.View style={[styles.layer, { backgroundColor: t.bg, boxShadow: t.shadow }, sliding]} aria-label={title} aria-hidden={covered}>
       <Backdrop hide={hide} {...sky} />

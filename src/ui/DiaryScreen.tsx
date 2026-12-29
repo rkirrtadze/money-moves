@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as db from '../db';
 import { useEntries } from '../hooks/useEntries';
@@ -23,7 +23,7 @@ import { forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { ChangesPage } from './ChangesPage';
-import { Dock, type TabId } from './Dock';
+import { Dock } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
 import { skyHeight } from './DiaryHead';
 import { Fade } from './Fade';
@@ -31,7 +31,6 @@ import { Flight } from './Flight';
 import { ForecastPage } from './ForecastPage';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
-import { Rise } from './motion';
 import { RecurringCard } from './RecurringCard';
 import { RecurringReview } from './RecurringReview';
 import { RecurringSheet } from './RecurringSheet';
@@ -42,6 +41,7 @@ import { Backdrop } from './Sky';
 import type { SidePageRef } from './SidePage';
 import { SpanSwitch } from './SpanSwitch';
 import { StatsView, type StatsPage, type StatsRef } from './StatsView';
+import { TabPart, TURN_MS, useTurn, type TabId } from './tabs';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
@@ -50,6 +50,9 @@ import { rectOf, where } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
 const MAX_WIDTH = 520;
+
+/** რამდენით იწევა გვერდი გადასვლისას */
+const SHIFT = 26;
 
 type Open =
   | { name: 'add'; said: string; note: string }
@@ -119,15 +122,17 @@ export function DiaryScreen() {
     return '';
   };
 
-  // აპის გახსნისას სვეტები იზრდება; ჩანართზე გადასვლისას გვერდი დაჭერილი ღილაკის მხრიდან შემოდის
+  // აპის გახსნისას სვეტები იზრდება; სტატისტიკა მერე, ჩუმად ემზადება, რომ პირველი გადასვლაც გლუვი იყოს
   const [opening, setOpening] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setOpening(false), 1600);
     return () => clearTimeout(timer);
   }, []);
-  const [swapped, setSwapped] = useState(false);
-  // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება
-  const skyHide = useSharedValue(0);
+  const turn = useTurn(tab);
+  // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება; რამდენად ჩანს, გახსნილი გვერდის სქროლი წყვეტს
+  const listHide = useSharedValue(0);
+  const statsHide = useSharedValue(0);
+  const skyHide = useDerivedValue(() => listHide.get() + (statsHide.get() - listHide.get()) * turn.get());
   const [skyFace, setSkyFace] = useState<Face | null>(null);
   /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს, შიდა გვერდიდან კი სტატისტიკაზე */
   function pressTab(next: TabId) {
@@ -139,12 +144,19 @@ export function DiaryScreen() {
   function changeTab(next: TabId) {
     if (next === tab) return;
     setOpening(false);
-    setSwapped(true);
-    setSkyFace(null);
-    setPages([]);
-    skyHide.set(withTiming(0, { duration: 260 }));
     setTab(next);
   }
+  // სტატისტიკის შიდა გვერდი დღიურზე გადასვლისას სტატისტიკასთან ერთად ქრება და მერე იხურება
+  useEffect(() => {
+    if (tab !== 'list' || !opened.length) return;
+    const timer = setTimeout(() => setPages([]), TURN_MS);
+    return () => clearTimeout(timer);
+  }, [tab, opened]);
+  // დამალული დღიური სხვა თვეზე თავიდან იწყება
+  const showMonth = (m: string) => {
+    setMonth(m);
+    if (tab === 'stats' && m !== month) diary.current?.top();
+  };
 
   const openAdd = (said = '', note = '') => {
     toast.hide();
@@ -181,27 +193,31 @@ export function DiaryScreen() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={[styles.stage, { width, backgroundColor: t.bg }]}>
-        <Backdrop hide={skyHide} width={width} height={skyHeight(insets.top, stage.height)} face={skyFace} opening={opening} />
-        <Rise key={tab} delay={swapped ? 0 : null} x={tab === 'stats' ? 44 : -44} ms={380} style={{ flex: 1 }}>
-          {tab === 'list' ? (
-            <MonthView
-              ref={diary}
-              today={today}
-              summary={summary}
-              expected={expected}
-              landed={flight.landed}
-              stage={stage}
-              pill={pill}
-              opening={opening}
-              onOpen={edit}
-              recurring={recurringCard}
-              skyHide={skyHide}
-              onFace={setSkyFace}
-              onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
-            />
-          ) : (
-            <View style={{ flex: 1 }} aria-hidden={pages.length > 0}>
+        <Backdrop hide={skyHide} width={width} height={skyHeight(insets.top, stage.height)} face={tab === 'list' ? skyFace : null} opening={opening} />
+        <TabPart of="list" tab={tab} turn={turn} shift={SHIFT}>
+          <MonthView
+            active={tab === 'list'}
+            ref={diary}
+            today={today}
+            summary={summary}
+            expected={expected}
+            landed={flight.landed}
+            stage={stage}
+            pill={pill}
+            opening={opening}
+            onOpen={edit}
+            recurring={recurringCard}
+            skyHide={listHide}
+            onFace={setSkyFace}
+            onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
+          />
+        </TabPart>
+        {(tab === 'stats' || !opening) && (
+          <TabPart of="stats" tab={tab} turn={turn} shift={SHIFT}>
+            {/* გახსნილი შიდა გვერდი ქრობისას ქვეშ სტატისტიკას არ უნდა აჩენდეს */}
+            <View style={{ flex: 1, opacity: pages.length && tab === 'list' ? 0 : 1 }} aria-hidden={pages.length > 0}>
               <StatsView
+                active={tab === 'stats' && !pages.length}
                 ref={stats}
                 span={span}
                 entries={store.expenses}
@@ -212,15 +228,15 @@ export function DiaryScreen() {
                 bottom={insets.bottom}
                 height={stage.height}
                 width={width}
-                skyHide={skyHide}
+                skyHide={statsHide}
                 onPage={openPage}
-                onMonth={(m) => { setMonth(m); setSpan('month'); }}
+                onMonth={(m) => { showMonth(m); setSpan('month'); }}
                 onMonths={() => setOpen({ name: 'months' })}
                 onOpen={edit}
               />
             </View>
-          )}
-        </Rise>
+          </TabPart>
+        )}
 
         <Fade color={t.bg} from="bottom" solid={0.22} style={[styles.above, { bottom: 0, height: insets.bottom + 120 }]} />
         <TopBar
@@ -231,23 +247,30 @@ export function DiaryScreen() {
           onMonths={() => setOpen({ name: 'months' })}
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
-          covered={pages.length > 0}
+          covered={pages.length > 0 && tab === 'stats'}
+          tab={tab}
+          turn={turn}
         >
-          {tab === 'stats' && <SpanSwitch span={span} onChange={setSpan} />}
+          <SpanSwitch span={span} onChange={setSpan} />
         </TopBar>
-        {pages.map((page, i) => {
-          const common = {
-            ref: i === pages.length - 1 ? sidePage : undefined, stage, covered: i < pages.length - 1,
-            onClose: () => setPages((all) => all.filter((p) => p !== page)),
-          };
-          if (page.name === 'topic') return <TopicPage key={i} {...common} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
-          if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
-          return ahead !== 'early' && (
-            <ForecastPage key={i} {...common} forecast={ahead} summary={summary} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
-          );
-        })}
+        {pages.length > 0 && (
+          <TabPart of="stats" tab={tab} turn={turn} shift={SHIFT} style={{ zIndex: 6 }}>
+            {pages.map((page, i) => {
+              const common = {
+                ref: i === pages.length - 1 ? sidePage : undefined, stage, covered: i < pages.length - 1,
+                onClose: () => setPages((all) => all.filter((p) => p !== page)),
+              };
+              if (page.name === 'topic') return <TopicPage key={i} {...common} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
+              if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
+              return ahead !== 'early' && (
+                <ForecastPage key={i} {...common} forecast={ahead} summary={summary} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
+              );
+            })}
+          </TabPart>
+        )}
         <Dock
           tab={tab}
+          turn={turn}
           stage={stage}
           live={!open && !voice.phase}
           voice={voice}
@@ -293,7 +316,7 @@ export function DiaryScreen() {
             onClose={closeOpen}
           />
         )}
-        {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={setMonth} onClose={closeOpen} />}
+        {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={showMonth} onClose={closeOpen} />}
         {open?.name === 'recurring' && <RecurringSheet recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onClose={closeOpen} />}
         {open?.name === 'review' && (
           <RecurringReview

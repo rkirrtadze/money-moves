@@ -37,6 +37,7 @@ type Props = {
   /** ახალი კატეგორიები, რომელთა ხატულები ჯერ მოფრინავს: მათი სვეტი უკვე ელოდება */
   expected: Face[];
   landed: { face: Face; id: number } | null;
+  /** ეს ჩანართია გახსნილი: სტატუსის ზოლზე დაჭერა სიას თავში აბრუნებს */ active: boolean;
   stage: { width: number; height: number; left: number; top: number; bottom: number };
   pill: number;
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
@@ -58,7 +59,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -175,6 +176,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
         data={items}
         keyExtractor={(item) => item.key}
         onScroll={onScroll}
+        scrollsToTop={active}
         onScrollBeginDrag={() => setPop(false)}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

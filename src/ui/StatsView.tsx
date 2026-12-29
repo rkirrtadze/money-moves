@@ -29,8 +29,8 @@ export type StatsRef = { /** თავში ასვლა */ top: () => void 
 /** რა გვერდი იხსნება სტატისტიკიდან */
 export type StatsPage = { name: 'topic'; topic: Topic; month: string } | { name: 'forecast' } | { name: 'changes' };
 
-export function StatsView({ ref, span, entries, today, summary, forecast, top, bottom, height, width, skyHide, onPage, onMonth, onMonths, onOpen }: {
-  ref: Ref<StatsRef>; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';
+export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, skyHide, onPage, onMonth, onMonths, onOpen }: {
+  ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';
   top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
   onPage: (page: StatsPage) => void; /** თვეზე გადასვლა: ისრით ან წლის სვეტიდან */ onMonth: (month: string) => void; /** თვის არჩევის ფანჯარა */ onMonths: () => void;
   onOpen: (e: Expense, parts: RowParts) => void;
@@ -39,7 +39,8 @@ export function StatsView({ ref, span, entries, today, summary, forecast, top, b
   const still = useReducedMotion();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => ({ top: () => list.current?.scrollTo({ y: 0, animated: !still }) }), [still]);
-  useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [span]);
+  const { month } = summary;
+  useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [span, month]);
 
   // განყოფილების დიაგრამები მაშინ იზრდება, როცა ეკრანზე ჩნდება
   const [seen, setSeen] = useState(height);
@@ -71,6 +72,7 @@ export function StatsView({ ref, span, entries, today, summary, forecast, top, b
       <Animated.ScrollView
         ref={list}
         onScroll={onScroll}
+        scrollsToTop={active}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: top + 66, paddingBottom: bottom + 130 }}

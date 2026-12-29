@@ -6,13 +6,13 @@ import type { Expense } from '../types';
 import { Drift } from './Glow';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
-import { Bounce, Highlight, Press, Rise, useBoxes } from './motion';
+import { Press, Rise, useBoxes } from './motion';
+import { TabPill, type TabId, type Turn } from './tabs';
 import { MIC_GLOW, VOICE, useTheme } from './theme';
 import { Txt } from './Txt';
 import { Aura, BAR, Clock, Heard, Problem, useLoudness, Waves } from './VoiceBar';
 import type { Point } from './where';
 
-export type TabId = 'list' | 'stats';
 const TABS: { id: TabId; icon: IconName; label: string }[] = [
   { id: 'list', icon: 'list', label: 'დღიური' },
   { id: 'stats', icon: 'chart-column', label: 'სტატისტიკა' },
@@ -25,8 +25,8 @@ const GAP = 92;
 const CLOSE_MS = 380;
 
 /** ქვედა ზოლი: ჩანართები და მათ შუაში მიკროფონი. ჩაწერისას ზოლი ლურჯდება და ჩანართების ადგილას ✕ და დრო ჩნდება. */
-export function Dock({ tab, stage, live, voice, onTab, onMic, onHeard }: {
-  tab: TabId; stage: { width: number; left: number; bottom: number };
+export function Dock({ tab, turn, stage, live, voice, onTab, onMic, onHeard }: {
+  tab: TabId; /** ფონი და ფერები გვერდებთან ერთად გადადის */ turn: Turn; stage: { width: number; left: number; bottom: number };
   /** false — სხვა რამ ფარავს და მიკროფონი აღარ მოძრაობს */ live: boolean;
   voice: VoiceState;
   onTab: (t: TabId) => void; onMic: () => void;
@@ -36,7 +36,6 @@ export function Dock({ tab, stage, live, voice, onTab, onMic, onHeard }: {
   const t = useTheme();
   const reduced = useReducedMotion();
   const { boxes, measure } = useBoxes(TABS.length);
-  const active = TABS.findIndex((x) => x.id === tab);
   const bottom = Math.max(12, stage.bottom - 6);
   const width = stage.width - 24;
 
@@ -68,16 +67,13 @@ export function Dock({ tab, stage, live, voice, onTab, onMic, onHeard }: {
       <View style={[styles.dock, { bottom }]}>
         <View style={[styles.bar, { backgroundColor: t.raise, boxShadow: t.shadow }]}>
           <Animated.View accessibilityRole="tablist" aria-hidden={!!phase} style={[styles.tabs, { pointerEvents: phase ? 'none' : 'auto' }, tabsOut]}>
-            <Highlight box={boxes[active]} color={t.accentBg} radius={28} inset={5} />
-            {TABS.map((x, i) => {
-              const color = i === active ? t.accentInk : t.soft;
-              return (
-                <Press key={x.id} onPress={() => onTab(x.id)} onLayout={measure(i)} accessibilityRole="tab" accessibilityState={{ selected: i === active }} accessibilityLabel={x.label} style={[styles.tab, i > 0 && { marginLeft: GAP - 10 }]}>
-                  <Bounce beat={i === active && tab} by={1.25}><Icon name={x.icon} size={23} color={color} /></Bounce>
-                  <Txt tight size={12} weight="semibold" color={color} numberOfLines={1}>{x.label}</Txt>
-                </Press>
-              );
-            })}
+            <TabPill from={boxes[0]} to={boxes[1]} turn={turn} color={t.accentBg} />
+            {TABS.map((x, i) => (
+              <Press key={x.id} onPress={() => onTab(x.id)} onLayout={measure(i)} accessibilityRole="tab" accessibilityState={{ selected: x.id === tab }} accessibilityLabel={x.label} style={[styles.tab, i > 0 && { marginLeft: GAP - 10 }]}>
+                <Face tab={x} color={t.soft} />
+                <Lit of={x.id} turn={turn}><Face tab={x} color={t.accentInk} /></Lit>
+              </Press>
+            ))}
           </Animated.View>
           {phase && <Waves open={open} loud={loud} width={width} busy={busy} />}
           {blue && (
@@ -136,6 +132,21 @@ export function Dock({ tab, stage, live, voice, onTab, onMic, onHeard }: {
   );
 }
 
+function Face({ tab, color }: { tab: (typeof TABS)[number]; color: string }) {
+  return (
+    <>
+      <Icon name={tab.icon} size={23} color={color} />
+      <Txt tight size={12} weight="semibold" color={color} numberOfLines={1}>{tab.label}</Txt>
+    </>
+  );
+}
+
+/** არჩეულის ფერი ჩვეულებრივს ზემოდან ეფინება, ამიტომ ფერი თანდათან იცვლება */
+function Lit({ of, turn, children }: { of: TabId; turn: Turn; children: ReactNode }) {
+  const lighting = useAnimatedStyle(() => ({ opacity: of === 'stats' ? turn.get() : 1 - turn.get() }));
+  return <Animated.View aria-hidden style={[styles.lit, lighting]}>{children}</Animated.View>;
+}
+
 /** სანამ ტექსტს ველოდებით, მიკროფონი ფეთქავს */
 function Pulse({ on, children }: { on: boolean; children: ReactNode }) {
   const p = useSharedValue(1);
@@ -172,6 +183,7 @@ const styles = StyleSheet.create({
   bar: { height: BAR, borderRadius: BAR / 2 },
   tabs: { flex: 1, padding: 5, flexDirection: 'row' },
   tab: { flex: 1, borderRadius: 28, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  lit: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 2, pointerEvents: 'none' },
   // მიკროფონი ზოლს ზემოდან სცდება; თეთრი რგოლი ზოლის გაგრძელებაა
   middle: { position: 'absolute', alignSelf: 'center', bottom: 5, width: MIC + 2 * RING, height: MIC + 2 * RING, padding: RING, borderRadius: MIC / 2 + RING },
   halo: { position: 'absolute', left: RING, top: RING, width: MIC, height: MIC, borderRadius: MIC / 2, pointerEvents: 'none' },
