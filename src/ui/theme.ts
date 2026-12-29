@@ -76,6 +76,8 @@ export const VOICE = {
   sky: '#3E9BFF', deep: '#2A62DA', violet: '#7D7BF5',
   ink: '#FFFFFF', button: 'rgba(255,255,255,0.22)', ring: 'rgba(255,255,255,0.35)',
 };
+/** აბრეშუმის ძაფები დღიურის თავში: ხარჯი და შემოსავალი */
+export const SILK = { out: '#EE7F63', in: '#3DAE73' };
 /** ცოცხალი ფერები მიკროფონის ღილაკში, მუქად: ხატულა თეთრია */
 export const MIC_GLOW = { base: '#2A62DA', sky: '#3E9BFF', violet: '#8E63F2', peach: '#F58E6B' };
 

@@ -76,7 +76,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     const mine = (face === 'income' || face === 'salary') === (kind === 'in');
     if (mine && !columns.some((c) => c.face === face)) columns.push({ face, total: 0, prev: 0 });
   }
-  const size = headSize(stage.top, stage.height, columns.length > 0);
+  const size = headSize(stage.top, stage.height, columns.length > 0, summary.list.length > 0);
 
   // გახსნისას, სხვა თვეში და ფილტრის შეცვლისას რიგები მიყოლებით ამოდის; მერე გადასქროლილი უძრავია
   const [rise, setRise] = useState({ id: 0, on: opening });
@@ -154,7 +154,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     },
     aim: async (e) => (isIncome(e) === (kind === 'in')
       ? { x: strip.current?.aim(faceOf(e)) ?? stage.width / 2, y: size.full - COLUMN.bottom - 52 }
-      : await where(incomeBadge, stage.left) ?? { x: stage.width / 2, y: stage.top + 198 }),
+      : await where(incomeBadge, stage.left) ?? { x: stage.width - 100, y: stage.top + 75 }),
     home: () => strip.current?.home(),
     top: () => {
       setPop(false);
@@ -196,6 +196,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
             scroll={scroll}
             sky={skyHeight(stage.top, stage.height)}
             opening={opening}
+            active={active}
             selected={face}
             landed={landed}
             strip={strip}

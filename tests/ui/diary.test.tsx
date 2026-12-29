@@ -40,7 +40,7 @@ test('ტექსტი ორ ხარჯად იწერება, ფა
   await type('ყავა 5 და ტაქსი 12');
   expect(saved()).toEqual([['ყავა', 500, 'cafe'], ['ტაქსი', 1200, 'transport']]);
   expect(screen.queryByLabelText(NAME)).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 17/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 17/)).toBeTruthy();
   await fireEvent.press(screen.getByText('გაუქმება'));
   expect(saved()).toEqual([]);
 });
@@ -234,7 +234,7 @@ test('ხმა: ნათქვამი იწერება, გაუქმ
   expect(saved()).toEqual([['ლუდი', 500, 'cafe']]);
   await settle();
   expect(screen.queryByLabelText('ჩაწერის დასრულება')).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
 });
 
 test('ხმა ზოლში: ვერ გაიგო, თავიდან ცდა, ლოდინში გათიშვა', async () => {
@@ -286,12 +286,12 @@ test('შემოსავალი ჯამს არ ცვლის, სი
   await fireEvent.changeText(screen.getByLabelText(AMOUNT), '1200');
   await submit();
   expect(saved()).toContainEqual(['ხელფასი', 120000, 'income']);
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText(/^შემოსავალი \+1/));
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
   expect(screen.queryByText('ყავა')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
   expect(screen.queryByText('ხელფასი')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
 
   await fireEvent.press(screen.getByText('ხელფასი'));
   await fireEvent.press(screen.getByRole('radio', { name: 'ხარჯი' }));

@@ -15,7 +15,7 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 
 <br />
 
-<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: the month's total, a column per category and the latest entries" />
+<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: spending and income of the month, a column per category and the latest entries" />
 &nbsp;
 <img src="docs/screenshots/voice-result.jpg" width="30%" alt="After speaking: coffee 5 lari and petrol 60 lari rise above the bottom bar" />
 &nbsp;
@@ -59,7 +59,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message at the top.
 - **Learns your categories**: change the category of a name once and the app remembers it.
 - **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
-- **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
+- **Spending and income**: both sums stand side by side on the home screen, and the silk behind the columns changes colour where they divide. Tap a sum to see only its side. Statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the whole previous month. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
 - **Week, month or year**: switch the period at the top; tap a day for its entries, a month to open it.
@@ -68,7 +68,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
-- **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
+- **A live home screen**: the glow behind the sums follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
 - **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
 
 </details>
