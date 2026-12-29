@@ -1,7 +1,7 @@
 import { useMemo, useState, type Ref } from 'react';
 import { View } from 'react-native';
 import { dayTitle, monthName, monthTitle, WEEKDAYS } from '../dates';
-import { faceLabel } from '../faces';
+import { categoryOf, faceLabel } from '../faces';
 import { topicMonths, type Topic } from '../stats';
 import { comparison } from '../summary';
 import type { Expense } from '../types';
@@ -34,7 +34,7 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
   const change = comparison(now);
   const shown = all || items.length <= FEW + 1 ? items : items.slice(0, FEW);
   return (
-    <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
+    <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} entry={topic.name === undefined ? undefined : { name: topic.name, category: categoryOf(topic.face) }} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <Big amount={total} />
       <Txt size={14} color={t.softOnSky}>{change ? `${period}, ${change.text}` : period}</Txt>
       <Bars

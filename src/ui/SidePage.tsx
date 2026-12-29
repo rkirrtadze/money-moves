@@ -3,8 +3,9 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Face } from '../faces';
+import type { Expense } from '../types';
 import { skyHeight } from './DiaryHead';
-import { FaceCircle } from './Face';
+import { EntryCircle, FaceCircle } from './Face';
 import { Fade } from './Fade';
 import { Icon } from './Icon';
 import { OUT, Press } from './motion';
@@ -18,8 +19,8 @@ export type Stage = { width: number; height: number; top: number; bottom: number
 export type SidePageRef = { /** გვერდი მარჯვნივ გადის და იხურება */ back: () => void };
 
 /** სტატისტიკის შიდა გვერდი: მარჯვნიდან შემოდის. უკან — ღილაკით, მარცხენა კიდიდან გასმით ან „სტატისტიკაზე“ დაჭერით. */
-export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, children }: {
-  ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; stage: Stage;
+export function SidePage({ ref, title, face, entry, stage, covered, onClose, onLeave, children }: {
+  ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; /** ერთი სახელის გვერდზე: ლოგოც ჩანს */ entry?: Pick<Expense, 'name' | 'category'>; stage: Stage;
   /** ზემოდან სხვა გვერდი ადევს */ covered: boolean; onClose: () => void;
   /** დღიურიდან გახსნილი გვერდი „უკან“ დღიურს აბრუნებს და არა სტატისტიკას */ onLeave?: () => void; children: ReactNode;
 }) {
@@ -83,7 +84,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, c
       <Fade color={t.bg} from="bottom" solid={0.22} style={{ bottom: 0, height: bottom + 120 }} />
       <View style={[styles.head, { top: top + 10 }]}>
         <Press onPress={leave} accessibilityRole="button" accessibilityLabel="უკან" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}><Icon name="chevron-left" /></Press>
-        {face && <FaceCircle face={face} size={44} icon={24} />}
+        {entry ? <EntryCircle entry={entry} size={44} icon={24} /> : face && <FaceCircle face={face} size={44} icon={24} />}
         <Txt size={18} weight="bold" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
       </View>
       <GestureDetector gesture={swipe}><View collapsable={false} style={styles.edge} /></GestureDetector>

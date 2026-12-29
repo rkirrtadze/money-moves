@@ -7,4 +7,6 @@ export type Face = CategoryId | 'salary';
 export const faceOf = ({ category, name }: Pick<Expense, 'category' | 'name'>): Face =>
   category === 'income' && /ხელფას|პენსი/.test(name) ? 'salary' : category;
 
+export const categoryOf = (face: Face): CategoryId => (face === 'salary' ? 'income' : face);
+
 export const faceLabel = (face: Face): string => (face === 'salary' ? 'ხელფასი' : categoryLabel(face));

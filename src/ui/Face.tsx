@@ -1,6 +1,11 @@
-import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
-import type { Face } from '../faces';
+import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { markOf } from '../brands';
+import { faceOf, type Face } from '../faces';
+import type { Expense } from '../types';
+import { LOGOS } from './logos';
+import { useTheme } from './theme';
 import { Tint } from './Tint';
+import { Txt } from './Txt';
 
 const IMAGES: Record<Face, ImageSourcePropType> = {
   fuel: require('../../assets/faces/fuel.webp'),
@@ -35,6 +40,30 @@ export function FaceCircle({ face, size = 48, icon = 26, style }: { face: Face; 
     <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, style]}>
       <Tint face={face} radius={size / 2} />
       <FaceIcon face={face} size={icon} />
+    </View>
+  );
+}
+
+/** ჩანაწერის ნიშანი: ნაცნობი კომპანიის ლოგო, ადამიანის ინიციალები ან კატეგორიის ხატულა */
+export function EntryCircle({ entry, size = 48, icon }: { entry: Pick<Expense, 'name' | 'category'>; size?: number; icon?: number }) {
+  const t = useTheme();
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  const mark = markOf(entry);
+  if (mark && 'brand' in mark) {
+    return (
+      <View style={[round, { overflow: 'hidden' }]} aria-hidden>
+        <Image source={LOGOS[mark.brand]} style={round} fadeDuration={0} />
+        {/* თეთრი ლოგო ღია ფონზე და შავი მუქზე კიდის გარეშე იკარგება */}
+        <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: 1, borderColor: t.dark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,40,0.1)' }]} />
+      </View>
+    );
+  }
+  const face = faceOf(entry);
+  if (!mark) return <FaceCircle face={face} size={size} icon={icon} />;
+  return (
+    <View style={[round, { alignItems: 'center', justifyContent: 'center' }]} aria-hidden>
+      <Tint face={face} radius={size / 2} />
+      <Txt tight size={Math.round(size * 0.35)} weight="semibold">{mark.initials}</Txt>
     </View>
   );
 }
