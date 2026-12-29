@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { monthName, monthOf, WEEKDAYS } from '../dates';
 import { faceLabel, type Face } from '../faces';
@@ -18,12 +18,17 @@ import { Tint } from './Tint';
 import { Txt } from './Txt';
 
 const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
+export type StatsRef = { /** თავში ასვლა */ top: () => void };
+
 const round = (tetri: number) => money(Math.round(tetri / 100) * 100);
 
-export function StatsView({ today, summary, top, bottom, height, width, skyHide }: {
-  today: string; summary: Summary; top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
+export function StatsView({ ref, today, summary, top, bottom, height, width, skyHide }: {
+  ref: Ref<StatsRef>; today: string; summary: Summary; top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
 }) {
   const t = useTheme();
+  const still = useReducedMotion();
+  const list = useRef<ComponentRef<typeof ScrollView>>(null);
+  useImperativeHandle(ref, () => ({ top: () => list.current?.scrollTo({ y: 0, animated: !still }) }), [still]);
   const { month, prevMonth, isCurrent, perDay, out } = summary;
   const s = useMemo(() => monthStats(out.items, month, today), [out.items, month, today]);
 
@@ -57,6 +62,7 @@ export function StatsView({ today, summary, top, bottom, height, width, skyHide 
   return (
     <View style={{ flex: 1 }}>
       <Animated.ScrollView
+        ref={list}
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

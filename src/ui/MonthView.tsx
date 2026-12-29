@@ -26,6 +26,8 @@ export type DiaryRef = {
   aim: (e: Expense) => Promise<Point>;
   /** სვეტები თავში ბრუნდება */
   home: () => void;
+  /** სია თავში ადის */
+  top: () => void;
 };
 
 type Props = {
@@ -153,6 +155,10 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
       ? { x: strip.current?.aim(faceOf(e)) ?? stage.width / 2, y: size.full - COLUMN.bottom - 52 }
       : await where(incomeBadge, stage.left) ?? { x: stage.width / 2, y: stage.top + 198 }),
     home: () => strip.current?.home(),
+    top: () => {
+      setPop(false);
+      flat.current?.scrollToOffset({ offset: 0, animated: !still });
+    },
   }));
 
   const select = (face: Face) => {

@@ -36,7 +36,7 @@ import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
 import { Backdrop } from './Sky';
-import { StatsView } from './StatsView';
+import { StatsView, type StatsRef } from './StatsView';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
@@ -73,6 +73,7 @@ export function DiaryScreen() {
   const [pill, setPill] = useState(0);
 
   const diary = useRef<DiaryRef>(null);
+  const stats = useRef<StatsRef>(null);
   const mic = useRef<ViewRef>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
@@ -116,6 +117,12 @@ export function DiaryScreen() {
   // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება
   const skyHide = useSharedValue(0);
   const [skyFace, setSkyFace] = useState<Face | null>(null);
+  /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს */
+  function pressTab(next: TabId) {
+    if (next !== tab) return changeTab(next);
+    if (tab === 'list') diary.current?.top();
+    else stats.current?.top();
+  }
   function changeTab(next: TabId) {
     if (next === tab) return;
     setOpening(false);
@@ -183,7 +190,7 @@ export function DiaryScreen() {
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
-            <StatsView today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} />
+            <StatsView ref={stats} today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} />
           )}
         </Rise>
 
@@ -197,7 +204,7 @@ export function DiaryScreen() {
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
         />
-        <Dock mic={mic} tab={tab} bottom={insets.bottom} live={!open && !voice.phase} onTab={changeTab} onMic={listen} />
+        <Dock mic={mic} tab={tab} bottom={insets.bottom} live={!open && !voice.phase} onTab={pressTab} onMic={listen} />
 
         {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
 
