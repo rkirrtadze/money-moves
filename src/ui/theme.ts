@@ -70,9 +70,13 @@ export function skyColors(t: Theme, time: SkyTime, face: Face | null): Three {
   return t.dark ? [top, bottom, top] : [bottom, top, bottom];
 }
 
-/** ხმის ეკრანის ნათება */
-export const GLOW = { base: '#2C62DC', sky: '#7DB2FF', violet: '#A48BF0', peach: '#FFC7A8' };
-/** იგივე ფერები მიკროფონის ღილაკში, უფრო მუქად: ხატულა თეთრია */
+/** ხმის ჩაწერა ქვედა ზოლში: წყალი ზემოდან ქვემოთ და ნათება მის უკან. თეთრი წარწერა middle-ზე და front-ზე დგას. */
+export const VOICE = {
+  top: '#8CC2FF', back: '#5AA4FF', middle: '#2F6FE4', front: '#2257CC',
+  sky: '#3E9BFF', deep: '#2A62DA', violet: '#7D7BF5',
+  ink: '#FFFFFF', button: 'rgba(255,255,255,0.22)', ring: 'rgba(255,255,255,0.35)',
+};
+/** ცოცხალი ფერები მიკროფონის ღილაკში, მუქად: ხატულა თეთრია */
 export const MIC_GLOW = { base: '#2A62DA', sky: '#3E9BFF', violet: '#8E63F2', peach: '#F58E6B' };
 
 export const font = {

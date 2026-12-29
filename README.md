@@ -17,7 +17,7 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 
 <img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: the month's total, a column per category and the latest entries" />
 &nbsp;
-<img src="docs/screenshots/voice-result.jpg" width="30%" alt="The voice screen after speaking: coffee 5 lari, petrol 60 lari" />
+<img src="docs/screenshots/voice-result.jpg" width="30%" alt="After speaking: coffee 5 lari and petrol 60 lari rise above the bottom bar" />
 &nbsp;
 <img src="docs/screenshots/statistics.jpg" width="30%" alt="Statistics: spending through the month compared with the previous one" />
 
@@ -45,7 +45,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 | | Way in | What happens |
 | :-- | :-- | :-- |
-| 🎙️ **Voice** | Tap the microphone and talk | Several purchases in one sentence become separate entries, each with its amount and category |
+| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns into blue waves that follow your voice | Several purchases in one sentence become separate entries, each with its amount and category |
 | ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
 | 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
 
@@ -71,7 +71,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The voice screen while listening" /><br /><sub><b>Listening</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The bottom bar turned into blue waves while listening" /><br /><sub><b>Listening</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/add.jpg" alt="Adding an entry by hand" /><br /><sub><b>Adding by hand</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/months.jpg" alt="Choosing a month from columns with totals" /><br /><sub><b>Choosing a month</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/diary-dark.jpg" alt="The diary in dark mode" /><br /><sub><b>Dark mode</b></sub></td>

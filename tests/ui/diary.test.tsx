@@ -133,6 +133,36 @@ test('ხმა: ნათქვამი იწერება, გაუქმ
   expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
 });
 
+test('ხმა ზოლში: ვერ გაიგო, თავიდან ცდა, ლოდინში გათიშვა', async () => {
+  const cancel = jest.fn();
+  let cb: Parameters<typeof startSpeech>[0];
+  jest.mocked(startSpeech).mockImplementation(async (given) => { cb = given; return { stop: () => cb.onProcessing(), cancel, level: () => 0.5 }; });
+  await screen.unmount();
+  jest.mocked(SecureStore.getItem).mockReturnValue('key');
+  await render(<DiaryScreen />);
+  const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
+  await fireEvent.press(screen.getByLabelText('ხმით ჩაწერა'));
+  await wait(2300);
+  expect(screen.getByText('0:02')).toBeTruthy();
+  await act(async () => cb.onFinal(''));
+  expect(screen.getByText('ვერ გავიგე. კიდევ სცადე.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('კიდევ სცადე'));
+  await wait(300);
+  expect(screen.getByText('0:00')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('ჩაწერის დასრულება'));
+  expect(screen.getByText('ვწერ…')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('გაუქმება'));
+  await wait(1000);
+  expect(cancel).toHaveBeenCalled();
+  await act(async () => cb.onFinal('ყავა 5'));
+  expect(saved()).toEqual([]);
+  expect(screen.queryByText('ვწერ…')).toBeNull();
+  // ზოლი ისევ ჩვეულებრივია
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  expect(screen.getByRole('tab', { name: 'სტატისტიკა', selected: true })).toBeTruthy();
+});
+
 test('შეტყობინება თავისით ქრება, მიკროფონი გასაღების გარეშე პარამეტრებს ხსნის', async () => {
   await type('ყავა 5');
   expect(screen.getByText(/^დაემატა: ყავა/)).toBeTruthy();

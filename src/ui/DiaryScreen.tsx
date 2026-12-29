@@ -28,7 +28,7 @@ import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
-import { Rise, type ViewRef } from './motion';
+import { Rise } from './motion';
 import { RecurringCard } from './RecurringCard';
 import { RecurringReview } from './RecurringReview';
 import { RecurringSheet } from './RecurringSheet';
@@ -40,8 +40,7 @@ import { StatsView, type StatsRef } from './StatsView';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
-import { VoiceScreen } from './VoiceScreen';
-import { rectOf, where, type Point } from './where';
+import { rectOf, where } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
 const MAX_WIDTH = 520;
@@ -74,7 +73,6 @@ export function DiaryScreen() {
 
   const diary = useRef<DiaryRef>(null);
   const stats = useRef<StatsRef>(null);
-  const mic = useRef<ViewRef>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
@@ -146,13 +144,9 @@ export function DiaryScreen() {
     },
     onUnavailable: () => openAdd('', 'აქ ხმის ამოცნობა არ არის. დაწერე, ან კლავიატურის მიკროფონით თქვი.'),
   });
-  const [origin, setOrigin] = useState<Point>({ x: 0, y: 0 });
   const listen = () => {
     toast.hide();
-    where(mic, stage.left).then((at) => {
-      setOrigin(at ?? { x: width - 50, y: stage.height - 50 });
-      voice.start();
-    });
+    voice.start();
   };
 
   // რიგის ფანჯარა თვითონ რიგიდან იშლება
@@ -204,7 +198,15 @@ export function DiaryScreen() {
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
         />
-        <Dock mic={mic} tab={tab} bottom={insets.bottom} live={!open && !voice.phase} onTab={pressTab} onMic={listen} />
+        <Dock
+          tab={tab}
+          stage={stage}
+          live={!open && !voice.phase}
+          voice={voice}
+          onTab={pressTab}
+          onMic={listen}
+          onHeard={(items, from) => { voice.close(); flight.run(items, from); }}
+        />
 
         {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
 
@@ -265,12 +267,9 @@ export function DiaryScreen() {
             onClose={closeOpen}
           />
         )}
-        {voice.phase && (
-          <VoiceScreen phase={voice.phase} voice={voice} origin={origin} stage={stage} onShown={(items, from) => { voice.close(); flight.run(items, from); }} />
-        )}
         {flight.flying && <Flight key={flight.flying.id} flying={flight.flying} />}
       </View>
-      <StatusBar style={voice.phase ? 'light' : 'auto'} />
+      <StatusBar style="auto" />
     </GestureHandlerRootView>
   );
 }

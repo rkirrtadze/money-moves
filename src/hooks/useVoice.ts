@@ -27,7 +27,7 @@ export type VoicePhase =
   | { name: 'done'; items: Expense[] }
   | { name: 'problem'; text: string };
 
-/** ხმით ჩაწერის ეკრანი: phase === null ნიშნავს, რომ დახურულია. */
+/** ხმით ჩაწერა: phase === null ნიშნავს, რომ გამორთულია. */
 export function useVoice({ apiKey, onNeedKey, onText, onUnavailable }: Options) {
   const [phase, setPhase] = useState<VoicePhase | null>(null);
   const session = useRef<SpeechSession | null>(null);
