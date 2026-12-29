@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { categoryOf, faceLabel } from '../faces';
+import { faceLabel } from '../faces';
 import { formatAmount, money } from '../money';
 import type { Topic, topPlaces } from '../stats';
 import type { Side } from '../summary';
-import { EntryCircle, FaceCircle } from './Face';
+import { FaceCircle } from './Face';
 import { Icon } from './Icon';
 import { Grow, Press } from './motion';
 import { barColor, useTheme } from './theme';
@@ -124,7 +124,7 @@ export function Places({ places, width, seen, onTopic }: { places: ReturnType<ty
     <Section title="სად იხარჯება ყველაზე მეტი" seen={seen}>
       {() => places.map((p) => (
         <Press key={p.name} onPress={() => onTopic({ face: p.face, name: p.name })} to={0.98} accessibilityRole="button" style={styles.line}>
-          <EntryCircle entry={{ name: p.name, category: categoryOf(p.face) }} />
+          <FaceCircle face={p.face} />
           <View style={{ flex: 1 }}>
             <Txt size={13} color={t.soft}>{p.count === 1 ? 'ერთხელ' : `${p.count}-ჯერ, საშუალოდ ${round(p.total / p.count)}`}</Txt>
             <Txt size={17} weight="semibold" numberOfLines={1}>{p.name}</Txt>

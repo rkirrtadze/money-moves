@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { brandOf, markOf } from '../src/brands.ts';
-import type { CategoryId } from '../src/parser/categories.ts';
-
-const mark = (name: string, category: CategoryId = 'other') => markOf({ name, category });
+import { brandOf } from '../src/brands.ts';
 
 test('კომპანია ბანკის SMS-ის სახელით', () => {
   for (const [name, brand] of [
@@ -25,19 +22,6 @@ test('კომპანია ქართულად, ნებისმი�
 
 test('მსგავსი სიტყვა კომპანია არ არის', () => {
   for (const name of ['ზარი', 'ზარალი', 'ყავა', 'ბაზარი', 'Sparta Gym', 'Grape Bar', 'Booking a room', 'Hotel Boltini', 'გადარიცხვა', 'Casa Alta']) assert.equal(brandOf(name), null, name);
-});
-
-test('ადამიანი ინიციალებით, უცნობი ობიექტი კატეგორიით', () => {
-  assert.deepEqual(mark('ნინო ბერიძე'), { initials: 'ნბ' });
-  assert.deepEqual(mark('Beridze Nino'), { initials: 'BN' });
-  assert.deepEqual(mark('გიორგი მაისურაძე', 'income'), { initials: 'გმ' });
-  // გვარიც არის და მაღაზიაც
-  assert.deepEqual(mark('ნინო გორგია'), { initials: 'ნგ' });
-  assert.deepEqual(mark('Nino Gorgia'), { initials: 'NG' });
-  assert.deepEqual(mark('Gorgia', 'home'), { brand: 'gorgia' });
-  for (const name of ['გადარიცხვა', 'ბარათით გადახდა', 'Shop Georgia', 'სასტუმრო ივერია', 'Old Town Bar']) assert.equal(mark(name), null, name);
-  // ვისაც თავისი კატეგორია აურჩიეს, მისი ხატულა რჩება
-  assert.equal(mark('ნინო ბერიძე', 'home'), null);
 });
 
 test('ყველა ლოგოს თავისი ფაილი აქვს', () => {

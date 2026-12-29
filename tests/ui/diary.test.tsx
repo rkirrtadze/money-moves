@@ -412,6 +412,33 @@ test('რეგულარული: აპი პოულობს, კით
   expect(screen.queryByText('უკვე გადახდილი')).toBeNull();
 });
 
+test('ლოგო სიაში მხოლოდ გამოწერებს აქვს', async () => {
+  const pays = ['2026-10-06', '2026-11-06', '2026-12-06'].map((date, i) => ({ id: `n${i}`, name: 'Netflix', amount: 3690, category: 'fun' as const, date, createdAt: i }));
+  db.saveExpenses([...pays, { id: 'm', name: "McDonald's", amount: 2450, category: 'cafe', date: '2026-12-07', createdAt: 9 }]);
+  db.saveDecision({ key: 'netflix|', on: false, period: 'month' });
+  // მხოლოდ სურათის მისამართი: მთელ ხეში წრიული ბმულებია
+  const logos = () => {
+    const found: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== 'object') return;
+      const { props, children } = node as { props?: { source?: unknown }; children?: unknown };
+      found.push(...(JSON.stringify(props?.source ?? '').match(/brands\/\w+/g) ?? []));
+      walk(children);
+    };
+    walk(screen.toJSON());
+    return found;
+  };
+  const reopen = async () => { await screen.unmount(); await render(<DiaryScreen />); await settle(); };
+  await reopen();
+  expect(screen.getByText('Netflix')).toBeTruthy();
+  expect(logos()).toEqual([]);
+  db.saveDecision({ key: 'netflix|', on: true, period: 'month' });
+  await reopen();
+  // ერთი ბარათზე, ერთი სიაში
+  expect(logos()).toEqual(['brands/netflix', 'brands/netflix']);
+});
+
 test('რეგულარული ახალ თვეში პირველივე ჩანაწერამდე ჩანს', async () => {
   db.saveExpenses([{ id: 'n1', name: 'Magti', amount: 4500, category: 'telecom', date: '2026-11-28', createdAt: 1 }]);
   db.saveDecision({ key: 'magti|', on: true, period: 'month' });

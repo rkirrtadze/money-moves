@@ -1,5 +1,4 @@
-import { categorize, SUFFIX } from './parser/categories.ts';
-import type { Expense } from './types.ts';
+import { SUFFIX } from './parser/categories.ts';
 
 // კომპანიის ამოცნობა ჩანაწერის სახელით: ბანკის SMS-ში ლათინურად წერია („WOLT GEORGIA“), ხმით ჩაწერილში ქართულად („ვოლტი“).
 
@@ -104,24 +103,4 @@ export function brandOf(name: string): Brand | null {
   let brand = known.get(name);
   if (brand === undefined) known.set(name, brand = find(name));
   return brand;
-}
-
-/** ნაცნობი მაღაზია, რომელიც გვარიცაა: „ნინო გორგია“ ადამიანია */
-const ALSO_SURNAME = /^(?:გორგია|gorgia)$/i;
-const SURNAME = /(?:ძე|შვილი|ია|უა|ავა|ანი|ური|ული|ელი)$|(?:dze|shvili|ia|ua|ava|ani|uri|uli|eli)$/i;
-
-/** ადამიანთან გადარიცხვა: სახელის და გვარის პირველი ასოები. ვინც ადამიანს არ ჰგავს ან თავისი კატეგორია აქვს, null. */
-function initialsOf({ name, category }: Pick<Expense, 'name' | 'category'>): string | null {
-  if (category !== 'other' && category !== 'income') return null;
-  const words = name.trim().split(/\s+/);
-  if (words.length !== 2 || !words.every((w) => /^(?:[ა-ჰ]{2,}|[a-z]{2,})$/i.test(w)) || !words.some((w) => w.length > 4 && SURNAME.test(w)) 
-    || words.some((w) => /^(?:georgia|tbilisi|batumi)$/i.test(w) || (!ALSO_SURNAME.test(w) && categorize(w)))) return null;
-  return words.map((w) => w[0].replace(/[a-z]/, (c) => c.toUpperCase())).join('');
-}
-
-/** რით ჩანს ჩანაწერი კატეგორიის ხატულის ნაცვლად; null — ხატულა რჩება */
-export function markOf(entry: Pick<Expense, 'name' | 'category'>): { brand: Brand } | { initials: string } | null {
-  const brand = brandOf(entry.name);
-  const initials = !brand || brand === 'gorgia' ? initialsOf(entry) : null;
-  return initials ? { initials } : brand && { brand };
 }

@@ -4,9 +4,10 @@ import Animated, {
   cancelAnimation, Easing, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { faceOf } from '../faces';
 import { fullMoney } from '../money';
 import type { Expense } from '../types';
-import { EntryCircle } from './Face';
+import { FaceCircle } from './Face';
 import { Drift } from './Glow';
 import { Rise, type ViewRef } from './motion';
 import { VOICE, useTheme } from './theme';
@@ -149,7 +150,7 @@ export function Heard({ items, left, onShown }: {
     <>
       {items.slice(0, SHOWN).map((e, i) => (
         <Rise key={e.id} delay={i * 130} y={60} scale={0.5} ms={560} spring style={[styles.item, box]}>
-          <View ref={(node) => { icons.current[i] = node; }} collapsable={false}><EntryCircle entry={e} size={46} icon={28} /></View>
+          <View ref={(node) => { icons.current[i] = node; }} collapsable={false}><FaceCircle face={faceOf(e)} size={46} icon={28} /></View>
           <Txt size={20} weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>{e.name}</Txt>
           <Txt size={20} weight="bold">{fullMoney(e)}</Txt>
         </Rise>

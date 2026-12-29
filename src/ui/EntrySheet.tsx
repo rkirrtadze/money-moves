@@ -12,7 +12,7 @@ import type { Currency, Expense, Learned } from '../types';
 import { CategoryPicker } from './CategoryPicker';
 import { CurrencySwitch } from './CurrencySwitch';
 import { Dates } from './Dates';
-import { EntryCircle, FaceIcon } from './Face';
+import { FaceCircle, FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { KindSwitch } from './KindSwitch';
 import { Press, Rise, type ViewRef } from './motion';
@@ -209,7 +209,7 @@ export function EntrySheet(props: Props) {
 
           {!!hint && <Txt size={14} color={note ? t.ink : t.soft} accessibilityLiveRegion="polite" style={{ marginTop: 14 }}>{hint}</Txt>}
           {several ? (
-            <View style={styles.several}>{items.slice(0, 6).map((p, i) => <EntryCircle key={i} entry={{ ...p, category: p.category ?? 'other' }} />)}</View>
+            <View style={styles.several}>{items.slice(0, 6).map((p, i) => <FaceCircle key={i} face={faceOf({ ...p, category: p.category ?? 'other' })} />)}</View>
           ) : (
             <View onLayout={iconFly.place} style={styles.categoryRow}>
               <Rise key={face} delay={from && face === firstFace ? null : 0} scale={0.9} ms={380} spring style={{ alignSelf: 'flex-start' }}>
