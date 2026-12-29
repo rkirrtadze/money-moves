@@ -17,19 +17,19 @@ export type Side = {
   /** მთლიანი წინა თვე */
   prev: number;
   /** კლებით; ბოლოში ისინიც, რომლებიც მხოლოდ წინა თვეში იყო */
-  faces: { face: Face; total: number; prev: number; count: number }[];
+  faces: { face: Face; total: number; prev: number; count: number; /** რამდენჯერ იყო წინა თვეში */ prevCount: number }[];
 };
 
-function side(items: Expense[], before: Expense[]): Side {
+export function side(items: Expense[], before: Expense[]): Side {
   const faces = new Map<Face, Side['faces'][number]>();
   const at = (e: Expense) => {
     const face = faceOf(e);
-    const f = faces.get(face) ?? { face, total: 0, prev: 0, count: 0 };
+    const f = faces.get(face) ?? { face, total: 0, prev: 0, count: 0, prevCount: 0 };
     faces.set(face, f);
     return f;
   };
   for (const e of items) { const f = at(e); f.total += e.amount; f.count++; }
-  for (const e of before) at(e).prev += e.amount;
+  for (const e of before) { const f = at(e); f.prev += e.amount; f.prevCount++; }
   return { items, total: sum(items), prev: sum(before), faces: [...faces.values()].sort((a, b) => b.total - a.total || b.prev - a.prev) };
 }
 
@@ -74,12 +74,14 @@ export function monthTotals(entries: Expense[], today: string): { month: string;
  * წინა თვესთან, ყოველთვის მთლიანთან. სანამ თვე გრძელდება, მხოლოდ მისი ჯამი ჩანს: დაწყებულ თვეზე „ნაკლები“ არაფერს ნიშნავს.
  * ცარიელია, თუ შესადარებელი არაფერია.
  */
-export function comparison({ total, prev, prevMonth, isCurrent }: { total: number; prev: number; prevMonth: string; isCurrent: boolean }): { diff: number; text: string } | null {
+export function compare({ total, prev, isCurrent }: Compared, inPrev: string, onPrev: string): { diff: number; text: string } | null {
   if (!prev) return null;
-  if (isCurrent) return { diff: 0, text: `${monthIn(prevMonth)} სულ ${money(prev)}` };
+  if (isCurrent) return { diff: 0, text: `${inPrev} სულ ${money(prev)}` };
   const diff = total - prev;
-  return { diff, text: diff ? `${monthOn(prevMonth)} ${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}` : `იმდენივე, რამდენიც ${monthIn(prevMonth)}` };
+  return { diff, text: diff ? `${onPrev} ${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}` : `იმდენივე, რამდენიც ${inPrev}` };
 }
+type Compared = { total: number; prev: number; isCurrent: boolean };
+export const comparison = (c: Compared & { prevMonth: string }) => compare(c, monthIn(c.prevMonth), monthOn(c.prevMonth));
 
 /** დღის ჯამშიც მხოლოდ დანახარჯია */
 export function groupByDay(list: Expense[]) {

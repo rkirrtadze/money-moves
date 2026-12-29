@@ -1,8 +1,22 @@
-import { addDays, addMonths, daysIn, fromISO } from './dates.ts';
+import { addDays, addMonths, dayTitle, daysIn, fromISO, monthName, monthTitle, WEEKDAYS } from './dates.ts';
 import { nameKey } from './parser/categories.ts';
 import { faceOf, type Face } from './faces.ts';
-import { isIncome, newestFirst } from './summary.ts';
+import { daysBetween, shortDate, type Recurring } from './recurring.ts';
+import { isIncome, newestFirst, side } from './summary.ts';
 import type { Expense } from './types.ts';
+
+/** ხუთი სახელი, რომლებზეც ყველაზე მეტი დაიხარჯა */
+export function topPlaces(list: Expense[]) {
+  const places = new Map<string, { name: string; face: Face; total: number; count: number }>();
+  for (const e of list) {
+    const k = nameKey(e.name);
+    const p = places.get(k) ?? { name: e.name, face: faceOf(e), total: 0, count: 0 };
+    p.total += e.amount;
+    p.count++;
+    places.set(k, p);
+  }
+  return [...places.values()].sort((a, b) => b.total - a.total).slice(0, 5);
+}
 
 export function monthStats(list: Expense[], month: string, today: string) {
   const isCurrent = today.startsWith(month);
@@ -20,17 +34,9 @@ export function monthStats(list: Expense[], month: string, today: string) {
     w.count++;
   });
 
-  const places = new Map<string, { name: string; face: Face; total: number; count: number }>();
-  for (const e of list) {
-    const k = nameKey(e.name);
-    const p = places.get(k) ?? { name: e.name, face: faceOf(e), total: 0, count: 0 };
-    p.total += e.amount;
-    p.count++;
-    places.set(k, p);
-  }
   return {
     weekdays: weekdays.map((w) => (w.count ? Math.round(w.total / w.count) : 0)),
-    places: [...places.values()].sort((a, b) => b.total - a.total).slice(0, 5),
+    places: topPlaces(list),
     biggest: list.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null),
     /** დღე ხარჯის გარეშე, დღემდე */
     freeDays: daily.slice(0, passed).filter((d) => d.total === 0).length,
@@ -54,4 +60,72 @@ export function topicMonths(entries: Expense[], { face, name }: Topic, month: st
     const prevMonth = addMonths(m, -1);
     return { month: m, prevMonth, isCurrent: m === current, items, total: sum(items), prev: sum(own.filter((e) => e.date.startsWith(prevMonth))) };
   });
+}
+
+const spending = (entries: Expense[]) => entries.filter((e) => !isIncome(e));
+
+/** კვირა ან წელი. back — რამდენით უკან: 0 მიმდინარეა. კვირა ორშაბათით იწყება. */
+export function rangeStats(entries: Expense[], kind: 'week' | 'year', back: number, today: string) {
+  const out = spending(entries).sort(newestFirst);
+  const span = (n: number): [string, string] => {
+    if (kind === 'year') { const y = Number(today.slice(0, 4)) - n; return [`${y}-01-01`, `${y}-12-31`]; }
+    const monday = addDays(today, -((fromISO(today).getDay() + 6) % 7) - 7 * n);
+    return [monday, addDays(monday, 6)];
+  };
+  const [from, to] = span(back);
+  const within = ([a, b]: [string, string]) => out.filter((e) => e.date >= a && e.date <= b);
+  const s = side(within([from, to]), within(span(back + 1)));
+  const bar = (key: string, label: string, full: string) => {
+    const items = s.items.filter((e) => e.date.startsWith(key));
+    return { key, label, full, items, total: items.reduce((n, e) => n + e.amount, 0) };
+  };
+  const bars = kind === 'year'
+    ? Array.from({ length: 12 }, (_, i) => addMonths(from.slice(0, 7), i)).map((m) => bar(m, monthName(m).slice(0, 3), monthTitle(m)))
+    : Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => bar(d, WEEKDAYS[fromISO(d).getDay()].slice(0, 3), dayTitle(d, today)));
+  const title = kind === 'year' ? from.slice(0, 4)
+    : from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${Number(to.slice(8))} ${monthName(to)}` : `${shortDate(from)} – ${shortDate(to)}`;
+  return { ...s, bars, title, isCurrent: back === 0, older: out.some((e) => e.date < from) };
+}
+
+/** თვის პირველ კვირაში პროგნოზს არ ვაჩვენებთ */
+export const FORECAST_FROM = 8;
+const WINDOW = 30;
+export type Forecast = {
+  spent: number;
+  /** რეგულარული, რომელიც ამ თვეში კიდევ ჩამოიჭრება */ ahead: number;
+  /** დღეში საშუალოდ, რეგულარულის გარეშე */ pace: number;
+  /** რამდენი დღე დარჩა დღევანდელის მერე */ days: number;
+  end: number; prev: number;
+  /** დღეში რამდენი რჩება წინა თვის ჯამამდე; null — შესადარებელი ან დღე აღარ არის */ perDay: number | null;
+  /** ერთჯერადი დიდი ხარჯი, რომელიც ტემპში არ ითვლება */ odd: Expense | null;
+};
+
+/** რამდენით დამთავრდება თვე: დახარჯული, რეგულარული და ბოლო 30 დღის ტემპი. early — თვის დასაწყისია ან დღიური ძალიან ახალია. */
+export function forecast(entries: Expense[], { list, month: { ahead } }: { list: Recurring[]; month: { ahead: number } }, today: string): Forecast | 'early' {
+  const out = spending(entries);
+  const month = today.slice(0, 7);
+  const sum = (items: Expense[]) => items.reduce((n, e) => n + e.amount, 0);
+  const days = daysIn(month) - Number(today.slice(8));
+  const first = out.reduce((min, e) => (e.date < min ? e.date : min), today);
+  const known = daysBetween(first, today) + 1;
+  if (Number(today.slice(8)) < FORECAST_FROM || known < Math.min(14, Math.max(3, days))) return 'early';
+
+  const regular = new Set(list.flatMap((r) => r.payments.map((e) => e.id)));
+  const from = addDays(today, 1 - WINDOW);
+  const usual = out.filter((e) => e.date >= from && e.date <= today && !regular.has(e.id));
+  const biggest = usual.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
+  const odd = usual.length >= 5 && biggest!.amount > sum(usual) / 2 ? biggest : null;
+  const pace = (sum(usual) - (odd?.amount ?? 0)) / Math.min(WINDOW, known);
+
+  const spent = sum(out.filter((e) => e.date.startsWith(month)));
+  const prev = sum(out.filter((e) => e.date.startsWith(addMonths(month, -1))));
+  return { spent, ahead, pace: Math.round(pace), days, end: spent + ahead + Math.round(pace * days), prev, perDay: prev && days ? Math.round((prev - spent - ahead) / days) : null, odd };
+}
+/** „≈“ ნიშნით საჩვენებლად: ათ ლარამდე, მაგრამ დახარჯულზე ნაკლები არასდროს */
+export const aboutEnd = ({ end, spent }: Forecast) => Math.max(spent, Math.round(end / 1000) * 1000);
+
+/** რომელ კატეგორიაზე დაიხარჯა მეტი და რომელზე ნაკლები, ვიდრე წინა თვეში. ლარზე ნაკლებ სხვაობას არ ვაჩვენებთ. */
+export function changes(faces: ReturnType<typeof side>['faces']) {
+  const all = faces.map((f) => ({ ...f, diff: f.total - f.prev })).filter((f) => Math.abs(f.diff) >= 100).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+  return { more: all.filter((f) => f.diff > 0), less: all.filter((f) => f.diff < 0) };
 }

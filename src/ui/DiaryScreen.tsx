@@ -18,15 +18,17 @@ import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { loadKey } from '../key';
 import { faceOf, type Face } from '../faces';
-import { decisionFor, keyFor } from '../recurring';
-import type { Topic } from '../stats';
+import { decisionFor, keyFor, type Period } from '../recurring';
+import { forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
+import { ChangesPage } from './ChangesPage';
 import { Dock, type TabId } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
 import { skyHeight } from './DiaryHead';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
+import { ForecastPage } from './ForecastPage';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
 import { Rise } from './motion';
@@ -37,11 +39,13 @@ import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
 import { Backdrop } from './Sky';
-import { StatsView, type StatsRef } from './StatsView';
+import type { SidePageRef } from './SidePage';
+import { SpanSwitch } from './SpanSwitch';
+import { StatsView, type StatsPage, type StatsRef } from './StatsView';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
-import { TopicPage, type TopicRef } from './TopicPage';
+import { TopicPage } from './TopicPage';
 import { rectOf, where } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
@@ -75,8 +79,11 @@ export function DiaryScreen() {
 
   const diary = useRef<DiaryRef>(null);
   const stats = useRef<StatsRef>(null);
-  const [topic, setTopic] = useState<Topic | null>(null);
-  const topicPage = useRef<TopicRef>(null);
+  const [span, setSpan] = useState<Period>('month');
+  /** სტატისტიკის შიდა გვერდები, ერთმანეთზე */
+  const [opened, setPages] = useState<StatsPage[]>([]);
+  const openPage = (page: StatsPage) => setPages((all) => [...all, page]);
+  const sidePage = useRef<SidePageRef>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
@@ -97,6 +104,9 @@ export function DiaryScreen() {
     const later = new Set(waiting.map((e) => e.id));
     return monthSummary(later.size ? store.expenses.filter((e) => !later.has(e.id)) : store.expenses, month, today);
   }, [store.expenses, waiting, month, today]);
+  const ahead = useMemo(() => forecast(store.expenses, recurring, today), [store.expenses, recurring, today]);
+  // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო
+  const pages = ahead === 'early' ? opened.filter((p) => p.name !== 'forecast') : opened;
   const expected = useMemo(() => waiting.filter((e) => e.date.startsWith(month)).map(faceOf), [waiting, month]);
 
   /** ცარიელი პასუხი ნიშნავს, რომ ჩაისვა; სხვა შემთხვევაში აბრუნებს, რა უთხრას მომხმარებელს */
@@ -119,11 +129,11 @@ export function DiaryScreen() {
   // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება
   const skyHide = useSharedValue(0);
   const [skyFace, setSkyFace] = useState<Face | null>(null);
-  /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს, კატეგორიის გვერდიდან კი სტატისტიკაზე */
+  /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს, შიდა გვერდიდან კი სტატისტიკაზე */
   function pressTab(next: TabId) {
     if (next !== tab) return changeTab(next);
     if (tab === 'list') diary.current?.top();
-    else if (topic) topicPage.current?.back();
+    else if (pages.length) { setPages(pages.slice(-1)); sidePage.current?.back(); }
     else stats.current?.top();
   }
   function changeTab(next: TabId) {
@@ -131,7 +141,7 @@ export function DiaryScreen() {
     setOpening(false);
     setSwapped(true);
     setSkyFace(null);
-    setTopic(null);
+    setPages([]);
     skyHide.set(withTiming(0, { duration: 260 }));
     setTab(next);
   }
@@ -190,8 +200,24 @@ export function DiaryScreen() {
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
-            <View style={{ flex: 1 }} aria-hidden={!!topic}>
-              <StatsView ref={stats} today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} onTopic={setTopic} />
+            <View style={{ flex: 1 }} aria-hidden={pages.length > 0}>
+              <StatsView
+                ref={stats}
+                span={span}
+                entries={store.expenses}
+                today={today}
+                summary={summary}
+                forecast={ahead}
+                top={insets.top}
+                bottom={insets.bottom}
+                height={stage.height}
+                width={width}
+                skyHide={skyHide}
+                onPage={openPage}
+                onMonth={(m) => { setMonth(m); setSpan('month'); }}
+                onMonths={() => setOpen({ name: 'months' })}
+                onOpen={edit}
+              />
             </View>
           )}
         </Rise>
@@ -205,20 +231,21 @@ export function DiaryScreen() {
           onMonths={() => setOpen({ name: 'months' })}
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
-          covered={!!topic}
-        />
-        {topic && (
-          <TopicPage
-            ref={topicPage}
-            topic={topic}
-            entries={store.expenses}
-            month={month}
-            today={today}
-            stage={stage}
-            onOpen={edit}
-            onClose={() => setTopic(null)}
-          />
-        )}
+          covered={pages.length > 0}
+        >
+          {tab === 'stats' && <SpanSwitch span={span} onChange={setSpan} />}
+        </TopBar>
+        {pages.map((page, i) => {
+          const common = {
+            ref: i === pages.length - 1 ? sidePage : undefined, stage, covered: i < pages.length - 1,
+            onClose: () => setPages((all) => all.filter((p) => p !== page)),
+          };
+          if (page.name === 'topic') return <TopicPage key={i} {...common} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
+          if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
+          return ahead !== 'early' && (
+            <ForecastPage key={i} {...common} forecast={ahead} summary={summary} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
+          );
+        })}
         <Dock
           tab={tab}
           stage={stage}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { daysIn, monthName } from '../dates';
 import { money } from '../money';
 import type { Summary } from '../summary';
@@ -14,8 +14,8 @@ const HEIGHT = 170;
 const PAD = 11;
 const SMOOTH = Easing.out(Easing.cubic);
 
-/** დაგროვილი ხარჯი დღეების მიხედვით. თითის გასმა არჩეულ დღეს აჩვენებს; აშვებისას onDay(null). */
-export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: number | null) => void }) {
+/** დაგროვილი ხარჯი დღეების მიხედვით. თითის გასმა არჩეულ დღეს აჩვენებს; აშვებისას onDay(null). end — მოსალოდნელი ჯამი თვის ბოლოს. */
+export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: number; onDay?: (day: number | null) => void }) {
   const t = useTheme();
   const [width, setWidth] = useState(0);
   const { month, line, prevLine, prevMonth, out: { total } } = summary;
@@ -24,11 +24,11 @@ export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: n
   const days = Math.max(length, prevLine.length);
   const step = Math.max(0, width - 2 * PAD) / (days - 1);
 
-  const { now, before } = useMemo(() => {
-    const max = Math.max(1, total, prevTotal);
+  const { now, before, goal } = useMemo(() => {
+    const max = Math.max(1, total, prevTotal, end ?? 0);
     const y = (v: number) => HEIGHT - PAD - (v / max) * (HEIGHT - 30);
-    return { now: line.map(y), before: prevLine.map(y) };
-  }, [line, prevLine, total, prevTotal]);
+    return { now: line.map(y), before: prevLine.map(y), goal: end === undefined ? null : y(end) };
+  }, [line, prevLine, total, prevTotal, end]);
   const path = curve(now, PAD, step);
 
   const still = useReducedMotion();
@@ -54,17 +54,18 @@ export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: n
   const pick = (x: number) => {
     const day = Math.max(1, Math.min(line.length, Math.round((x - PAD) / step) + 1));
     finger.set(day - 1);
-    onDay(day);
+    onDay?.(day);
   };
   // მხოლოდ გვერდზე გასმა: ზევით-ქვევით მოძრაობა გვერდს ჩვეულებრივად ასქროლებს
   const scrub = usePanGesture({
+    enabled: !!onDay,
     runOnJS: true,
     activeOffsetX: [-6, 6],
     failOffsetY: [-12, 12],
     onActivate: (e) => { held.set(1); pick(e.x); },
     onUpdate: (e) => pick(e.x),
     onFinalize: () => {
-      onDay(null);
+      onDay?.(null);
       if (finger.get() < 0) return;
       held.set(withTiming(0, { duration: 300 }));
       finger.set(withTiming(last, { duration: 300, easing: SMOOTH }, (done) => { if (done) finger.set(-1); }));
@@ -77,7 +78,7 @@ export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: n
       style={{ marginTop: 12 }}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`დაგროვილი ხარჯი: ${monthName(month)} ${money(total)}, ${monthName(prevMonth)} სულ ${money(prevTotal)}`}
+      accessibilityLabel={`დაგროვილი ხარჯი: ${monthName(month)} ${money(total)}, ${monthName(prevMonth)} სულ ${money(prevTotal)}${end === undefined ? '' : `, თვის ბოლოს დაახლოებით ${money(end)}`}`}
     >
       <GestureDetector gesture={scrub} touchAction="pan-y">
         <View style={{ height: HEIGHT }} collapsable={false}>
@@ -86,6 +87,12 @@ export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: n
               {prevTotal > 0 && (
                 <Svg width={width} height={HEIGHT} fill="none" style={styles.layer}>
                   <Path d={curve(before, PAD, step)} stroke={t.dash} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="2 7" />
+                </Svg>
+              )}
+              {goal !== null && length > line.length && (
+                <Svg width={width} height={HEIGHT} fill="none" style={styles.layer}>
+                  <Path d={`M${PAD + last * step} ${now[last]}L${PAD + (length - 1) * step} ${goal}`} stroke={t.accent} strokeWidth={3} strokeLinecap="round" strokeDasharray="5 8" />
+                  <Circle cx={PAD + (length - 1) * step} cy={goal} r={6} fill={t.bg} stroke={t.accent} strokeWidth={3} />
                 </Svg>
               )}
               <Animated.View style={[styles.layer, window]}>
@@ -114,17 +121,20 @@ export function MonthLine({ summary, onDay }: { summary: Summary; onDay: (day: n
       </View>
       <View style={styles.legend}>
         <Key color={t.accent} label={monthName(month)} />
+        {goal !== null && length > line.length && <Key color={t.accent} dashed label="მოსალოდნელი" />}
         {prevTotal > 0 && <Key color={t.dash} label={`${monthName(prevMonth)}, სულ ${money(prevTotal)}`} />}
       </View>
     </View>
   );
 }
 
-function Key({ color, label }: { color: string; label: string }) {
+function Key({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
   const t = useTheme();
   return (
     <View style={styles.key}>
-      <View style={[styles.stroke, { backgroundColor: color }]} />
+      {dashed
+        ? <View style={styles.dashes}>{[0, 1].map((i) => <View key={i} style={[styles.stroke, { width: 6, backgroundColor: color }]} />)}</View>
+        : <View style={[styles.stroke, { backgroundColor: color }]} />}
       <Txt size={13} color={t.soft}>{label}</Txt>
     </View>
   );
@@ -139,5 +149,6 @@ const styles = StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 10 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dashes: { flexDirection: 'row', gap: 3 },
   stroke: { width: 14, height: 4, borderRadius: 2 },
 });

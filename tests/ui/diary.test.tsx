@@ -122,6 +122,51 @@ test('სტატისტიკიდან კატეგორიის გ
   expect(screen.queryByLabelText('უკან')).toBeNull();
 });
 
+test('სტატისტიკა: პროგნოზი, რა შეიცვალა, კვირა და წელი', async () => {
+  // ყოველ დღე 10 ლარი 1 ნოემბრიდან 24 დეკემბრამდე, დეკემბერში კი ერთი საჩუქარიც
+  const days = Array.from({ length: 54 }, (_, i) => ({ id: `d${i}`, name: 'ლანჩი', amount: 1000, category: 'cafe' as const, date: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), createdAt: i }));
+  db.saveExpenses([...days, { id: 'g', name: 'თაიგული', amount: 2500, category: 'gifts', date: '2026-12-22', createdAt: 99 }]);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  const stats = () => fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await stats();
+  expect(screen.getByText('ნოემბერში სულ 300\u00A0₾')).toBeTruthy();
+
+  await fireEvent.press(screen.getByLabelText(/^თვის ბოლოს, ≈ 340/));
+  await settle();
+  expect(screen.getByText('უკვე დახარჯული')).toBeTruthy();
+  expect(screen.getByText(/რომ არ გადააჭარბო/)).toHaveTextContent('ნოემბერს რომ არ გადააჭარბო, დღეში 5\u00A0₾ გრჩება.');
+  await stats();
+  await settle();
+
+  await fireEvent.press(screen.getByLabelText(/^წინა თვის ჯამამდე, 35/));
+  await settle();
+  expect(screen.getByText('უკვე მეტია')).toBeTruthy();
+  expect(screen.getByText('ნოემბერში არ ყოფილა')).toBeTruthy();
+  // კატეგორია ამ გვერდის თავზე იხსნება, უკან კი ერთი ნაბიჯით ბრუნდება
+  await fireEvent.press(screen.getByText('ნოემბერში არ ყოფილა'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'საჩუქრები' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'რა შეიცვალა' })).toBeTruthy();
+  await stats();
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'კვირა' }));
+  expect(screen.getByText('21–27 დეკემბერი')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^სამშაბათი, 22 დეკემბერი, 35/));
+  expect(screen.getByText('თაიგული')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('წინა'));
+  expect(screen.getByText('14–20 დეკემბერი')).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'წელი' }));
+  await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 300/));
+  await fireEvent.press(screen.getByText('გახსენი ნოემბერი'));
+  expect(screen.getByLabelText('ნოემბერი, თვის არჩევა')).toBeTruthy();
+});
+
 test('თვის არჩევა', async () => {
   await type('ყავა 5');
   await fireEvent.press(screen.getByLabelText('დეკემბერი 2026, თვის არჩევა'));

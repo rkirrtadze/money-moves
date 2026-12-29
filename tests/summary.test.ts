@@ -30,7 +30,7 @@ test('დღიური საშუალო, კატეგორიის �
   assert.equal(s.line[22], 2300);
   assert.deepEqual([s.prevLine.length, s.prevLine[9], s.prevLine[29]], [30, 200, 600]);
   // კატეგორია, რომელიც ამ თვეში აღარ არის, შედარებაში მაინც ჩანს
-  assert.deepEqual(monthSummary([e('2026-11-02', 500)], '2026-12', '2026-12-23').out.faces, [{ face: 'cafe', total: 0, prev: 500, count: 0 }]);
+  assert.deepEqual(monthSummary([e('2026-11-02', 500)], '2026-12', '2026-12-23').out.faces, [{ face: 'cafe', total: 0, prev: 500, count: 0, prevCount: 1 }]);
   assert.deepEqual(monthTotals([], '2026-01-05').map((b) => b.month), ['2025-12', '2026-01']);
 });
 

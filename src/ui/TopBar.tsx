@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { monthName } from '../dates';
 import { Icon } from './Icon';
@@ -6,19 +7,21 @@ import { useTheme } from './theme';
 import { Txt } from './Txt';
 
 /** ზედა ღილაკები ორივე ჩანართზე. სია მათ ქვეშ სრიალებს. */
-export function TopBar({ month, today, top, onMonths, onSettings, onAdd, onPill, covered }: {
+export function TopBar({ month, today, top, onMonths, onSettings, onAdd, onPill, covered, children }: {
   month: string; today: string; top: number; onMonths: () => void; onSettings: () => void; onAdd: () => void;
   /** თვის ღილაკის მარჯვენა კიდე: შეკუმშული ჯამი მის გვერდით ჯდება */
   onPill: (right: number) => void;
   /** ზემოდან სხვა გვერდი ადევს */
   covered: boolean;
+  /** სტატისტიკაზე თვის ღილაკის ადგილას პერიოდის გადამრთველია */
+  children?: ReactNode;
 }) {
   const t = useTheme();
   const raised = { backgroundColor: t.raise, boxShadow: t.shadow };
   const year = month.slice(0, 4);
   return (
     <View style={[styles.bar, { top: top + 10 }]} aria-hidden={covered}>
-      <Press
+      {children || <Press
         onPress={onMonths}
         onLayout={(e) => onPill(14 + e.nativeEvent.layout.width)}
         accessibilityRole="button"
@@ -27,7 +30,7 @@ export function TopBar({ month, today, top, onMonths, onSettings, onAdd, onPill,
       >
         <Txt tight weight="semibold" numberOfLines={1}>{monthName(month)}{year === today.slice(0, 4) ? '' : ` ${year}`}</Txt>
         <Icon name="chevron-down" size={18} />
-      </Press>
+      </Press>}
       <View style={styles.right}>
         <Press onPress={onSettings} accessibilityRole="button" accessibilityLabel="პარამეტრები" style={[styles.pill, styles.round, raised]}>
           <Icon name="settings" />
