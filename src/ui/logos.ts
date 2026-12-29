@@ -1,7 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 import type { Brand } from '../brands';
 
-/** 384 პიქსელი: ყველაზე დიდ წრესაც (88pt, 3x) ზედმეტით ჰყოფნის */
+/** 384 პიქსელი: ყველაზე დიდ წრესაც (112pt, 3x) ზედმეტით ჰყოფნის */
 export const LOGOS: Record<Brand, ImageSourcePropType> = {
   mcdonalds: require('../../assets/brands/mcdonalds.webp'),
   kfc: require('../../assets/brands/kfc.webp'),
