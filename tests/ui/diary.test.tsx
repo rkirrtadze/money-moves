@@ -278,6 +278,29 @@ test('რეგულარული: აპი პოულობს, კით
   expect(screen.queryByText('უკვე გადახდილი')).toBeNull();
 });
 
+test('რეგულარული ახალ თვეში პირველივე ჩანაწერამდე ჩანს', async () => {
+  db.saveExpenses([{ id: 'n1', name: 'Magti', amount: 4500, category: 'telecom', date: '2026-11-28', createdAt: 1 }]);
+  db.saveDecision({ key: 'magti|', on: true, period: 'month' });
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+  await fireEvent.press(screen.getByText('კიდევ ჩამოიჭრება 45\u00A0₾'));
+  expect(screen.getByLabelText('რეგულარული გადახდები')).toBeTruthy();
+});
+
+test('პარამეტრებში ჩანს, რა მუშაობს', async () => {
+  await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+  expect(screen.getByText('ჩართე')).toBeTruthy();
+  expect(screen.getByText('დააყენე')).toBeTruthy();
+  await screen.unmount();
+  jest.mocked(SecureStore.getItem).mockReturnValue('key');
+  db.saveLastSms(new Date(2026, 11, 24, 9, 5).getTime());
+  await render(<DiaryScreen />);
+  await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+  expect(screen.getByText('ჩართულია')).toBeTruthy();
+  expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
+});
+
 test('რეგულარული ხელით: ჩანაწერიდან ირთვება და ითიშება', async () => {
   await type('ქირა 800');
   const pick = async (name: string) => {

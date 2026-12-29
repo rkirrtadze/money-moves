@@ -199,21 +199,25 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
           />
         )}
         ListEmptyComponent={(
-          <View style={styles.empty}>
-            <FaceIcon face="other" size={56} />
-            <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
-            <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
-            {onSmsSetup && (
-              <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
-                <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
-                <View style={{ flex: 1 }}>
-                  <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
-                  <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
-                </View>
-                <Icon name="chevron-right" size={18} color={t.soft} />
-              </Press>
-            )}
-          </View>
+          <>
+            {/* ახალი თვის პირველ დღეს ჩანაწერი ჯერ არ არის, ჩამოსაჭრელი კი უკვე ჩანს */}
+            {recurring}
+            <View style={styles.empty}>
+              <FaceIcon face="other" size={56} />
+              <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
+              <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
+              {onSmsSetup && (
+                <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
+                  <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
+                  <View style={{ flex: 1 }}>
+                    <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
+                    <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
+                  </View>
+                  <Icon name="chevron-right" size={18} color={t.soft} />
+                </Press>
+              )}
+            </View>
+          </>
         )}
         renderItem={({ item }) => {
           const content = 'card' in item ? item.card : 'day' in item ? (

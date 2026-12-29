@@ -254,8 +254,6 @@ export function DiaryScreen() {
             apiKey={apiKey}
             today={today}
             lastSms={lastSms}
-            recurring={recurring.list.length}
-            onRecurring={() => setOpen({ name: 'recurring' })}
             onKey={setApiKey}
             onClose={closeOpen}
           />

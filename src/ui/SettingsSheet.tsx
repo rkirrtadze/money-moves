@@ -1,12 +1,13 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
-import { clock, dayTitle, toISO } from '../dates';
+import { addDays, clock, dayTitle, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
 import { checkKey, GeminiError } from '../gemini';
 import { appIdentity, installShortcut } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
+import { shortDate } from '../recurring';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 import { Press, Rise } from './motion';
@@ -48,25 +49,28 @@ type Props = {
   today: string;
   /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
   lastSms: number | null;
-  /** რამდენი რეგულარული გადახდაა */
-  recurring: number;
-  onRecurring: () => void;
   onKey: (key: string | null) => void;
   onClose: () => void;
 };
 
-export function SettingsSheet({ start, apiKey, today, lastSms, recurring, onRecurring, onKey, onClose }: Props) {
+/** მოკლედ, რომ ნიშნის გვერდით ერთ ხაზზე ეტეოდეს: „დღეს, 13:20“, „20 დეკ, 13:20“ */
+function when(at: Date, today: string) {
+  const day = toISO(at);
+  return `${day === today ? 'დღეს' : day === addDays(today, -1) ? 'გუშინ' : shortDate(day)}, ${clock(at)}`;
+}
+
+export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
+  const last = lastSms === null ? null : when(new Date(lastSms), today);
   return (
     <Sheet title={page ? TITLES[page] : 'პარამეტრები'} name="პარამეტრები" sheet={sheet} full={page !== null} onBack={page ? () => setPage(null) : undefined}>
       <SheetScroll style={{ flexGrow: 0, flexShrink: 1 }}>
         <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={[styles.page, page && styles.inner]}>
           {page === null && (
             <>
-              <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
-              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური ჩაწერა" onPress={() => setPage('sms')} />
-              <Option face="fun" icon="repeat" title="რეგულარული გადახდები" note={recurring ? `${recurring} გადახდა` : 'ინტერნეტი, დარბაზი, გამოწერები'} onPress={onRecurring} />
+              <Option face="telecom" icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" on={apiKey ? 'ჩართულია' : null} off="ჩართე" onPress={() => setPage('voice')} />
+              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} on={last ? 'მუშაობს' : null} off="დააყენე" onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
@@ -219,7 +223,11 @@ function Note({ children }: { children: ReactNode }) {
   return <Txt size={14} color={t.soft}>{children}</Txt>;
 }
 
-function Option({ face, icon, title, note, onPress }: { face: Face; icon: IconName; title: string; note: string; onPress: () => void }) {
+function Option({ face, icon, title, note, on, off, onPress }: {
+  face: Face; icon: IconName; title: string; note: string;
+  /** ნიშანი, როცა მუშაობს; null — ჯერ არ არის ჩართული და off წერია */
+  on: string | null; off: string; onPress: () => void;
+}) {
   const t = useTheme();
   return (
     <Press onPress={onPress} accessibilityRole="button" style={styles.option}>
@@ -227,6 +235,10 @@ function Option({ face, icon, title, note, onPress }: { face: Face; icon: IconNa
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
+      </View>
+      <View style={[styles.badge, { backgroundColor: on ? t.incomeBg : t.accentBg }]}>
+        {on && <Icon name="check" size={13} width={3} color={t.income} />}
+        <Txt tight size={13} weight="semibold" color={on ? t.income : t.accentInk}>{on ?? off}</Txt>
       </View>
       <Icon name="chevron-right" size={18} color={t.soft} />
     </Press>
@@ -270,6 +282,7 @@ const styles = StyleSheet.create({
   inner: { paddingTop: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
   circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28, borderRadius: 14, paddingHorizontal: 10 },
   works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   field: { height: 56, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
