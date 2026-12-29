@@ -6,16 +6,18 @@ import { useTheme } from './theme';
 import { Txt } from './Txt';
 
 /** ზედა ღილაკები ორივე ჩანართზე. სია მათ ქვეშ სრიალებს. */
-export function TopBar({ month, today, top, onMonths, onSettings, onAdd, onPill }: {
+export function TopBar({ month, today, top, onMonths, onSettings, onAdd, onPill, covered }: {
   month: string; today: string; top: number; onMonths: () => void; onSettings: () => void; onAdd: () => void;
   /** თვის ღილაკის მარჯვენა კიდე: შეკუმშული ჯამი მის გვერდით ჯდება */
   onPill: (right: number) => void;
+  /** ზემოდან სხვა გვერდი ადევს */
+  covered: boolean;
 }) {
   const t = useTheme();
   const raised = { backgroundColor: t.raise, boxShadow: t.shadow };
   const year = month.slice(0, 4);
   return (
-    <View style={[styles.bar, { top: top + 10 }]}>
+    <View style={[styles.bar, { top: top + 10 }]} aria-hidden={covered}>
       <Press
         onPress={onMonths}
         onLayout={(e) => onPill(14 + e.nativeEvent.layout.width)}

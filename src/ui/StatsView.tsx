@@ -5,11 +5,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { monthName, monthOf, WEEKDAYS } from '../dates';
 import { faceLabel, type Face } from '../faces';
 import { formatAmount, money } from '../money';
-import { monthStats } from '../stats';
+import { monthStats, type Topic } from '../stats';
 import type { Summary } from '../summary';
 import { skyHeight } from './DiaryHead';
 import { FaceCircle, FaceIcon } from './Face';
 import { Fade } from './Fade';
+import { Icon } from './Icon';
 import { MonthLine } from './MonthLine';
 import { Grow, Press, Rise } from './motion';
 import { Sky } from './Sky';
@@ -22,8 +23,10 @@ export type StatsRef = { /** თავში ასვლა */ top: () => void 
 
 const round = (tetri: number) => money(Math.round(tetri / 100) * 100);
 
-export function StatsView({ ref, today, summary, top, bottom, height, width, skyHide }: {
+export function StatsView({ ref, today, summary, top, bottom, height, width, skyHide, onTopic }: {
   ref: Ref<StatsRef>; today: string; summary: Summary; top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
+  /** კატეგორიის ან სახელის გვერდი */
+  onTopic: (topic: Topic) => void;
 }) {
   const t = useTheme();
   const still = useReducedMotion();
@@ -87,7 +90,7 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
           seen={seen}
         >
           {(play) => out.faces.map((f, i) => (
-            <View key={f.face} accessible accessibilityLabel={`${faceLabel(f.face)}, ${money(f.total)}${compared ? `, წინა თვეში ${money(f.prev)}` : ''}`} style={styles.line}>
+            <Press key={f.face} onPress={() => onTopic({ face: f.face })} to={0.98} accessibilityRole="button" accessibilityLabel={`${faceLabel(f.face)}, ${money(f.total)}${compared ? `, წინა თვეში ${money(f.prev)}` : ''}`} style={styles.line}>
               <FaceCircle face={f.face} />
               <View style={{ flex: 1 }}>
                 <View style={styles.names}>
@@ -97,7 +100,8 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
                 <Grow axis="x" play={play} delay={i * 50} style={[styles.bar, { width: `${Math.max(3, (f.total / max) * 100)}%`, backgroundColor: barColor(f.face) }]} />
                 {f.prev > 0 && <Grow axis="x" play={play} delay={60 + i * 50} style={[styles.prev, { width: `${(f.prev / max) * 100}%`, backgroundColor: t.dash }]} />}
               </View>
-            </View>
+              <Icon name="chevron-right" size={18} color={t.soft} />
+            </Press>
           ))}
         </Section>
 
@@ -105,14 +109,15 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
 
         <Section title="სად იხარჯება ყველაზე მეტი" seen={seen}>
           {() => s.places.map((p) => (
-            <View key={p.name} accessible style={styles.place}>
+            <Press key={p.name} onPress={() => onTopic({ face: p.face, name: p.name })} to={0.98} accessibilityRole="button" style={styles.place}>
               <FaceCircle face={p.face} />
               <View style={{ flex: 1 }}>
                 <Txt size={13} color={t.soft}>{p.count === 1 ? 'ერთხელ' : `${p.count}-ჯერ, საშუალოდ ${round(p.total / p.count)}`}</Txt>
                 <Txt size={17} weight="semibold" numberOfLines={1}>{p.name}</Txt>
               </View>
               <View style={[styles.amount, { backgroundColor: t.fill }]}><Txt size={16} weight="semibold">{money(p.total)}</Txt></View>
-            </View>
+              {width >= 375 && <Icon name="chevron-right" size={18} color={t.soft} />}
+            </Press>
           ))}
         </Section>
       </Animated.ScrollView>

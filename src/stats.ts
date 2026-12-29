@@ -1,6 +1,7 @@
-import { addDays, daysIn, fromISO } from './dates.ts';
+import { addDays, addMonths, daysIn, fromISO } from './dates.ts';
 import { nameKey } from './parser/categories.ts';
 import { faceOf, type Face } from './faces.ts';
+import { isIncome, newestFirst } from './summary.ts';
 import type { Expense } from './types.ts';
 
 export function monthStats(list: Expense[], month: string, today: string) {
@@ -34,4 +35,24 @@ export function monthStats(list: Expense[], month: string, today: string) {
     /** დღე ხარჯის გარეშე, დღემდე */
     freeDays: daily.slice(0, passed).filter((d) => d.total === 0).length,
   };
+}
+
+/** რისი გვერდიც იხსნება სტატისტიკიდან: კატეგორია ან ერთი და იგივე სახელი */
+export type Topic = { face: Face; /** ცარიელია, როცა მთელი კატეგორიაა */ name?: string };
+
+const SPAN = 6;
+/** ერთი კატეგორიის ან სახელის ექვსი თვე. თუ არჩეული თვე უფრო ძველია, ექვსეული მასზე მთავრდება. */
+export function topicMonths(entries: Expense[], { face, name }: Topic, month: string, today: string) {
+  const key = name === undefined ? null : nameKey(name);
+  const own = entries.filter((e) => !isIncome(e) && (key === null ? faceOf(e) === face : nameKey(e.name) === key)).sort(newestFirst);
+  const current = today.slice(0, 7);
+  const last = month > addMonths(current, -SPAN) ? current : month;
+  const sum = (list: Expense[]) => list.reduce((n, e) => n + e.amount, 0);
+  return Array.from({ length: SPAN }, (_, i) => {
+    const m = addMonths(last, i - SPAN + 1);
+    const items = own.filter((e) => e.date.startsWith(m));
+    // მიმდინარე თვეს წინა თვის იმავე რიცხვამდე ვადარებთ
+    const before = own.filter((e) => e.date.startsWith(addMonths(m, -1)) && (m !== current || e.date.slice(8) <= today.slice(8)));
+    return { month: m, items, total: sum(items), prev: sum(before) };
+  });
 }

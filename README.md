@@ -20,6 +20,8 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 <img src="docs/screenshots/voice-result.jpg" width="30%" alt="After speaking: coffee 5 lari and petrol 60 lari rise above the bottom bar" />
 &nbsp;
 <img src="docs/screenshots/statistics.jpg" width="30%" alt="Statistics: spending through the month compared with the previous one" />
+&nbsp;
+<img src="docs/screenshots/category.jpg" width="30%" alt="One category: its six months, the average and the entries of the picked month" />
 
 </div>
 
@@ -60,6 +62,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
+- **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.

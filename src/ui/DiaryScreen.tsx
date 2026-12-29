@@ -19,6 +19,7 @@ import { useVoice } from '../hooks/useVoice';
 import { loadKey } from '../key';
 import { faceOf, type Face } from '../faces';
 import { decisionFor, keyFor } from '../recurring';
+import type { Topic } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { Dock, type TabId } from './Dock';
@@ -40,6 +41,7 @@ import { StatsView, type StatsRef } from './StatsView';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
+import { TopicPage, type TopicRef } from './TopicPage';
 import { rectOf, where } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
@@ -73,6 +75,8 @@ export function DiaryScreen() {
 
   const diary = useRef<DiaryRef>(null);
   const stats = useRef<StatsRef>(null);
+  const [topic, setTopic] = useState<Topic | null>(null);
+  const topicPage = useRef<TopicRef>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
@@ -115,10 +119,11 @@ export function DiaryScreen() {
   // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება
   const skyHide = useSharedValue(0);
   const [skyFace, setSkyFace] = useState<Face | null>(null);
-  /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს */
+  /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს, კატეგორიის გვერდიდან კი სტატისტიკაზე */
   function pressTab(next: TabId) {
     if (next !== tab) return changeTab(next);
     if (tab === 'list') diary.current?.top();
+    else if (topic) topicPage.current?.back();
     else stats.current?.top();
   }
   function changeTab(next: TabId) {
@@ -126,6 +131,7 @@ export function DiaryScreen() {
     setOpening(false);
     setSwapped(true);
     setSkyFace(null);
+    setTopic(null);
     skyHide.set(withTiming(0, { duration: 260 }));
     setTab(next);
   }
@@ -184,7 +190,9 @@ export function DiaryScreen() {
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
-            <StatsView ref={stats} today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} />
+            <View style={{ flex: 1 }} aria-hidden={!!topic}>
+              <StatsView ref={stats} today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} onTopic={setTopic} />
+            </View>
           )}
         </Rise>
 
@@ -197,7 +205,20 @@ export function DiaryScreen() {
           onMonths={() => setOpen({ name: 'months' })}
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
+          covered={!!topic}
         />
+        {topic && (
+          <TopicPage
+            ref={topicPage}
+            topic={topic}
+            entries={store.expenses}
+            month={month}
+            today={today}
+            stage={stage}
+            onOpen={edit}
+            onClose={() => setTopic(null)}
+          />
+        )}
         <Dock
           tab={tab}
           stage={stage}

@@ -91,6 +91,37 @@ test('სტატისტიკა', async () => {
   expect(screen.getByLabelText(/^ხუთშაბათი, საშუალოდ 5/)).toBeTruthy();
 });
 
+test('სტატისტიკიდან კატეგორიის გვერდი, გასწორება და უკან', async () => {
+  await type('ვახშამი 5 და ლანჩი 20 და ტაქსი 15');
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await fireEvent.press(screen.getByLabelText(/^კაფე და რესტორანი, 25/));
+  await settle();
+  expect(screen.getByText('საშუალოდ ერთი')).toBeTruthy();
+  expect(screen.getAllByText('დღეს, 24 დეკემბერი')).toHaveLength(2);
+  await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 0/));
+  expect(screen.getByText('ამ თვეში არ არის.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^დეკემბერი 2026, 25/));
+
+  // ჩანაწერი იქვე სწორდება და გვერდიც მაშინვე იცვლება
+  await fireEvent.press(screen.getAllByRole('button', { name: /ლანჩი/ }).pop()!);
+  await fireEvent.changeText(screen.getByLabelText(AMOUNT), '10');
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(screen.getByLabelText(/^დეკემბერი 2026, 15/)).toBeTruthy();
+
+  // გახსნილ ჩანართზე დაჭერა სტატისტიკაზე აბრუნებს
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await settle();
+  expect(screen.queryByText('საშუალოდ ერთი')).toBeNull();
+
+  await fireEvent.press(screen.getAllByRole('button', { name: /ერთხელ ტაქსი/ })[0]);
+  await settle();
+  expect(screen.getByRole('header', { name: 'ტაქსი' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+});
+
 test('თვის არჩევა', async () => {
   await type('ყავა 5');
   await fireEvent.press(screen.getByLabelText('დეკემბერი 2026, თვის არჩევა'));
