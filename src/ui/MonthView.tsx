@@ -1,13 +1,13 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, type Face } from '../faces';
 import { money } from '../money';
 import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
 import type { Expense } from '../types';
 import { COLUMN, type Column, type ColumnsRef } from './Columns';
-import { DiaryHead, headSize, skyHeight } from './DiaryHead';
+import { DiaryHead, headSize, skyHeight, snapHead } from './DiaryHead';
 import { FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
@@ -43,8 +43,10 @@ type Props = {
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
   opening: boolean;
   onOpen: (e: Expense, parts: RowParts) => void;
-  /** რეგულარული გადახდების ბარათი; მხოლოდ მიმდინარე თვეში */
-  recurring?: ReactElement | null;
+  /** ბარათები სიის თავში: კითხვები და რეგულარული გადახდები */
+  cards?: ReactElement | null;
+  /** კატეგორიის გვერდი სტატისტიკაში */
+  onTopic: (face: Face) => void;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
   /** რამდენად დამალულია ცა სქროლით, 0–1 */
@@ -59,7 +61,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, cards, onTopic, onSmsSetup, skyHide, onFace }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -79,15 +81,16 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
   const size = headSize(stage.top, stage.height, columns.length > 0, summary.list.length > 0);
 
   // გახსნისას, სხვა თვეში და ფილტრის შეცვლისას რიგები მიყოლებით ამოდის; მერე გადასქროლილი უძრავია
-  const [rise, setRise] = useState({ id: 0, on: opening });
-  const reshuffle = () => setRise((r) => ({ id: r.id + 1, on: true }));
+  const [rise, setRise] = useState({ first: true, filter: false, on: opening });
+  // დარჩენილი რიგები ადგილზეა: მხოლოდ ახლად გამოჩენილი ამოდის
+  const reshuffle = (filter: boolean) => setRise({ first: false, filter, on: true });
   useEffect(() => {
     if (!rise.on) return;
     const timer = setTimeout(() => setRise((r) => ({ ...r, on: false })), 1100);
     return () => clearTimeout(timer);
   }, [rise]);
-  const first = rise.id === 0;
-  const delay = (order: number) => (!rise.on || order > 12 ? null : (first ? 300 : 40) + order * 40);
+  const { first } = rise;
+  const delay = (order: number) => (!rise.on || order > 12 ? null : rise.filter ? 0 : (first ? 300 : 40) + order * 40);
 
   // რა დაემატა და რა წაიშალა იმავე თვეში: ახალი რიგი იშლება, წაშლილი იკეცება
   const [seen, setSeen] = useState({ month, list });
@@ -103,7 +106,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     };
     setFresh(few(list, seen.list));
     setGone(few(seen.list, list));
-    if (seen.month !== month) { setPicked(null); setPop(false); reshuffle(); }
+    if (seen.month !== month) { setPicked(null); setPop(false); reshuffle(false); }
   }
   useEffect(() => {
     if (!fresh.length) return;
@@ -119,7 +122,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
   const items = useMemo(() => {
     const removed = new Set(gone.map((e) => e.id));
     const shown = [...list, ...gone].sort(newestFirst).filter((e) => (filter ? faceOf(e) === filter.face : !kind || kindOf(e) === kind));
-    const card = recurring && !filter && kind !== 'in' && shown.length ? [{ key: 'recurring', gone: false, card: recurring }] : [];
+    const card = cards && !filter && kind !== 'in' && shown.length ? [{ key: 'cards', gone: false, card: cards }] : [];
     return [...card, ...groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
       {
         key: date, day: date, gone: all.every((e) => removed.has(e.id)),
@@ -127,16 +130,27 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
       },
       ...all.map((e) => ({ key: e.id, expense: e, gone: removed.has(e.id) })),
     ])].map((item, order): Item => ({ ...item, order }));
-  }, [list, gone, filter, kind, recurring]);
+  }, [list, gone, filter, kind, cards]);
 
   const scroll = useSharedValue(0);
-  const flat = useRef<ComponentRef<typeof FlatList<Item>>>(null);
+  const flat = useAnimatedRef<FlatList<Item>>();
   const strip = useRef<ColumnsRef>(null);
   const incomeBadge = useRef<ViewRef>(null);
   const [stripX, setStripX] = useState(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scroll.set(e.contentOffset.y);
-    skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / size.range)));
+  // ნახევრად დაკეცილი თავი არ რჩება: თითის აშვების მერე იქით მიდის, საითაც ახლოა
+  const settle = (y: number) => {
+    'worklet';
+    const to = snapHead(y, size.range);
+    if (to !== null) scrollTo(flat, 0, to, !still);
+  };
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scroll.set(e.contentOffset.y);
+      skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / size.range)));
+    },
+    // სწრაფი გასმის მერე სია ჯერ კიდევ მოძრაობს: მაშინ გაჩერებას ველოდებით
+    onEndDrag: (e) => { if (Math.abs(e.velocity?.y ?? 0) < 0.05) settle(e.contentOffset.y); },
+    onMomentumEnd: (e) => settle(e.contentOffset.y),
   });
   const face = filter?.face ?? null;
   useEffect(() => { onFace(face); }, [face, onFace]);
@@ -166,7 +180,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     const next = filter?.face === face ? null : face;
     setPicked(next);
     setPop(next !== null && scroll.get() < 4);
-    reshuffle();
+    reshuffle(true);
   };
 
   return (
@@ -201,7 +215,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
             landed={landed}
             strip={strip}
             incomeBadge={incomeBadge}
-            onKind={(k) => { setKind(kind === k ? null : k); setPicked(null); setPop(false); strip.current?.home(); reshuffle(); }}
+            onKind={(k) => { setKind(kind === k ? null : k); setPicked(null); setPop(false); strip.current?.home(); reshuffle(true); }}
             onSelect={select}
             onStrip={(x) => { setStripX(x); if (Math.abs(x - stripX) > 2) setPop(false); }}
           />
@@ -209,7 +223,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
         ListEmptyComponent={(
           <>
             {/* ახალი თვის პირველ დღეს ჩანაწერი ჯერ არ არის, ჩამოსაჭრელი კი უკვე ჩანს */}
-            {recurring}
+            {cards}
             <View style={styles.empty}>
               <FaceIcon face="other" size={56} />
               <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
@@ -236,7 +250,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
           ) : <View style={styles.row}><Row expense={item.expense} onOpen={onOpen} /></View>;
           if (item.gone) return <RowOut>{content}</RowOut>;
           if ('expense' in item && fresh.some((e) => e.id === item.key)) return <RowIn key="new">{content}</RowIn>;
-          return <Rise key={rise.id} delay={delay(item.order)} y={first ? 34 : 18}>{content}</Rise>;
+          return <Rise delay={delay(item.order)} y={first ? 34 : rise.filter ? 10 : 18} ms={rise.filter ? 300 : undefined}>{content}</Rise>;
         }}
         // მოკლე სიაც ბოლომდე უნდა იწეოდეს, რომ თავი ნახევრად დაკეცილი არ დარჩეს
         contentContainerStyle={{ minHeight: stage.height + size.range, paddingBottom: stage.bottom + 130 }}
@@ -250,6 +264,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
           x={COLUMN.left + columns.findIndex((c) => c.face === filter.face) * COLUMN.pitch - stripX}
           top={size.full - COLUMN.bottom - size.columns + 6}
           width={stage.width}
+          onTopic={() => { setPop(false); onTopic(filter.face); }}
         />
       )}
     </View>

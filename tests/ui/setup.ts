@@ -20,7 +20,10 @@ jest.mock('expo-sqlite', () => {
   };
 });
 jest.mock('expo-secure-store', () => ({ getItem: jest.fn(() => null), setItemAsync: jest.fn(), deleteItemAsync: jest.fn() }));
-jest.mock('expo-haptics', () => ({ notificationAsync: () => Promise.resolve(), NotificationFeedbackType: { Success: 'success' } }));
+jest.mock('expo-haptics', () => {
+  const buzz = () => Promise.resolve();
+  return { notificationAsync: buzz, impactAsync: buzz, selectionAsync: buzz, NotificationFeedbackType: { Success: 'success' }, ImpactFeedbackStyle: { Light: 'light' } };
+});
 jest.mock('expo-clipboard', () => ({ getStringAsync: jest.fn(() => Promise.resolve('')), setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('../../src/speech', () => ({ speechAvailable: () => true, speechNeedsKey: true, startSpeech: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);

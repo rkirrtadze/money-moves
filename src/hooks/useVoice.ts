@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { buzzTap } from '../haptics';
+import { silenceWatch } from '../silence';
 import { speechAvailable, speechNeedsKey, startSpeech } from '../speech';
 import type { SpeechSession } from '../speech.types';
 import type { Expense } from '../types';
@@ -19,6 +21,8 @@ const ERRORS: Record<string, string> = {
   network: 'ხმის ამოცნობას ინტერნეტი სჭირდება. მოგვიანებით სცადე, ან „+“-ით დაწერე.',
   failed: 'ხმა ტექსტად ვერ გადავიყვანე. კიდევ სცადე.',
 };
+/** რამდენ ხანში ერთხელ მოწმდება, ისევ ლაპარაკობს თუ არა */
+const LISTEN_MS = 100;
 const NOT_HEARD = 'ვერ გავიგე. კიდევ სცადე.';
 
 export type VoicePhase =
@@ -34,12 +38,33 @@ export function useVoice({ apiKey, onNeedKey, onText, onUnavailable }: Options) 
   /** დახურვის შემდეგ მოსული პასუხი აღარ გვჭირდება */
   const turn = useRef(0);
 
+  const level = () => { try { return session.current?.level() ?? 0; } catch { return 0; } };
+  const finish = () => {
+    if (!session.current) return;
+    buzzTap();
+    session.current.stop();
+  };
+
+  // დამთავრების ღილაკს რომ არ დააჭირონ, პაუზაც საკმარისია
+  const listening = phase?.name === 'listening';
+  useEffect(() => {
+    if (!listening) return;
+    const watch = silenceWatch();
+    const timer = setInterval(() => {
+      if (!session.current || !watch(level(), LISTEN_MS)) return;
+      clearInterval(timer);
+      finish();
+    }, LISTEN_MS);
+    return () => clearInterval(timer);
+  }, [listening]);
+
   const start = async () => {
     if (!speechAvailable()) return onUnavailable();
     if (speechNeedsKey && !apiKey) return onNeedKey();
     const mine = ++turn.current;
     const live = () => turn.current === mine;
     const fail = (code: string) => { if (live()) setPhase({ name: 'problem', text: ERRORS[code] ?? NOT_HEARD }); };
+    buzzTap();
     setPhase({ name: 'listening' });
     try {
       const started = await startSpeech({
@@ -69,10 +94,8 @@ export function useVoice({ apiKey, onNeedKey, onText, onUnavailable }: Options) 
   };
 
   return {
-    phase, start, discard,
-    finish: () => session.current?.stop(),
+    phase, start, discard, finish, level,
     close: () => { discard(); setPhase(null); },
-    level: () => { try { return session.current?.level() ?? 0; } catch { return 0; } },
   };
 }
 

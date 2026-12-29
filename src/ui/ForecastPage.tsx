@@ -2,8 +2,10 @@ import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { monthIn, monthTo } from '../dates';
 import { money } from '../money';
+import { daysBetween, reason, rule, whenNext, type Recurring } from '../recurring';
 import { aboutEnd, type Forecast } from '../stats';
 import type { Summary } from '../summary';
+import { Ask } from './AskCard';
 import { Icon } from './Icon';
 import { MonthLine } from './MonthLine';
 import { Press } from './motion';
@@ -13,8 +15,10 @@ import { useTheme } from './theme';
 import { Txt } from './Txt';
 
 /** რამდენით დამთავრდება თვე და რისგან შედგება ეს რიცხვი. */
-export function ForecastPage({ ref, forecast: f, summary, stage, covered, onRecurring, onClose }: {
-  ref?: Ref<SidePageRef>; forecast: Forecast; summary: Summary; stage: Stage; covered: boolean; /** undefined — რეგულარული ჯერ არ არის */ onRecurring?: () => void; onClose: () => void;
+export function ForecastPage({ ref, forecast: f, summary, today, asking, stage, covered, onAnswer, onRecurring, onClose }: {
+  ref?: Ref<SidePageRef>; forecast: Forecast; summary: Summary; today: string;
+  /** გადახდა, რომელიც წინა თვეებში მეორდებოდა და ამ თვეში ჯერ არ ჩანს; end — თვის ბოლო მასთან ერთად */ asking: { item: Recurring; end: number } | null; onAnswer: (item: Recurring, on: boolean) => void;
+  stage: Stage; covered: boolean; /** undefined — რეგულარული ჯერ არ არის */ onRecurring?: () => void; onClose: () => void;
 }) {
   const t = useTheme();
   const { prevMonth } = summary;
@@ -28,7 +32,18 @@ export function ForecastPage({ ref, forecast: f, summary, stage, covered, onRecu
       <Big amount={aboutEnd(f)} sign="≈ " />
       <Txt size={14} color={t.softOnSky}>{f.prev ? `${monthIn(prevMonth)} სულ ${money(f.prev)}` : 'ამდენით დამთავრდება თვე, თუ ასე გააგრძელე'}</Txt>
       <MonthLine summary={summary} end={aboutEnd(f)} />
-      {tip && <View style={[styles.tip, { backgroundColor: t.accentBg }]}><Txt size={16}>{tip}</Txt></View>}
+      {asking ? (
+        <View key={asking.item.key} style={[styles.tip, { backgroundColor: t.accentBg }]}>
+          <Ask
+            title={daysBetween(today, asking.item.next) < 0 ? `„${asking.item.last.name}“ ამ თვეში კიდევ ჩამოიჭრება?` : `„${asking.item.last.name}“ ${whenNext(asking.item.next, today)} ჩამოიჭრება?`}
+            note={`${rule(asking.item)}, ${asking.item.varies ? 'დაახლოებით ' : ''}${money(asking.item.amount)}: ${reason(asking.item)} მასთან ერთად თვე ≈ ${money(asking.end)} გამოვა.`}
+            no="არა"
+            yes="კი, ჩათვალე"
+            onNo={() => onAnswer(asking.item, false)}
+            onYes={() => onAnswer(asking.item, true)}
+          />
+        </View>
+      ) : tip && <View style={[styles.tip, { backgroundColor: t.accentBg }]}><Txt size={16}>{tip}</Txt></View>}
       <View style={{ marginTop: 14 }}>
         <Line label="უკვე დახარჯული" amount={money(f.spent)} first />
         <Line label="რეგულარული, კიდევ ჩამოიჭრება" amount={money(f.ahead)} onPress={onRecurring} />

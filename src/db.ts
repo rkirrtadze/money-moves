@@ -18,8 +18,10 @@ export function loadExpenses(): Expense[] {
     currency ? { ...e, foreign: { currency, amount: original, rate, ...(pending ? { pending: true } : {}) } } : e);
 }
 
-export function saveExpenses(list: Expense[]): void {
+/** files — SMS-ის ფაილები, საიდანაც მოვიდა: ჩანაწერებთან ერთად ინიშნება, რომ მეორედ არ ჩაიწეროს */
+export function saveExpenses(list: Expense[], files: string[] = []): void {
   db.withTransactionSync(() => {
+    if (files.length) saveSetting('smsFiles', JSON.stringify(files));
     for (const e of list) {
       const f = e.foreign;
       db.runSync(
@@ -50,6 +52,8 @@ export function saveLearned(name: string, category: Learned[string]): void {
   db.runSync('INSERT OR REPLACE INTO learned (name, category) VALUES (?, ?)', [name, category]);
 }
 
+export const forgetLearned = (name: string): void => { db.runSync('DELETE FROM learned WHERE name = ?', [name]); };
+
 /** ხელით წაშლილი SMS-ხარჯები: იმავე შეტყობინების ხელახლა ჩასმისას აღარ ბრუნდება. */
 export const loadIgnored = (): string[] => db.getAllSync<{ id: string }>('SELECT id FROM ignored').map((r) => r.id);
 
@@ -57,21 +61,25 @@ export function setIgnored(id: string, on: boolean): void {
   db.runSync(on ? 'INSERT OR IGNORE INTO ignored (id) VALUES (?)' : 'DELETE FROM ignored WHERE id = ?', [id]);
 }
 
-/** მფლობელის სახელი: მასზე გადარიცხვა ხარჯად არ ითვლება. ტელეფონიდან არსად იგზავნება. */
-export const loadOwnName = (): string =>
-  db.getFirstSync<{ value: string }>("SELECT value FROM settings WHERE key = 'ownName'")?.value ?? '';
+const loadSetting = (key: string): string | null => db.getFirstSync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key])?.value ?? null;
+function saveSetting(key: string, value: string): void {
+  db.runSync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+}
 
-export const saveOwnName = (name: string): void => {
-  db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('ownName', ?)", [name]);
-};
+/** უკვე ჩაწერილი SMS-ის ფაილები, რომლებიც შეიძლება ჯერ არ წაშლილა */
+export const loadSmsFiles = (): string[] => JSON.parse(loadSetting('smsFiles') ?? '[]');
+
+/** ხელით ჩაწერილები, რომლებზეც თქვეს, რომ იმავე თანხის SMS სხვა ყიდვაა */
+export const loadApart = (): string[] => JSON.parse(loadSetting('apart') ?? '[]');
+export const saveApart = (ids: string[]): void => saveSetting('apart', JSON.stringify(ids));
+
+/** მფლობელის სახელი: მასზე გადარიცხვა ხარჯად არ ითვლება. ტელეფონიდან არსად იგზავნება. */
+export const loadOwnName = (): string => loadSetting('ownName') ?? '';
+export const saveOwnName = (name: string): void => saveSetting('ownName', name);
 
 /** როდის მოვიდა ბოლო SMS Shortcuts-იდან, მილიწამებში; null — ჯერ არცერთი */
-export const loadLastSms = (): number | null =>
-  Number(db.getFirstSync<{ value: string }>("SELECT value FROM settings WHERE key = 'lastSms'")?.value) || null;
-
-export const saveLastSms = (at: number): void => {
-  db.runSync("INSERT OR REPLACE INTO settings (key, value) VALUES ('lastSms', ?)", [String(at)]);
-};
+export const loadLastSms = (): number | null => Number(loadSetting('lastSms')) || null;
+export const saveLastSms = (at: number): void => saveSetting('lastSms', String(at));
 
 export const loadRates = (): Rates =>
   Object.fromEntries(db.getAllSync<{ date: string; rates: string }>('SELECT date, rates FROM day_rates').map((r) => [r.date, JSON.parse(r.rates) as Rates[string]]));

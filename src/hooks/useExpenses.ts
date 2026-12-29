@@ -15,8 +15,8 @@ export function useExpenses() {
     setExpenses(next);
   }, []);
 
-  const upsert = useCallback((list: Expense[]) => {
-    db.saveExpenses(list);
+  const upsert = useCallback((list: Expense[], files?: string[]) => {
+    db.saveExpenses(list, files);
     const ids = new Set(list.map((e) => e.id));
     commit([...latest.current.filter((e) => !ids.has(e.id)), ...list]);
   }, [commit]);
@@ -33,11 +33,19 @@ export function useExpenses() {
     setLearned((l) => ({ ...l, [key]: category }));
   }, []);
 
+  /** სახელს რაც ახსოვდა, ის უბრუნდება; undefined — არაფერი ახსოვდა */
+  const relearn = useCallback((name: string, category: Expense['category'] | undefined) => {
+    if (category) return learn(name, category);
+    const key = nameKey(name);
+    db.forgetLearned(key);
+    setLearned(({ [key]: _, ...rest }) => rest);
+  }, [learn]);
+
   const current = useCallback(() => latest.current, []);
 
   return useMemo(
-    () => ({ expenses, learned, current, upsert, remove, learn }),
-    [expenses, learned, current, upsert, remove, learn],
+    () => ({ expenses, learned, current, upsert, remove, learn, relearn }),
+    [expenses, learned, current, upsert, remove, learn, relearn],
   );
 }
 

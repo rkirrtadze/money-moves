@@ -4,6 +4,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { daysIn, monthName } from '../dates';
+import { buzzTick } from '../haptics';
 import { money } from '../money';
 import type { Summary } from '../summary';
 import { curve, heightAt } from './curve';
@@ -53,6 +54,7 @@ export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: num
 
   const pick = (x: number) => {
     const day = Math.max(1, Math.min(line.length, Math.round((x - PAD) / step) + 1));
+    if (finger.get() !== day - 1) buzzTick();
     finger.set(day - 1);
     onDay?.(day);
   };

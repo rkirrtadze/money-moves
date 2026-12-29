@@ -67,7 +67,7 @@ export function Bars({ items, on, height, onPick }: { items: BarItem[]; on: stri
             accessibilityLabel={`${item.full}, ${money(item.total)}`}
             style={styles.barBox}
           >
-            <Grow axis="y" play delay={120 + i * (many ? 30 : 50)} style={[styles.bar, { width: many ? 16 : 24, height: Math.max(4, (item.total / max) * height), backgroundColor: t.bg }]}>
+            <Grow axis="y" play delay={many ? 20 + i * 16 : 60 + i * 40} style={[styles.bar, { width: many ? 16 : 24, height: Math.max(4, (item.total / max) * height), backgroundColor: t.bg }]}>
               <View style={{ flex: 1, backgroundColor: item.total || picked ? t.accent : t.dash, opacity: picked || (on === null && item.total) ? 1 : 0.3 }} />
             </Grow>
             <Txt tight size={many ? 12 : 13} weight={picked ? 'bold' : undefined} color={picked ? t.ink : t.soft}>{item.label}</Txt>

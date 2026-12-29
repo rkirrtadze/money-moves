@@ -47,17 +47,17 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 | | Way in | What happens |
 | :-- | :-- | :-- |
-| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns into blue waves that follow your voice | Several purchases in one sentence become separate entries, each with its amount and category |
+| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns into blue waves that follow your voice, and recording ends by itself after a pause | Several purchases in one sentence become separate entries, each with its amount and category |
 | ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
-| 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
+| 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice. If the same purchase was also spoken, the app asks whether it is one |
 
 <details>
 <summary><b>Feature highlights</b></summary>
 
 <br />
 
-- **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message at the top.
-- **Learns your categories**: change the category of a name once and the app remembers it.
+- **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message above the bottom bar.
+- **Learns your categories**: change the category of a name once and the app remembers it, and offers to change the older entries of that name too.
 - **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
 - **Spending and income**: both sums stand side by side on the home screen, and the silk behind the columns changes colour where they divide. Tap a sum to see only its side. Statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the whole previous month. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
@@ -173,7 +173,8 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
 | Incoming money | Income |
 | Any of the 42 currencies the National Bank quotes | Spending or income in lari, at the National Bank's rate for that day |
-| Between your own accounts, cash, refunds, currencies without a rate | Skipped, with a note saying so |
+| Refund from a shop | Taken off the purchase it belongs to; skipped with a note if that purchase isn't in the diary |
+| Between your own accounts, cash, currencies without a rate | Skipped, with a note saying so |
 
 iOS doesn't let apps read SMS. In the installed app a Shortcuts automation hands each message over instead:
 

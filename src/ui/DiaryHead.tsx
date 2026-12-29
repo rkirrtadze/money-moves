@@ -24,6 +24,12 @@ export function headSize(top: number, screen: number, hasColumns: boolean, hasSi
   return { columns, full, folded, range: full - folded };
 }
 
+/** სად უნდა დადგეს თავი, თუ სია შუა გზაზე გაჩერდა; null — უკვე ბოლომდეა გაშლილი ან დაკეცილი */
+export function snapHead(y: number, range: number): number | null {
+  'worklet';
+  return y < 1 || y > range - 1 ? null : y < range / 2 ? 0 : range;
+}
+
 /** ცა ყველა გვერდზე ერთი სიმაღლისაა, ცარიელ თვეშიც */
 export const skyHeight = (top: number, screen: number) => Math.round(top + 258 + headSize(top, screen, true, true).columns);
 

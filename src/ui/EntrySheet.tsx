@@ -47,7 +47,8 @@ type Props = {
   from: RowRects | null;
   /** რამდენ ხანში ერთხელ მეორდება */
   period: Period | null;
-  onSave: (e: Expense, period: Period | null) => void;
+  /** closed — „შენახვის“ გარეშე დაიხურა */
+  onSave: (e: Expense, period: Period | null, closed: boolean) => void;
   onDelete: (e: Expense) => void;
 });
 
@@ -56,7 +57,7 @@ export function EntrySheet(props: Props) {
   const t = useTheme();
   const { today, learned, rates, onClose, expense } = props;
   const from = props.expense ? props.from : null;
-  const sheet = useSheet(onClose, from?.row);
+  const base = useSheet(onClose, from?.row);
   const [name, setName] = useState(expense ? expense.name : props.said);
   const [amount, setAmount] = useState(expense ? formatAmount(expense.foreign?.amount ?? expense.amount).replace(/\u00A0/g, '') : '');
   const [note, setNote] = useState(expense ? '' : props.note);
@@ -90,6 +91,26 @@ export function EntrySheet(props: Props) {
   const needsRate = !!rate && !!rate.pending;
   useEffect(() => { if (needsRate) load(day); }, [needsRate, day, load]);
 
+  const change = (closed: boolean) => {
+    if (!expense || parsed === null) return;
+    const foreign = currency && rate ? { currency, amount: parsed, rate: rate.rate, ...(rate.pending && { pending: true }) } : undefined;
+    props.onSave({ ...expense, name: name.trim(), amount: rate ? toLari(parsed, rate.rate) : parsed, foreign, category: shownCategory, date: day }, income ? props.period : period, closed);
+  };
+  /** ერთხელ შენახული ან წაშლილი დახურვისას მეორედ აღარ ინახება */
+  const settled = useRef(false);
+  // ფანჯარა როგორც არ უნდა დაიხუროს, შეცვლილი არ იკარგება. ცარიელი სახელი ან თანხა არ ინახება
+  const sheet = {
+    ...base,
+    close: (down?: boolean) => {
+      const touched = expense && (name.trim() !== expense.name || parsed !== (expense.foreign?.amount ?? expense.amount) || currency !== (expense.foreign?.currency ?? null)
+        || shownCategory !== expense.category || day !== expense.date || (!income && period !== props.period));
+      if (touched && !settled.current && name.trim() && parsed !== null) change(true);
+      settled.current = true;
+      // სხვა დღეზე გადასული ჩანაწერი თავის ძველ ადგილას აღარ არის
+      base.close(down || (!!expense && day !== expense.date));
+    },
+  };
+
   const icon = useRef<ViewRef>(null);
   // სახელი, თანხა და ხატულა თავიანთი რიგიდან მოფრინავს, დანარჩენი მერე ჩნდება
   const appear = useAppear(sheet);
@@ -117,10 +138,9 @@ export function EntrySheet(props: Props) {
     if (expense) {
       if (!name.trim()) { nameField.current?.focus(); return nameShake.run(); }
       if (parsed === null) { amountField.current?.focus(); return amountShake.run(); }
-      const foreign = currency && rate ? { currency, amount: parsed, rate: rate.rate, ...(rate.pending && { pending: true }) } : undefined;
-      props.onSave({ ...expense, name: name.trim(), amount: rate ? toLari(parsed, rate.rate) : parsed, foreign, category: shownCategory, date: date ?? expense.date }, income ? props.period : period);
-      // სხვა დღეზე გადასული ჩანაწერი თავის ძველ ადგილას აღარ არის
-      return sheet.close(day !== expense.date);
+      if (!settled.current) change(false);
+      settled.current = true;
+      return sheet.close();
     }
     if (!items.length) {
       const field = name.trim() ? amountField : nameField;
@@ -162,6 +182,8 @@ export function EntrySheet(props: Props) {
                 returnKeyType="done"
                 maxLength={300}
                 accessibilityLabel={nameLabel}
+                placeholder={income ? 'მაგალითად, ხელფასი' : 'მაგალითად, ყავა'}
+                placeholderTextColor={t.dash}
                 selectionColor={t.accent}
                 maxFontSizeMultiplier={1.2}
                 style={[styles.name, input]}
@@ -221,7 +243,7 @@ export function EntrySheet(props: Props) {
 
           <Animated.View style={[styles.actions, appear]}>
             {expense ? (
-              <Press onPress={() => { props.onDelete(expense); sheet.close(true); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: t.fill }]}>
+              <Press onPress={() => { settled.current = true; props.onDelete(expense); sheet.close(true); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: t.fill }]}>
                 <Icon name="trash" color={t.danger} />
               </Press>
             ) : (

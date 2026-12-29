@@ -1,10 +1,19 @@
 import { fullMoney, money } from './money.ts';
 import { categoryLabel } from './parser/categories.ts';
-import type { SkipReason, SmsResult } from './parser/sms.ts';
+import type { Refund, SkipReason, SmsResult } from './parser/sms.ts';
 import { isIncome } from './summary.ts';
 import type { Expense } from './types.ts';
 
 export const addedLine = (e: Expense): string => `დაემატა: ${e.name} ${isIncome(e) ? '+' : ''}${fullMoney(e)} · ${categoryLabel(e.category)}`;
+
+/** რომელ ყიდვას მოაკლდა დაბრუნებული თანხა */
+export const refundLine = (refund: Refund, before: Expense, after: Expense | null): string =>
+  after
+    ? `დაბრუნდა: ${before.name}, ხარჯში ${fullMoney(after)} დარჩა`
+    : `დაბრუნდა: ${before.name} ${refund.currency ? fullMoney(before) : money(refund.amount)}, ხარჯიდან ამოვიდა`;
+
+/** იმავე სახელის სხვა ჩანაწერები ძველ კატეგორიაში დარჩა */
+export const moreLike = (e: Expense, n: number): string => `„${e.name}“ კიდევ ${n > 1 ? `${n}-ჯერ` : 'ერთხელ'} წერია. იქაც „${categoryLabel(e.category)}“?`;
 
 const SKIPPED: Record<SkipReason, string> = {
   refund: 'დაბრუნებული თანხა', cash: 'ნაღდი ფული', own: 'საკუთარ ანგარიშებს შორის',
