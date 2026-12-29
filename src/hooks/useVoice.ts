@@ -25,6 +25,11 @@ const ERRORS: Record<string, string> = {
 const LISTEN_MS = 100;
 const NOT_HEARD = 'ვერ გავიგე. კიდევ სცადე.';
 
+/** ჩანაწერი შეიძლება სწორედ ახლა დამთავრდა: მაშინ სიჩუმეა */
+function loudness(session: SpeechSession | null): number {
+  try { return session?.level() ?? 0; } catch { return 0; }
+}
+
 export type VoicePhase =
   | { name: 'listening' }
   | { name: 'thinking' }
@@ -38,7 +43,7 @@ export function useVoice({ apiKey, onNeedKey, onText, onUnavailable }: Options) 
   /** დახურვის შემდეგ მოსული პასუხი აღარ გვჭირდება */
   const turn = useRef(0);
 
-  const level = () => { try { return session.current?.level() ?? 0; } catch { return 0; } };
+  const level = () => loudness(session.current);
   const finish = () => {
     if (!session.current) return;
     buzzTap();
@@ -63,27 +68,28 @@ export function useVoice({ apiKey, onNeedKey, onText, onUnavailable }: Options) 
     if (speechNeedsKey && !apiKey) return onNeedKey();
     const mine = ++turn.current;
     const live = () => turn.current === mine;
-    const fail = (code: string) => { if (live()) setPhase({ name: 'problem', text: ERRORS[code] ?? NOT_HEARD }); };
+    // დახურული ჩანაწერის დაგვიანებული პასუხი ახალს არ უნდა შეეხოს
+    const fail = (code: string) => {
+      if (!live()) return;
+      session.current = null;
+      setPhase({ name: 'problem', text: ERRORS[code] ?? NOT_HEARD });
+    };
     buzzTap();
     setPhase({ name: 'listening' });
-    try {
-      const started = await startSpeech({
-        onPartial: () => {},
-        onProcessing: () => { if (live()) setPhase({ name: 'thinking' }); },
-        onFinal: (said) => {
-          session.current = null;
-          if (!live()) return;
-          if (!said.trim()) return setPhase({ name: 'problem', text: NOT_HEARD });
-          const items = onText(said.trim());
-          setPhase(items?.length ? { name: 'done', items } : null);
-        },
-        onError: (code) => { session.current = null; fail(code); },
-      }, apiKey);
-      if (live()) session.current = started;
-      else started?.cancel();
-    } catch {
-      fail('failed');
-    }
+    const started = await startSpeech({
+      onPartial: () => {},
+      onProcessing: () => { if (live()) setPhase({ name: 'thinking' }); },
+      onFinal: (said) => {
+        if (!live()) return;
+        session.current = null;
+        if (!said.trim()) return setPhase({ name: 'problem', text: NOT_HEARD });
+        const items = onText(said.trim());
+        setPhase(items?.length ? { name: 'done', items } : null);
+      },
+      onError: fail,
+    }, apiKey).catch(() => { fail('failed'); return null; });
+    if (live()) session.current = started;
+    else started?.cancel();
   };
 
   /** ჩანაწერი იშლება, Google-ს აღარაფერი ეგზავნება */

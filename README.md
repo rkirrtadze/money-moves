@@ -263,6 +263,8 @@ npm run test:logic   # parser, totals, statistics, migrations
 npm run test:ui      # the screens
 ```
 
+GitHub runs `npm run check` on every pull request.
+
 A new word for a category goes into `src/parser/categories.ts`, a new shop into `src/parser/sms.ts`. Use made-up names and amounts in tests.
 
 ## Troubleshooting

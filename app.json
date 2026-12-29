@@ -49,6 +49,9 @@
       ],
       "./plugins/withSaveSmsIntent"
     ],
+    "experiments": {
+      "reactCompiler": true
+    },
     "owner": "rkirrtadze",
     "extra": {
       "eas": {

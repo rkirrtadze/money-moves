@@ -30,10 +30,12 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => sub.remove();
   }, [onClose]);
-  const item = all[at];
+  /** undefined — ყველა დალაგდა */
+  const item: Expense | undefined = all[at];
   const count = Object.keys(picked).length;
   const next = (done = count) => (at === all.length - 1 && !done ? onClose() : setAt(at + 1));
   const pick = (category: CategoryId) => {
+    if (!item) return;
     buzzTick();
     onPick(item, category);
     setPicked({ ...picked, [item.id]: category });

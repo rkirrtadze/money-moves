@@ -26,8 +26,10 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { onClose(); return true; });
     return () => sub.remove();
   }, [onClose]);
-  const item = all[at];
+  /** undefined — ყველას უპასუხა */
+  const item: Recurring | undefined = all[at];
   const answer = (on: boolean) => {
+    if (!item) return;
     onDecide({ key: item.key, on, period: item.period });
     if (on) setYes(yes + 1);
     // ბოლოზეც „არა“ თუ უთხრა ყველაფერს, სანახავი არაფერია

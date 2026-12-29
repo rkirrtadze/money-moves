@@ -47,7 +47,9 @@ async function generate<T>(key: string, parts: unknown[], schema: unknown): Prom
     },
   };
   let last: unknown;
+  let spent = '';
   for (const model of MODELS) {
+    if (model === spent) continue;
     try {
       const json = await request(`${BASE}${model}:generateContent`, key, body);
       const out = (json.candidates?.[0]?.content?.parts ?? [])
@@ -59,6 +61,7 @@ async function generate<T>(key: string, parts: unknown[], schema: unknown): Prom
       last = e;
       // თავიდან ვცდით მხოლოდ მაშინ, როცა პრობლემა მოდელშია ან მის ლიმიტში
       if (e instanceof GeminiError && (e.code === 'bad-key' || e.code === 'network')) throw e;
+      if (e instanceof GeminiError && e.code === 'limit') spent = model;
     }
   }
   throw last instanceof GeminiError ? last : new GeminiError('failed');

@@ -268,14 +268,3 @@ export function parseSms(input: string, today: string, learned: Record<string, C
   result.items = result.items.filter((e) => !own.has(e.id));
   return result;
 }
-
-/** ტექსტი ბმულიდან: moneymoves://sms?text=… ან Expo Go-ში exp://…/--/sms?text=… */
-export function smsFromUrl(url: string): string | null {
-  const m = /\/sms\/?\?(?:[^#]*&)?text=([^&#]*)/.exec(url);
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[1].replace(/\+/g, ' '));
-  } catch {
-    return null;
-  }
-}

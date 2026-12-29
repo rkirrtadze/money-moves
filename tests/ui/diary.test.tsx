@@ -313,7 +313,7 @@ test('SMS-ები ერთი ღილაკით: გადახდაც
 test('Shortcuts-ის გადმოცემული SMS თავად იწერება და გახსნილ ფანჯარას არ ეხება', async () => {
   await openAdd();
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა');
-  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: Date.now() }]));
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: Date.now() }], []));
   await settle();
   expect(saved()).toEqual([['მაისურაძე ლევანი', 100, 'income']]);
   expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
@@ -323,7 +323,7 @@ test('მთავარი გვერდიდან SMS-ების და�
   await fireEvent.press(screen.getByText('SMS-ები თავად ჩაიწეროს'));
   await settle();
   expect(screen.getByText(/Allow Running When Locked/)).toBeTruthy();
-  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: new Date(2026, 11, 24, 9, 5).getTime() }]));
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: new Date(2026, 11, 24, 9, 5).getTime() }], []));
   await settle();
   expect(screen.getByText('მუშაობს')).toBeTruthy();
   expect(screen.getByText('ბოლო SMS მოვიდა: დღეს, 24 დეკემბერი, 09:05')).toBeTruthy();

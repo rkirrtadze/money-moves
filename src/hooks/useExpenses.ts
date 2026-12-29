@@ -38,7 +38,7 @@ export function useExpenses() {
     if (category) return learn(name, category);
     const key = nameKey(name);
     db.forgetLearned(key);
-    setLearned(({ [key]: _, ...rest }) => rest);
+    setLearned((l) => Object.fromEntries(Object.entries(l).filter(([name]) => name !== key)));
   }, [learn]);
 
   const current = useCallback(() => latest.current, []);

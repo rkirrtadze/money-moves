@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { looksLikeBankSms, parseSms, smsFromUrl, splitMessages } from '../src/parser/sms.ts';
+import { looksLikeBankSms, parseSms, splitMessages } from '../src/parser/sms.ts';
 
 // ფორმატები ნამდვილია, მონაცემები გამოგონილი.
 const TODAY = '2026-12-24';
@@ -61,13 +61,6 @@ test('ჩვეულებრივი ფრაზა SMS-ად არ ით
   for (const s of ['ბენზინი 60 ლარი', 'ყავა 5 და ტაქსი 12', 'გადახდა 20 ლარი', 'ინტერნეტის გადახდა 45 ლარი გუშინ', 'iPhone 16 3000 ლარი', '20 დეკემბერს კინო 25 ლარი', '2026 წლის კალენდარი 15 ლარი'])
     assert.equal(looksLikeBankSms(s), false, s);
   for (const s of [TBC, BOG, BOG_KA]) assert.equal(looksLikeBankSms(s), true);
-});
-
-test('ტექსტი ბმულიდან', () => {
-  for (const base of ['moneymoves://sms', 'exp://192.168.0.5:8081/--/sms'])
-    assert.deepEqual(run(smsFromUrl(`${base}?text=${encodeURIComponent(TBC)}`)!), run(TBC));
-  assert.equal(smsFromUrl('exp://192.168.0.5:8081'), null);
-  assert.equal(smsFromUrl('moneymoves://sms?text=%E0%A4%A'), null);
 });
 
 test('Shortcuts-ის შეგროვებული ტექსტი: „---“ ყოფს უთარიღო შეტყობინებებსაც', () => {

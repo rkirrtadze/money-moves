@@ -1,8 +1,9 @@
+import { useRef } from 'react';
 import { Keyboard } from 'react-native';
 import { readArrived } from '../arrived';
 import { toISO } from '../dates';
 import * as db from '../db';
-import { askCategory } from '../gemini';
+import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
@@ -43,17 +44,18 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     rates.settle().then((fixed) => { for (const [before, after] of fixed) toast.replaceLine(addedLine(before), addedLine(after)); });
   };
 
-  /** უცნობ სიტყვას კატეგორიას Gemini ურჩევს. თუ ვერ შეძლო, ჩანაწერი „სხვაში“ რჩება. */
-  const askAI = async (e: Expense) => {
+  const asker = useRef(askNames());
+  /** უცნობ სახელებს კატეგორიას Gemini ურჩევს. რაზეც ვერ უპასუხა, „სხვაში“ რჩება. */
+  const askAI = (list: Expense[]) => {
     if (!apiKey) return;
-    const category = await askCategory(apiKey, e.name).catch(() => null);
-    if (!category || category === 'other') return;
-    // ამასობაში ჩანაწერი შეიძლება წაიშალა ან ხელით გასწორდა
-    const now = store.current().find((x) => x.id === e.id);
-    if (!now || now.category !== 'other' || now.name !== e.name) return;
-    store.upsert([{ ...now, category }]);
-    store.learn(e.name, category);
-    toast.replaceLine(addedLine(now), addedLine({ ...now, category }));
+    asker.current(apiKey, list, (same, category) => {
+      // ამასობაში ჩანაწერი შეიძლება წაიშალა ან ხელით გასწორდა
+      const now = store.current().filter((e) => e.category === 'other' && same.some((x) => x.id === e.id && x.name === e.name));
+      if (!now.length) return;
+      store.upsert(now.map((e) => ({ ...e, category })));
+      store.learn(now[0].name, category);
+      for (const e of now) toast.replaceLine(addedLine(e), addedLine({ ...e, category }));
+    });
   };
 
   const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored()]);
@@ -95,7 +97,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show(lines, list.length || undo.length ? [{ label: 'გაუქმება', run: back }] : undefined);
     settle();
     // Gemini-ს მხოლოდ მაღაზიის სახელი ეგზავნება, SMS-ის ტექსტი — არასდროს
-    fresh.forEach((p, i) => { if (p.category === null) askAI(list[i]); });
+    askAI(list.filter((_, i) => fresh[i].category === null));
   };
 
   /** ჩასმული SMS-ები */
@@ -143,7 +145,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
       { label: 'გაუქმება', run: () => store.remove(list) },
     ]);
     settle();
-    items.forEach((p, i) => { if (p.category === null && p.name !== NO_NAME) askAI(list[i]); });
+    askAI(list.filter((_, i) => items[i].category === null && items[i].name !== NO_NAME));
     return list;
   };
 

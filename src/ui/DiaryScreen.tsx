@@ -13,7 +13,6 @@ import { useRecurring } from '../hooks/useRecurring';
 import { useRates } from '../hooks/useRates';
 import { useTwins } from '../hooks/useTwins';
 import { useSmsInbox } from '../hooks/useSmsInbox';
-import { useSmsLink } from '../hooks/useSmsLink';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
@@ -78,6 +77,7 @@ export function DiaryScreen() {
   const store = useExpenses();
   const rates = useRates(store);
   const toast = useToast();
+  const { hide: hideToast } = toast;
   const recurring = useRecurring(store.expenses, today);
   const twins = useTwins(store, toast, today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -105,7 +105,6 @@ export function DiaryScreen() {
     onEdit: (expense) => setOpen({ name: 'edit', expense, from: null }),
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
-  useSmsLink(entries.addSms);
   const [lastSms, setLastSms] = useState(db.loadLastSms);
   useSmsInbox((list, files) => {
     const { at } = list[list.length - 1];
@@ -179,7 +178,7 @@ export function DiaryScreen() {
   };
 
   const openAdd = (said = '', note = '') => {
-    toast.hide();
+    hideToast();
     setOpen({ name: 'add', said, note });
   };
   const voice = useVoice({
@@ -193,7 +192,7 @@ export function DiaryScreen() {
     onUnavailable: () => openAdd('', 'აქ ხმის ამოცნობა არ არის. დაწერე, ან კლავიატურის მიკროფონით თქვი.'),
   });
   const listen = () => {
-    toast.hide();
+    hideToast();
     voice.start();
   };
 
@@ -205,18 +204,16 @@ export function DiaryScreen() {
 
   // ერთდროულად ერთი კითხვა: ჯერ ორჯერ ჩაწერილი, მერე კატეგორიის გარეშე დარჩენილები
   const pair = flight.busy ? undefined : twins.list.find((p) => p.said.date.startsWith(month));
-  const cards = useMemo(() => {
-    const unknown = summary.out.items.filter((e) => e.category === 'unknown');
-    const total = unknown.reduce((n, e) => n + e.amount, 0);
-    const regular = month === today.slice(0, 7) && (recurring.suggestions.length > 0 || recurring.list.length > 0);
-    return pair || unknown.length > 1 || regular ? (
-      <>
-        {pair ? <Rise key={pair.said.id} delay={0} y={14} scale={0.96}><TwinCard pair={pair} today={today} onApart={() => twins.keep(pair)} onMerge={() => twins.merge(pair)} /></Rise>
-          : unknown.length > 1 && <UnknownCard count={unknown.length} total={total} share={Math.round((total / summary.out.total) * 100)} onSort={() => { toast.hide(); setOpen({ name: 'unknown', list: unknown }); }} />}
-        {regular && <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />}
-      </>
-    ) : null;
-  }, [pair, summary, month, today, recurring]); // eslint-disable-line react-hooks/exhaustive-deps -- პასუხის ფუნქციები სიას ყოველ ჯერზე თავიდან არ უნდა აწყობდეს
+  const unknown = summary.out.items.filter((e) => e.category === 'unknown');
+  const unknownTotal = unknown.reduce((n, e) => n + e.amount, 0);
+  const regular = month === today.slice(0, 7) && (recurring.suggestions.length > 0 || recurring.list.length > 0);
+  const cards = pair || unknown.length > 1 || regular ? (
+    <>
+      {pair ? <Rise key={pair.said.id} delay={0} y={14} scale={0.96}><TwinCard pair={pair} today={today} onApart={() => twins.keep(pair)} onMerge={() => twins.merge(pair)} /></Rise>
+        : unknown.length > 1 && <UnknownCard count={unknown.length} total={unknownTotal} share={Math.round((unknownTotal / summary.out.total) * 100)} onSort={() => { hideToast(); setOpen({ name: 'unknown', list: unknown }); }} />}
+      {regular && <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />}
+    </>
+  ) : null;
   const editing = open?.name === 'edit' ? decisionFor(open.expense, recurring.decided) : undefined;
 
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
