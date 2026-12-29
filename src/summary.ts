@@ -1,7 +1,6 @@
 import { addMonths, daysIn, monthIn, monthTo } from './dates.ts';
 import { faceOf, type Face } from './faces.ts';
 import { money } from './money.ts';
-import { categoryLabel, type CategoryId } from './parser/categories.ts';
 import type { Expense } from './types.ts';
 
 const sum = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0);
@@ -96,23 +95,4 @@ export function groupByDay(list: Expense[]) {
     else days.push({ date: e.date, total: isIncome(e) ? 0 : e.amount, items: [e] });
   }
   return days;
-}
-
-const cell = (s: string) => {
-  // Excel-მა ფორმულად რომ არ გაუშვას
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-/** ვალუტის სვეტები მხოლოდ მაშინ ჩნდება, როცა საჭიროა. კურსი ცარიელია, თუ ჯერ დროებითია. */
-export function toCSV(list: Expense[], code?: (e: Expense) => string): string {
-  const foreign = list.some((e) => e.foreign);
-  const rows = [...list]
-    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .map(({ foreign: f, ...e }) => [
-      e.date, cell(e.name), (e.amount / 100).toFixed(2), cell(categoryLabel(e.category as CategoryId)),
-      ...(code ? [code(e)] : []),
-      ...(foreign ? [f?.currency ?? '', f ? (f.amount / 100).toFixed(2) : '', f && !f.pending ? f.rate : ''] : []),
-    ].join(','));
-  return [`თარიღი,დასახელება,თანხა,კატეგორია${code ? ',კოდი' : ''}${foreign ? ',ვალუტა,ვალუტით,კურსი' : ''}`, ...rows].join('\n');
 }

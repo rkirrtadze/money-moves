@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -5,7 +6,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as db from '../db';
-import { useClipboard } from '../hooks/useClipboard';
 import { useEntries } from '../hooks/useEntries';
 import { useExpenses } from '../hooks/useExpenses';
 import { useFlight } from '../hooks/useFlight';
@@ -96,14 +96,15 @@ export function DiaryScreen() {
   }, [store.expenses, waiting, month, today]);
   const expected = useMemo(() => waiting.filter((e) => e.date.startsWith(month)).map(faceOf), [waiting, month]);
 
-  const clipboard = useClipboard({
-    store, toast,
-    add: (text) => {
-      const list = entries.add(text);
-      if (list) flight.run(list, [{ x: width / 2, y: stage.height * 0.7 }], CLOSE_MS);
-      return list !== null;
-    },
-  });
+  /** ცარიელი პასუხი ნიშნავს, რომ ჩაისვა; სხვა შემთხვევაში აბრუნებს, რა უთხრას მომხმარებელს */
+  const paste = async (): Promise<string> => {
+    const text = (await Clipboard.getStringAsync().catch(() => '')).trim();
+    if (!text) return 'ჩასასმელი ტექსტი არ არის. ჯერ SMS დააკოპირე.';
+    const list = entries.add(text);
+    if (!list) return 'დაკოპირებულ ტექსტში თანხა ვერ ვიპოვე.';
+    flight.run(list, [{ x: width / 2, y: stage.height * 0.7 }], CLOSE_MS);
+    return '';
+  };
 
   // აპის გახსნისას სვეტები იზრდება; ჩანართზე გადასვლისას გვერდი დაჭერილი ღილაკის მხრიდან შემოდის
   const [opening, setOpening] = useState(true);
@@ -212,7 +213,7 @@ export function DiaryScreen() {
               where(icon, stage.left).then((from) => flight.run(list, [from], CLOSE_MS));
               return list.length > 0;
             }}
-            onPaste={clipboard.paste}
+            onPaste={paste}
             onClose={closeOpen}
           />
         )}
@@ -251,17 +252,11 @@ export function DiaryScreen() {
           <SettingsSheet
             start={open.page}
             apiKey={apiKey}
-            month={month}
-            count={store.expenses.length}
-            monthCount={summary.list.length}
             today={today}
             lastSms={lastSms}
             recurring={recurring.list.length}
             onRecurring={() => setOpen({ name: 'recurring' })}
             onKey={setApiKey}
-            onCSV={() => clipboard.copyMonth(summary.list)}
-            onBackup={clipboard.backup}
-            onRestore={clipboard.restore}
             onClose={closeOpen}
           />
         )}

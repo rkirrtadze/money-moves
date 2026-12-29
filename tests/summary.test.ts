@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAmount, parseAmount } from '../src/money.ts';
-import { comparison, groupByDay, monthSummary, monthTotals, toCSV } from '../src/summary.ts';
+import { comparison, groupByDay, monthSummary, monthTotals } from '../src/summary.ts';
 import type { Expense } from '../src/types.ts';
 
 const e = (date: string, amount: number, name = 'ყავა'): Expense => ({ id: date + amount, name, amount, category: 'cafe', date, createdAt: amount });
@@ -11,11 +11,6 @@ test('მიმდინარე თვე წინა თვის იმა�
   assert.equal(monthSummary(all, '2026-12', '2026-12-23').out.prev, 200);
   assert.equal(monthSummary(all, '2026-12', '2027-01-05').out.prev, 600);
   assert.equal(monthSummary([e('2025-12-31', 700)], '2026-01', '2026-02-01').out.prev, 700);
-});
-
-test('CSV', () => {
-  assert.equal(toCSV([e('2026-12-02', 550, 'პური, ყველი'), e('2026-12-01', 6000, '=1+1')]),
-    "თარიღი,დასახელება,თანხა,კატეგორია\n2026-12-01,'=1+1,60.00,კაფე და რესტორანი\n2026-12-02,\"პური, ყველი\",5.50,კაფე და რესტორანი");
 });
 
 test('თანხის ფორმატი', () => {

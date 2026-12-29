@@ -62,7 +62,6 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
-- **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
 - **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
 - **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
 
@@ -125,7 +124,7 @@ npm run publish:phone           # after every change
 Then open `exp://u.expo.dev/<projectId>?channel-name=phone` on the phone. Expo Go opens a published project only for the account that owns it, so sign in there with the same one.
 
 > [!NOTE]
-> Expo Go keeps the published app's data apart from the one started from the computer. Make a backup in Settings and restore it in the other one.
+> Expo Go keeps the published app's data apart from the one started from the computer.
 
 ## Install it as a real app
 
@@ -187,7 +186,7 @@ In Expo Go, copy the messages and paste them together.
 
 | | Where it is |
 | :-- | :-- |
-| 📒 **The diary** | In SQLite on the phone. There is no account and no sync, so a backup is up to you |
+| 📒 **The diary** | In SQLite on the phone. There is no account, sync or backup yet: deleting the app deletes the diary |
 | 💬 **SMS text** | Read on the phone and not sent anywhere. What Shortcuts hands over is deleted once it is in the diary |
 | 🎙️ **Recordings** | Sent to Gemini with your own key, only to be turned into text |
 | 🏷️ **Unknown names** | A shop's name the app doesn't know goes to Gemini to choose a category; amounts and the diary don't |
@@ -200,7 +199,7 @@ In Expo Go, copy the messages and paste them together.
 flowchart TB
     UI["<b>src/ui</b><br/>screens, sheets, motion"]
     Hooks["<b>src/hooks</b><br/>state and actions"]
-    Logic["<b>src</b>: parser · summary · stats · backup<br/>plain functions, no React"]
+    Logic["<b>src</b>: parser · summary · stats<br/>plain functions, no React"]
     Data["<b>src/db</b><br/>SQLite and migrations"]
     AI["<b>src/speech · src/gemini</b><br/>recording and recognition"]
     UI --> Hooks
@@ -253,7 +252,7 @@ Three rules that keep old data safe:
 npm start            # Expo Go
 npm run web          # a quick look in the browser
 npm run check        # types, ESLint and all tests
-npm run test:logic   # parser, totals, statistics, backup, migrations
+npm run test:logic   # parser, totals, statistics, migrations
 npm run test:ui      # the screens
 ```
 

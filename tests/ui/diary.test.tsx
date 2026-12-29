@@ -133,18 +133,6 @@ test('ხმა: ნათქვამი იწერება, გაუქმ
   expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
 });
 
-test('ბუფერიდან ასლი აღდგება, მეორედ აღარ მეორდება', async () => {
-  jest.mocked(Clipboard.getStringAsync).mockResolvedValue('თარიღი,დასახელება,თანხა,კატეგორია,კოდი\n2026-12-20,პური,2.50,მარკეტი,');
-  await openAdd();
-  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
-  await waitFor(() => expect(saved()).toEqual([['პური', 250, 'market']]));
-  await settle();
-  await openAdd();
-  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
-  await waitFor(() => expect(screen.getByText('უკვე იყო: 1')).toBeTruthy());
-  expect(saved()).toHaveLength(1);
-});
-
 test('შეტყობინება თავისით ქრება, მიკროფონი გასაღების გარეშე პარამეტრებს ხსნის', async () => {
   await type('ყავა 5');
   expect(screen.getByText(/^დაემატა: ყავა/)).toBeTruthy();

@@ -1,7 +1,6 @@
 // Lucide-ის ხატულები (lucide.dev, ISC ლიცენზია): მხოლოდ ისინი, რომლებსაც აპი იყენებს.
 export const ICONS = {
   'plus': 'M5 12h14 M12 5v14',
-  'arrow-down-left': 'M17 7 7 17 M17 17H7V7',
   'chevron-left': 'M15 18l-6-6 6-6',
   'chevron-right': 'M9 18l6-6-6-6',
   'mic': 'M12 19v3 M19 10v2a7 7 0 0 1-14 0v-2 M12 2h0a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3v-7a3 3 0 0 1 3 -3z',
