@@ -1,6 +1,7 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { addDays, clock, dayTitle, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
@@ -69,8 +70,8 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
         <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={[styles.page, page && styles.inner]}>
           {page === null && (
             <>
-              <Option face="telecom" icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" on={apiKey ? 'ჩართულია' : null} off="ჩართე" onPress={() => setPage('voice')} />
-              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} on={last ? 'მუშაობს' : null} off="დააყენე" onPress={() => setPage('sms')} />
+              <Option face="telecom" icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
+              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
@@ -223,23 +224,38 @@ function Note({ children }: { children: ReactNode }) {
   return <Txt size={14} color={t.soft}>{children}</Txt>;
 }
 
-function Option({ face, icon, title, note, on, off, onPress }: {
+/** მწვანე ნიშანი: შემობრუნებით ხტება ადგილზე */
+function Tick({ delay }: { delay: number }) {
+  return (
+    <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring style={[styles.tick, { boxShadow: '0px 4px 12px rgba(44,138,88,0.35)' }]}>
+      <Svg width={28} height={28} viewBox="0 0 28 28" aria-hidden>
+        <Defs>
+          <LinearGradient id="tick" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#4FC48A" />
+            <Stop offset="1" stopColor="#23784C" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={14} cy={14} r={14} fill="url(#tick)" />
+        <Path d="M8.4 14.6l3.8 3.8 7.6-8" stroke="#FFFFFF" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </Rise>
+  );
+}
+
+function Option({ face, icon, title, note, done, delay, onPress }: {
   face: Face; icon: IconName; title: string; note: string;
-  /** ნიშანი, როცა მუშაობს; null — ჯერ არ არის ჩართული და off წერია */
-  on: string | null; off: string; onPress: () => void;
+  /** უკვე მუშაობს */
+  done: boolean; /** როდის გამოჩნდეს ნიშანი */ delay: number; onPress: () => void;
 }) {
   const t = useTheme();
   return (
-    <Press onPress={onPress} accessibilityRole="button" style={styles.option}>
+    <Press onPress={onPress} accessibilityRole="button" accessibilityValue={{ text: done ? 'ჩართულია' : 'არ არის ჩართული' }} style={styles.option}>
       <View style={styles.circle}><Tint face={face} radius={24} /><Icon name={icon} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
       </View>
-      <View style={[styles.badge, { backgroundColor: on ? t.incomeBg : t.accentBg }]}>
-        {on && <Icon name="check" size={13} width={3} color={t.income} />}
-        <Txt tight size={13} weight="semibold" color={on ? t.income : t.accentInk}>{on ?? off}</Txt>
-      </View>
+      {done ? <Tick delay={delay} /> : <View style={[styles.tick, styles.todo, { borderColor: t.dash }]} />}
       <Icon name="chevron-right" size={18} color={t.soft} />
     </Press>
   );
@@ -282,7 +298,8 @@ const styles = StyleSheet.create({
   inner: { paddingTop: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
   circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28, borderRadius: 14, paddingHorizontal: 10 },
+  tick: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  todo: { borderWidth: 1.5, borderStyle: 'dashed' },
   works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   field: { height: 56, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },

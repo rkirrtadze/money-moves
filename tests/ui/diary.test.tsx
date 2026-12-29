@@ -289,15 +289,15 @@ test('რეგულარული ახალ თვეში პირვ�
 });
 
 test('პარამეტრებში ჩანს, რა მუშაობს', async () => {
+  const state = (title: RegExp) => screen.getByRole('button', { name: title }).props.accessibilityValue.text;
   await fireEvent.press(screen.getByLabelText('პარამეტრები'));
-  expect(screen.getByText('ჩართე')).toBeTruthy();
-  expect(screen.getByText('დააყენე')).toBeTruthy();
+  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['არ არის ჩართული', 'არ არის ჩართული']);
   await screen.unmount();
   jest.mocked(SecureStore.getItem).mockReturnValue('key');
   db.saveLastSms(new Date(2026, 11, 24, 9, 5).getTime());
   await render(<DiaryScreen />);
   await fireEvent.press(screen.getByLabelText('პარამეტრები'));
-  expect(screen.getByText('ჩართულია')).toBeTruthy();
+  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['ჩართულია', 'ჩართულია']);
   expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
 });
 
