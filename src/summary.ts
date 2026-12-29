@@ -1,4 +1,4 @@
-import { addMonths, daysIn, monthIn, monthTo } from './dates.ts';
+import { addMonths, daysIn, monthIn, monthOn } from './dates.ts';
 import { faceOf, type Face } from './faces.ts';
 import { money } from './money.ts';
 import type { Expense } from './types.ts';
@@ -14,7 +14,7 @@ export const kindOf = (e: Expense): Kind => (isIncome(e) ? 'in' : 'out');
 export type Side = {
   items: Expense[];
   total: number;
-  /** წინა თვე, მიმდინარე თვისთვის იმავე რიცხვამდე */
+  /** მთლიანი წინა თვე */
   prev: number;
   /** კლებით; ბოლოში ისინიც, რომლებიც მხოლოდ წინა თვეში იყო */
   faces: { face: Face; total: number; prev: number; count: number }[];
@@ -40,9 +40,7 @@ export function monthSummary(entries: Expense[], month: string, today: string) {
   const day = today.slice(8);
   const list = entries.filter((e) => e.date.startsWith(month)).sort(newestFirst);
   const before = entries.filter((e) => e.date.startsWith(prevMonth));
-  // მიმდინარე თვეს წინა თვის იმავე რიცხვამდე ვადარებთ, თორემ თვის დასაწყისში ყოველთვის „ნაკლები“ იქნებოდა.
-  const sameDays = before.filter((e) => !isCurrent || e.date.slice(8) <= day);
-  const of = (kind: Kind) => side(list.filter((e) => kindOf(e) === kind), sameDays.filter((e) => kindOf(e) === kind));
+  const of = (kind: Kind) => side(list.filter((e) => kindOf(e) === kind), before.filter((e) => kindOf(e) === kind));
   const out = of('out');
   const daysCounted = isCurrent ? Number(day) : daysIn(month);
 
@@ -72,18 +70,15 @@ export function monthTotals(entries: Expense[], today: string): { month: string;
   return months;
 }
 
-const amountLess = (diff: number) => `${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}`;
-/** „1–24 ნოემბერს“ ან „ნოემბერში“ */
-export const prevPeriod = ({ prevMonth, isCurrent }: Summary, today: string) =>
-  isCurrent ? `${Number(today.slice(8)) > 1 ? '1–' : ''}${Number(today.slice(8))} ${monthTo(prevMonth)}` : monthIn(prevMonth);
-
-/** რა შეიცვალა წინა თვესთან; ცარიელია, თუ შესადარებელი არაფერია. */
-export function comparison(summary: Summary, kind: Kind, today: string): { diff: number; text: string } | null {
-  const { total, prev } = summary[kind];
+/**
+ * წინა თვესთან, ყოველთვის მთლიანთან. სანამ თვე გრძელდება, მხოლოდ მისი ჯამი ჩანს: დაწყებულ თვეზე „ნაკლები“ არაფერს ნიშნავს.
+ * ცარიელია, თუ შესადარებელი არაფერია.
+ */
+export function comparison({ total, prev, prevMonth, isCurrent }: { total: number; prev: number; prevMonth: string; isCurrent: boolean }): { diff: number; text: string } | null {
   if (!prev) return null;
+  if (isCurrent) return { diff: 0, text: `${monthIn(prevMonth)} სულ ${money(prev)}` };
   const diff = total - prev;
-  const period = prevPeriod(summary, today);
-  return { diff, text: diff ? `${amountLess(diff)}, ვიდრე ${period}` : `იმდენივე, რამდენიც ${period}` };
+  return { diff, text: diff ? `${monthOn(prevMonth)} ${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}` : `იმდენივე, რამდენიც ${monthIn(prevMonth)}` };
 }
 
 /** დღის ჯამშიც მხოლოდ დანახარჯია */

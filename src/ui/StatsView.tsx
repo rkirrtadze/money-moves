@@ -32,7 +32,7 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
   const still = useReducedMotion();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => ({ top: () => list.current?.scrollTo({ y: 0, animated: !still }) }), [still]);
-  const { month, prevMonth, isCurrent, perDay, out } = summary;
+  const { month, prevMonth, perDay, out } = summary;
   const s = useMemo(() => monthStats(out.items, month, today), [out.items, month, today]);
 
   // განყოფილების დიაგრამები მაშინ იზრდება, როცა ეკრანზე ჩნდება
@@ -86,7 +86,7 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
 
         <Section
           title={compared ? 'წინა თვესთან შედარებით' : 'კატეგორიები'}
-          note={compared ? `ფერადი ზოლი ${monthName(month)}ა, ნაცრისფერი ${monthName(prevMonth)}${isCurrent ? `, 1–${Number(today.slice(8))} რიცხვი` : ''}.` : undefined}
+          note={compared ? `ფერადი ზოლი ${monthName(month)}ა, ნაცრისფერი ${monthName(prevMonth)}.` : undefined}
           seen={seen}
         >
           {(play) => out.faces.map((f, i) => (
@@ -134,13 +134,10 @@ export function StatsView({ ref, today, summary, top, bottom, height, width, sky
 function Hero({ summary }: { summary: Summary }) {
   const t = useTheme();
   const [picked, setDay] = useState<number | null>(null);
-  const { month, line, prevLine, out } = summary;
+  const { month, line, out } = summary;
   const day = picked === null ? null : Math.min(picked, line.length);
   const value = day === null ? out.total : line[day - 1];
-  const before = day === null ? 0 : prevLine[Math.min(day, prevLine.length) - 1] ?? 0;
-  const diff = value - before;
-  const label = day === null ? `${monthOf(month)} ხარჯი`
-    : `${day > 1 ? '1–' : ''}${day} ${monthName(month)}${before ? `, ${diff > 0 ? '+' : '−'}${money(Math.abs(diff))}` : ''}`;
+  const label = day === null ? `${monthOf(month)} ხარჯი` : `${day > 1 ? '1–' : ''}${day} ${monthName(month)}`;
   const [whole, cents] = formatAmount(value).split('.');
   return (
     <View>

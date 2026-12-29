@@ -27,7 +27,6 @@ export const skyHeight = (top: number, screen: number) => headSize(top, screen, 
 
 type Props = {
   summary: Summary;
-  today: string;
   kind: Kind | null;
   columns: Column[];
   size: ReturnType<typeof headSize>;
@@ -51,12 +50,12 @@ type Props = {
 };
 
 /** დღიურის თავი: ჯამი, შედარება, ხარჯი/შემოსავალი და სვეტები. სიის ჩამოწევისას ზედა ზოლში იკეცება. */
-export function DiaryHead({ summary, today, kind, columns, size, top, width, pill, scroll, sky, opening, selected, landed, strip, incomeBadge, onKind, onSelect, onStrip }: Props) {
+export function DiaryHead({ summary, kind, columns, size, top, width, pill, scroll, sky, opening, selected, landed, strip, incomeBadge, onKind, onSelect, onStrip }: Props) {
   const t = useTheme();
   const shown = kind ?? 'out';
   const income = shown === 'in';
   const { total } = summary[shown];
-  const change = comparison(summary, shown, today);
+  const change = comparison({ ...summary, ...summary[shown] });
   const [totalWidth, setTotalWidth] = useState(0);
 
   const p = useDerivedValue(() => Math.max(0, Math.min(1, scroll.get() / size.range)));
@@ -121,7 +120,7 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
         <Animated.View style={[styles.legend, { top: top + 228 }, pinned]} aria-hidden>
           <Animated.View style={[styles.legendRow, fading]}>
             <View style={[styles.swatch, { borderColor: t.dash }]} />
-            <Txt tight size={12} color={t.softOnSky}>{monthName(summary.prevMonth)}{summary.isCurrent ? `, 1–${Number(today.slice(8))}` : ''}</Txt>
+            <Txt tight size={12} color={t.softOnSky}>{monthName(summary.prevMonth)}</Txt>
           </Animated.View>
         </Animated.View>
       )}

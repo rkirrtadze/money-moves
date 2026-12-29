@@ -28,10 +28,11 @@ export const MONTHS = [
 export const WEEKDAYS = ['კვირა', 'ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი'];
 
 export const monthName = (month: string) => MONTHS[Number(month.slice(5, 7)) - 1];
-/** ბრუნვები: „დეკემბრის“, „დეკემბერს“, „დეკემბერში“ */
+/** ბრუნვები: „დეკემბრის“, „დეკემბერს“, „დეკემბერში“, „დეკემბერზე“ */
 export const monthOf = (month: string) => monthName(month).replace(/ი$/, '').replace(/(ბერ|ვალ|ვარ)$/, (s) => s[0] + s[2]) + (/ო$/.test(monthName(month)) ? 'ს' : 'ის');
 export const monthTo = (month: string) => `${monthName(month).replace(/ი$/, '')}ს`;
 export const monthIn = (month: string) => `${monthName(month).replace(/ი$/, '')}ში`;
+export const monthOn = (month: string) => `${monthName(month).replace(/ი$/, '')}ზე`;
 export const daysIn = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
 export const monthTitle = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
 

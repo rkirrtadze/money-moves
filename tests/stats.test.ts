@@ -28,8 +28,7 @@ test('კატეგორიის და სახელის ექვს�
   ];
   const cafe = topicMonths(list, { face: 'cafe' }, '2026-12', '2026-12-15');
   assert.deepEqual(cafe.map((m) => m.month), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
-  // წინა თვე იმავე რიცხვამდე: 20 ნოემბერი არ ითვლება
-  assert.deepEqual([cafe[5].total, cafe[5].prev, cafe[4].total], [800, 400, 1300]);
+  assert.deepEqual([cafe[5].total, cafe[5].prev, cafe[4].total], [800, 1300, 1300]);
   assert.deepEqual(cafe[5].items.map((i) => i.date), ['2026-12-10', '2026-12-02']);
   assert.equal(topicMonths(list, { face: 'cafe', name: 'SPAR' }, '2026-12', '2026-12-15')[5].total, 1500);
   // ძველი თვიდან გახსნილი გვერდი იმ თვეზე მთავრდება

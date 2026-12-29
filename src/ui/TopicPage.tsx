@@ -6,6 +6,7 @@ import { dayTitle, monthName, monthTitle, WEEKDAYS } from '../dates';
 import { faceLabel } from '../faces';
 import { formatAmount, money } from '../money';
 import { topicMonths, type Topic } from '../stats';
+import { comparison } from '../summary';
 import type { Expense } from '../types';
 import { skyHeight } from './DiaryHead';
 import { FaceCircle } from './Face';
@@ -37,7 +38,8 @@ export function TopicPage({ ref, topic, entries, month, today, stage, onOpen, on
   const months = useMemo(() => topicMonths(entries, topic, month, today), [entries, topic, month, today]);
   const [picked, setPicked] = useState(month);
   const [all, setAll] = useState(false);
-  const { items, total, prev } = months.find((m) => m.month === picked) ?? months[months.length - 1];
+  const shownMonth = months.find((m) => m.month === picked) ?? months[months.length - 1];
+  const { items, total } = shownMonth;
   const max = Math.max(1, ...months.map((m) => m.total));
   const title = topic.name ?? faceLabel(topic.face);
 
@@ -74,12 +76,11 @@ export function TopicPage({ ref, topic, entries, month, today, stage, onOpen, on
   const onScroll = useAnimatedScrollHandler((e) => { hide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60))); });
   const veil = useAnimatedStyle(() => ({ opacity: hide.get() }));
 
-  const isCurrent = today.startsWith(picked);
   const day = Number(today.slice(8));
   const name = picked.slice(0, 4) === today.slice(0, 4) ? monthName(picked) : monthTitle(picked);
-  const period = isCurrent ? `${day > 1 ? '1–' : ''}${day} ${name}` : name;
-  const diff = total - prev;
-  const note = !prev ? period : `${period}, ${diff ? `წინა თვეზე ${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}` : 'იმდენივე, რამდენიც წინა თვეში'}`;
+  const period = shownMonth.isCurrent ? `${day > 1 ? '1–' : ''}${day} ${name}` : name;
+  const change = comparison(shownMonth);
+  const note = change ? `${period}, ${change.text}` : period;
   const [whole, cents] = formatAmount(total).split('.');
   const shown = all || items.length <= FEW + 1 ? items : items.slice(0, FEW);
   return (

@@ -185,7 +185,6 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
         ListHeaderComponent={(
           <DiaryHead
             summary={summary}
-            today={today}
             kind={kind}
             columns={columns}
             size={size}

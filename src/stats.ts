@@ -51,8 +51,7 @@ export function topicMonths(entries: Expense[], { face, name }: Topic, month: st
   return Array.from({ length: SPAN }, (_, i) => {
     const m = addMonths(last, i - SPAN + 1);
     const items = own.filter((e) => e.date.startsWith(m));
-    // მიმდინარე თვეს წინა თვის იმავე რიცხვამდე ვადარებთ
-    const before = own.filter((e) => e.date.startsWith(addMonths(m, -1)) && (m !== current || e.date.slice(8) <= today.slice(8)));
-    return { month: m, items, total: sum(items), prev: sum(before) };
+    const prevMonth = addMonths(m, -1);
+    return { month: m, prevMonth, isCurrent: m === current, items, total: sum(items), prev: sum(own.filter((e) => e.date.startsWith(prevMonth))) };
   });
 }

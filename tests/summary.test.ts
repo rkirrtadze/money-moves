@@ -6,9 +6,9 @@ import type { Expense } from '../src/types.ts';
 
 const e = (date: string, amount: number, name = 'ყავა'): Expense => ({ id: date + amount, name, amount, category: 'cafe', date, createdAt: amount });
 
-test('მიმდინარე თვე წინა თვის იმავე რიცხვამდე დარდება', () => {
+test('თვე მთლიან წინა თვეს დარდება', () => {
   const all = [e('2026-12-01', 100), e('2026-11-10', 200), e('2026-11-28', 400)];
-  assert.equal(monthSummary(all, '2026-12', '2026-12-23').out.prev, 200);
+  assert.equal(monthSummary(all, '2026-12', '2026-12-23').out.prev, 600);
   assert.equal(monthSummary(all, '2026-12', '2027-01-05').out.prev, 600);
   assert.equal(monthSummary([e('2025-12-31', 700)], '2026-01', '2026-02-01').out.prev, 700);
 });
@@ -23,7 +23,7 @@ test('დღიური საშუალო, კატეგორიის �
   const all = [e('2026-12-01', 2300), e('2026-11-10', 200), e('2026-11-28', 400), e('2026-08-02', 100)];
   const s = monthSummary(all, '2026-12', '2026-12-23');
   assert.equal(s.perDay, 100);
-  assert.equal(s.out.faces[0].prev, 200);
+  assert.equal(s.out.faces[0].prev, 600);
   assert.deepEqual(monthTotals(all, '2026-12-23').map((b) => [b.month, b.total]), [['2026-08', 100], ['2026-09', 0], ['2026-10', 0], ['2026-11', 600], ['2026-12', 2300]]);
   assert.equal(monthSummary(all, '2026-11', '2026-12-23').perDay, 20);
   assert.equal(s.line.length, 23);
@@ -35,11 +35,11 @@ test('დღიური საშუალო, კატეგორიის �
 });
 
 test('შედარების ტექსტი', () => {
-  const text = (list: Expense[], month: string, today: string) => comparison(monthSummary(list, month, today), 'out', today)?.text.replaceAll('\u00A0', ' ');
+  const text = (list: Expense[], month: string, today: string) => ((s) => comparison({ ...s, ...s.out })?.text)(monthSummary(list, month, today))?.replaceAll('\u00A0', ' ');
   const all = [e('2026-12-01', 300), e('2026-11-01', 200)];
-  assert.equal(text(all, '2026-12', '2026-12-24'), '1 ₾-ით მეტი, ვიდრე 1–24 ნოემბერს');
-  assert.equal(text(all, '2026-12', '2027-01-02'), '1 ₾-ით მეტი, ვიდრე ნოემბერში');
-  assert.equal(text([e('2026-12-01', 200), all[1]], '2026-12', '2026-12-01'), 'იმდენივე, რამდენიც 1 ნოემბერს');
+  assert.equal(text(all, '2026-12', '2026-12-24'), 'ნოემბერში სულ 2 ₾');
+  assert.equal(text(all, '2026-12', '2027-01-02'), 'ნოემბერზე 1 ₾-ით მეტი');
+  assert.equal(text([e('2026-12-01', 200), all[1]], '2026-12', '2027-01-01'), 'იმდენივე, რამდენიც ნოემბერში');
   assert.equal(text([all[0]], '2026-12', '2026-12-24'), undefined);
 });
 

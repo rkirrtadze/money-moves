@@ -60,7 +60,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Learns your categories**: change the category of a name once and the app remembers it.
 - **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
 - **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
-- **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
+- **Month against month**: a dashed outline on each column shows the same category in the whole previous month. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
 - **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
