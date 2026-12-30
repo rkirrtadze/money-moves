@@ -46,7 +46,7 @@ const PASTEL: Record<Face, [lightTop: string, lightBottom: string, darkTop: stri
   fun: ['#E4DBFF', '#CCB7FF', '#685A87', '#41355B', '#BCA5F1'],
   gifts: ['#FFE8B4', '#FDC51C', '#7C5E00', '#4E3A00', '#DFAC00'],
   transfer: ['#F3F7C8', '#DCE46B', '#676B27', '#404304', '#BDC651'],
-  transferIn: ['#F3F7C8', '#DCE46B', '#676B27', '#404304', '#BDC651'],
+  transferIn: ['#E0F7E8', '#B5E0C4', '#526A5A', '#2E4335', '#97C0A5'],
   other: ['#E7E9EC', '#C9CDD2', '#616367', '#3B3D40', '#B1B4BA'],
   unknown: ['#EDEDF0', '#D0D0D6', '#636366', '#3D3D3F', '#B4B4B9'],
   salary: ['#CBF4D9', '#93E0B0', '#436F54', '#1F4630', '#7DC79A'],

@@ -1,4 +1,5 @@
 კატეგორიების 3D ხატულები: Microsoft Fluent Emoji (https://github.com/microsoft/fluentui-emoji), MIT ლიცენზია.
+transfer.webp და transferIn.webp: Dollar banknote, რომელსაც ისრის ნიშანი ჩვენ დავამატეთ.
 
 MIT License. Copyright (c) Microsoft Corporation.
 
