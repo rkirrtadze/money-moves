@@ -17,14 +17,8 @@ const RULES = {
   bolt: [/\bbolt(?:food|(?![a-z]|\.new))/, 'ბოლტ'],
   yandex: [/\byandex/, 'იანდექს'],
   uber: [/\buber\b/, 'უბერ'],
-  nikora: [/\bnikora/, 'ნიკორა'],
-  nabiji: [/\bori ?nabiji|(?:^|\W)2 ?nabiji/, 'ორინაბიჯ'],
   carrefour: [/carrefour/, 'კარფურ'],
   spar: [/\bspar\b/, 'სპარ'],
-  agrohub: [/agro ?hub/, 'აგროჰაბ'],
-  magniti: [/\bmagniti\b/, 'მაგნიტ'],
-  europroduct: [/euro ?product/, 'ევროპროდუქტ'],
-  goodwill: [/\bgood ?will\b/, 'გუდვილ'],
   wissol: [/wissol|\bvisol/, 'ვისოლ'],
   socar: [/\bsocar\b/, 'სოკარ'],
   gulf: [/\bgulf\b/, 'გალფ'],
@@ -33,18 +27,9 @@ const RULES = {
   magti: [/\bmagti|mag_fttp/, 'მაგთი მაგთიკომ'],
   silknet: [/silknet|geocell/, 'სილქნეტ'],
   cellfie: [/cellfie|\bbeeline/, 'სელფი'],
-  telasi: [/\btelasi\b/, 'თელას'],
-  psp: [/\bpsp\b/, 'პსპ'],
-  gpc: [/\bgpc\b/, 'ჯიპისი'],
-  aversi: [/\baversi/, 'ავერსი'],
-  pharmadepot: [/pharma ?depot/, 'ფარმადეპო'],
-  gorgia: [/\bgorgia\b/, 'გორგია'],
   jysk: [/\bjysk\b/, 'ჯისკ'],
   ikea: [/\bikea\b/, 'იკეა'],
   zoommer: [/\bzoommer/, 'ზუმერ'],
-  elitelectronics: [/elite? ?electr/, 'ელიტელექტრონიქს'],
-  alta: [/^alta\b/, 'ალტა'],
-  megatechnica: [/mega ?te(?:ch|k)ni[ck]a/, 'მეგატექნიკა'],
   zara: [/\bzara\b/, 'ზარა'],
   handm: [/\bh ?& ?m\b/],
   lcw: [/\blc ?waikiki|\blcw\b/, 'ვაიკიკი'],
@@ -93,7 +78,7 @@ const isForm = (word: string, stem: string) => word.startsWith(stem) && SUFFIX.t
 
 function find(name: string): Brand | null {
   const text = name.toLowerCase();
-  const words = text.replace(/(?:ორი|2)\s+(?=ნაბიჯ)/g, 'ორი').replace(/2(?=ნაბიჯ)/g, 'ორი').split(/[^ა-ჰ]+/).filter(Boolean);
+  const words = text.split(/[^ა-ჰ]+/).filter(Boolean);
   return LIST.find(({ latin, stems }) => latin.test(text) || stems.some((s) => words.some((w) => isForm(w, s))))?.brand ?? null;
 }
 
