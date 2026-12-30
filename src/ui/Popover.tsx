@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { monthIn } from '../dates';
-import { faceLabel } from '../faces';
+import { faceLabel, isIncomeFace } from '../faces';
 import { money } from '../money';
 import type { Side } from '../summary';
 import { COLUMN } from './Columns';
@@ -18,7 +18,7 @@ export function Popover({ item, total, prevMonth, x, top, width, onTopic }: {
 }) {
   const t = useTheme();
   // გვერდი მხოლოდ ხარჯს აჩვენებს
-  const income = item.face === 'income' || item.face === 'salary';
+  const income = isIncomeFace(item.face);
   const right = x + COLUMN.width + GAP;
   // მეორე სვეტს მარცხნივ ადგილი თითქმის არ აქვს, ამიტომ ბარათი იქ ჩნდება, სადაც მეტი ეტევა
   const space = width - right - 8;

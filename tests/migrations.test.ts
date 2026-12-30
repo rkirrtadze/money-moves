@@ -50,3 +50,25 @@ test('შემდეგი ნაბიჯი მხოლოდ ერთხ�
   assert.equal(version(), next.length);
   assert.equal(count(sqlite), 1);
 });
+
+test('ძველი გადარიცხვები ახალ კატეგორიაში გადადის', () => {
+  const { sqlite, db } = open();
+  migrate(db, MIGRATIONS.slice(0, 4));
+  const rows: [id: string, name: string, before: string, after: string][] = [
+    ['sms-1', 'გადარიცხვა', 'unknown', 'transfer'],
+    ['sms-2', 'Nino Beridze', 'other', 'transfer'],
+    ['sms-3', 'მაისურაძე ლევანი', 'other', 'transfer'],
+    ['sms-4', 'ლევან მაისურაშვილი', 'home', 'home'],
+    ['sms-5', 'AMAZON MARKETPLACE', 'other', 'other'],
+    ['sms-6', 'ბარათით გადახდა', 'unknown', 'unknown'],
+    ['sms-7', 'ჩარიცხვა', 'income', 'transferIn'],
+    ['sms-8', 'ნოემბრის ხელფასი', 'income', 'income'],
+    ['v1', 'ნინო ბერიძე', 'other', 'other'],
+    ['v2', 'საჩუქარი დედისგან', 'income', 'income'],
+  ];
+  const add = sqlite.prepare('INSERT INTO expenses (id, name, amount, category, date, created_at, updated_at) VALUES (?, ?, 100, ?, ?, 1, 1)');
+  for (const [id, name, before] of rows) add.run(id, name, before, '2026-12-24');
+  migrate(db);
+  const now = sqlite.prepare('SELECT category FROM expenses WHERE id = ?');
+  for (const [id, name, , after] of rows) assert.equal((now.get(id) as { category: string }).category, after, name);
+});

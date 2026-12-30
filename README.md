@@ -169,9 +169,10 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Message | Saved as |
 | :-- | :-- |
 | Card payment | Spending, category from the shop's name |
-| Transfer to a person | Spending under their name, category **სხვა** (Other) until you pick one |
-| Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
-| Incoming money | Income |
+| Transfer to a person | Spending under their name, category **გადარიცხვა** (Transfer) unless you taught the app another one for that name |
+| Transfer that names nobody | Spending, category **გადარიცხვა** (Transfer) |
+| Card payment that names no shop | Spending, category **უცნობი** (Unknown) until you pick one |
+| Incoming money | Income, category **გადარიცხვა** (Transfer); a salary stays **შემოსავალი** (Income) |
 | Any of the 42 currencies the National Bank quotes | Spending or income in lari, at the National Bank's rate for that day |
 | Refund from a shop | Taken off the purchase it belongs to; skipped with a note if that purchase isn't in the diary |
 | Between your own accounts, cash, currencies without a rate | Skipped, with a note saying so |

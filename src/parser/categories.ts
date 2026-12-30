@@ -1,6 +1,6 @@
 export type CategoryId =
   | 'fuel' | 'market' | 'cafe' | 'transport' | 'utilities' | 'telecom' | 'health'
-  | 'home' | 'car' | 'clothes' | 'beauty' | 'education' | 'travel' | 'fun' | 'gifts' | 'other' | 'unknown' | 'income';
+  | 'home' | 'car' | 'clothes' | 'beauty' | 'education' | 'travel' | 'fun' | 'gifts' | 'transfer' | 'other' | 'unknown' | 'income' | 'transferIn';
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'fuel', label: 'საწვავი' },
@@ -18,22 +18,27 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'travel', label: 'მოგზაურობა' },
   { id: 'fun', label: 'გართობა და გამოწერები' },
   { id: 'gifts', label: 'საჩუქრები' },
+  { id: 'transfer', label: 'გადარიცხვა' },
   { id: 'other', label: 'სხვა' },
   // ბანკის SMS, რომელსაც არც მაღაზია უწერია და არც მიმღები
   { id: 'unknown', label: 'უცნობი' },
   // შემოსული თანხა: ხარჯის ჯამებსა და სტატისტიკაში არ შედის
   { id: 'income', label: 'შემოსავალი' },
+  // იგივე „გადარიცხვა“, ოღონდ შემოსული: ცალკე id მიმართულებას ინახავს
+  { id: 'transferIn', label: 'გადარიცხვა' },
 ];
 
+export const isIncomeCategory = (id: CategoryId) => id === 'income' || id === 'transferIn';
+
 /** კატეგორიები, რომლებსაც ხარჯს ვურჩევთ */
-export const SPENDING = CATEGORIES.filter((c) => c.id !== 'unknown' && c.id !== 'income');
+export const SPENDING = CATEGORIES.filter((c) => c.id !== 'unknown' && !isIncomeCategory(c.id));
 
 export const categoryLabel = (id: CategoryId) =>
   CATEGORIES.find((c) => c.id === id)?.label ?? 'სხვა';
 
 // სიტყვის ფუძე იწარმოება სახელობითიდან (ბოლო ხმოვნის გარეშე).
 // ორწერტილის შემდეგ — დამატებითი ფუძეები, როცა ბრუნებისას ფუძე იკუმშება.
-const WORDS: Record<Exclude<CategoryId, 'other' | 'unknown'>, string> = {
+const WORDS: Record<Exclude<CategoryId, 'transfer' | 'transferIn' | 'other' | 'unknown'>, string> = {
   fuel: 'ბენზინი საწვავი:საწვავ დიზელი სოლარკა გაზგასამართი ბენზოგასამართი ვისოლი სოკარი ლუკოილი რომპეტროლი',
   market:
     'მარკეტი სუპერმარკეტი მაღაზია პროდუქტი საყიდლები:საყიდლ:საყიდელ ნიკორა კარფური სპარი მაგნიტი აგროჰაბი ორინაბიჯი ევროპროდუქტი გუდვილი ფრესკო ბაზარი:ბაზრ პური ყველი რძე კვერცხი ხორცი ქათამი:ქათმ თევზი ხილი ბოსტნეული კარტოფილი პომიდორი:პომიდვრ კიტრი ხახვი:ხახვ ვაშლი ბანანი შაქარი:შაქრ კარაქი:კარაქ მაწონი:მაწვნ არაჟანი ბრინჯი მაკარონი წყალი ნაბეღლავი ბორჯომი წვენი შოკოლადი ნაყინი სიგარეტი თამბაქო',
@@ -128,5 +133,10 @@ export function categorize(name: string, learned: Record<string, CategoryId> = {
   // ქართულში მთავარი სიტყვა ბოლოშია
   for (let i = hits.length - 1; i >= 0; i--) if (hits[i]) return hits[i]!.category;
   for (const w of [...words].reverse()) if (learned[w]) return learned[w];
-  return null;
+  // ბოლოს, რომ „ქირის გადარიცხვა“ ქირად დარჩეს
+  if (words.some((w) => /^ჩარიცხვ/.test(w))) return 'transferIn';
+  return words.some((w) => /^გადარიცხვ/.test(w)) ? 'transfer' : null;
 }
+
+/** მიღებული გადარიცხვა, თუ სახელი ხელფასს ან სხვა შემოსავალს არ ახსენებს */
+export const incomingCategory = (name: string): CategoryId => (categorize(name) === 'income' ? 'income' : 'transferIn');

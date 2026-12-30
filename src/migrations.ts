@@ -34,6 +34,13 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE day_rates (date TEXT PRIMARY KEY NOT NULL, rates TEXT NOT NULL);`,
   // რეგულარულ გადახდებზე მომხმარებლის პასუხები; თვითონ გადახდები expenses-შია
   `CREATE TABLE recurring (key TEXT PRIMARY KEY NOT NULL, is_on INTEGER NOT NULL, period TEXT NOT NULL, kept_at TEXT);`,
+  // „გადარიცხვა“ ცალკე კატეგორია გახდა. SMS-ის ტექსტი არ ინახება, ამიტომ „სხვაში“ ჩაწერილი ადამიანი გვარით ამოიცნობა
+  `UPDATE expenses SET category = 'transfer' WHERE category IN ('unknown', 'other') AND name = 'გადარიცხვა';
+   UPDATE expenses SET category = 'transfer' WHERE category = 'other' AND id LIKE 'sms-%' AND name LIKE '% %'
+     AND (name || ' ' LIKE '%ძე %' OR name || ' ' LIKE '%შვილი %' OR name || ' ' LIKE '%dze %' OR name || ' ' LIKE '%shvili %');
+   UPDATE expenses SET category = 'transferIn' WHERE category = 'income' AND id LIKE 'sms-%'
+     AND name NOT LIKE '%ხელფას%' AND name NOT LIKE '%შემოსავ%' AND name NOT LIKE '%სტიპენდი%' AND name NOT LIKE '%პენსი%'
+     AND name NOT LIKE '%პრემი%' AND name NOT LIKE '%ჰონორარ%' AND name NOT LIKE '%დივიდენდ%';`,
 ];
 
 /** თითო ნაბიჯი ცალკე ტრანზაქციაა: შეცდომისას ბაზა წინა ვერსიაზე რჩება და მონაცემი არ იკარგება. */

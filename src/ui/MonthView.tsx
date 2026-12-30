@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactEl
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
-import { faceOf, type Face } from '../faces';
+import { faceOf, isIncomeFace, type Face } from '../faces';
 import { money } from '../money';
 import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
 import type { Expense } from '../types';
@@ -75,7 +75,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
 
   const columns: Column[] = side.faces.filter((f) => f.total > 0 || expected.includes(f.face));
   for (const face of new Set(expected)) {
-    const mine = (face === 'income' || face === 'salary') === (kind === 'in');
+    const mine = isIncomeFace(face) === (kind === 'in');
     if (mine && !columns.some((c) => c.face === face)) columns.push({ face, total: 0, prev: 0 });
   }
   const size = headSize(stage.top, stage.height, columns.length > 0, summary.list.length > 0);
