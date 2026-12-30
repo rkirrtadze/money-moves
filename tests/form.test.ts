@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { categoryLabel } from '../src/parser/categories.ts';
 import { incomeOf, readForm, soundsLikeIncome, type FormChoice } from '../src/parser/form.ts';
 
 const run = (name: string, amount: number | null, income = false, choice: Partial<FormChoice> = {}) =>
@@ -28,6 +29,7 @@ test('გადარიცხვა ორივე მიმართულე
   assert.deepEqual(run('ქირის გადარიცხვა', 500), ['ქირის გადარიცხვა|5|home|12-24']);
   assert.deepEqual(run('გადარიცხვა', 500, true), ['გადარიცხვა|5|transferIn|12-24']);
   assert.equal(soundsLikeIncome('ჩარიცხვა'), true);
+  assert.deepEqual([categoryLabel('transfer'), categoryLabel('transferIn')], ['გადარიცხვა', 'ჩარიცხვა']);
   assert.equal(incomeOf('transfer', 'ნინო ბერიძე'), 'transferIn');
   assert.equal(incomeOf('transfer', 'ხელფასი'), 'income');
   assert.equal(incomeOf('gifts', 'ნინო ბერიძე'), 'income');

@@ -24,8 +24,8 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'unknown', label: 'უცნობი' },
   // შემოსული თანხა: ხარჯის ჯამებსა და სტატისტიკაში არ შედის
   { id: 'income', label: 'შემოსავალი' },
-  // იგივე „გადარიცხვა“, ოღონდ შემოსული: ცალკე id მიმართულებას ინახავს
-  { id: 'transferIn', label: 'გადარიცხვა' },
+  // შემოსული გადარიცხვა
+  { id: 'transferIn', label: 'ჩარიცხვა' },
 ];
 
 export const isIncomeCategory = (id: CategoryId) => id === 'income' || id === 'transferIn';
