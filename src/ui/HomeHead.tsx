@@ -17,8 +17,8 @@ import { Txt } from './Txt';
 import type { Point } from './where';
 
 const FACE_HEIGHT = 336;
-/** თვალები ზედა ღილაკებს 23 წერტილით შორდება */
-const faceTop = (inset: number) => inset - 28;
+/** თვალები ზედა ღილაკებს 39 წერტილით შორდება */
+const faceTop = (inset: number) => inset - 12;
 export const headHeight = (inset: number, cards: boolean) => faceTop(inset) + FACE_HEIGHT + 44 + (cards ? STRIP_HEIGHT : 8);
 const frameOf = (width: number): Frame => ({ x0: 36, x1: width - 36, y: 206 });
 
