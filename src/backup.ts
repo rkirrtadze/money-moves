@@ -1,6 +1,7 @@
+import { isCurrency } from './currencies.ts';
 import { CATEGORIES, categoryLabel } from './parser/categories.ts';
 import { toCSV } from './summary.ts';
-import type { Currency, Expense, Foreign } from './types.ts';
+import type { Expense, Foreign } from './types.ts';
 
 // ასლი ჩვეულებრივი CSV-ია: თვის CSV-საც კითხულობს და Excel-შიც იხსნება.
 
@@ -36,9 +37,9 @@ const key = ({ date, name, amount, foreign: f }: Pick<Expense, 'date' | 'name' |
 
 function readForeign(currency: string | undefined, original: string | undefined, rate: string | undefined, amount: number): Foreign | null {
   const cents = Math.round(Number(original) * 100);
-  if ((currency !== 'USD' && currency !== 'EUR') || !(cents > 0)) return null;
+  if (!isCurrency(currency) || !(cents > 0)) return null;
   return Number(rate) > 0
-    ? { currency: currency satisfies Currency, amount: cents, rate: Number(rate) }
+    ? { currency, amount: cents, rate: Number(rate) }
     : { currency, amount: cents, rate: amount / cents, pending: true };
 }
 

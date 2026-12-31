@@ -1,3 +1,4 @@
+import type { Decision } from './recurring';
 import type { Expense, Learned, Rates } from './types';
 
 // ბრაუზერის ვერსია მხოლოდ სწრაფი ნახვისთვისაა: მონაცემები localStorage-შია და ტელეფონს არ უკავშირდება.
@@ -35,5 +36,8 @@ export const saveOwnName = (name: string): void => write('ownName', name);
 export const loadLastSms = (): number | null => read<number | null>('lastSms', null);
 export const saveLastSms = (at: number): void => write('lastSms', at);
 
-export const loadRates = (): Rates => read<Rates>('rates', {});
-export const saveRates = (date: string, day: Rates[string]): void => write('rates', { ...loadRates(), [date]: day });
+export const loadRates = (): Rates => read<Rates>('dayRates', {});
+export const saveRates = (date: string, day: Rates[string]): void => write('dayRates', { ...loadRates(), [date]: day });
+
+export const loadDecisions = (): Decision[] => read<Decision[]>('recurring', []);
+export const saveDecision = (d: Decision): void => write('recurring', [...loadDecisions().filter((x) => x.key !== d.key), d]);

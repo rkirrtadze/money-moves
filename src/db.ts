@@ -1,5 +1,6 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { migrate } from './migrations';
+import type { Decision } from './recurring';
 import type { Currency, Expense, Learned, Rates } from './types';
 
 // წაშლა რბილია (deleted_at), updated_at კი მომავალი სინქრონიზაციისთვის ინახება.
@@ -73,8 +74,16 @@ export const saveLastSms = (at: number): void => {
 };
 
 export const loadRates = (): Rates =>
-  Object.fromEntries(db.getAllSync<{ date: string; usd: number; eur: number }>('SELECT date, usd, eur FROM rates').map((r) => [r.date, { USD: r.usd, EUR: r.eur }]));
+  Object.fromEntries(db.getAllSync<{ date: string; rates: string }>('SELECT date, rates FROM day_rates').map((r) => [r.date, JSON.parse(r.rates) as Rates[string]]));
 
-export const saveRates = (date: string, { USD, EUR }: Rates[string]): void => {
-  db.runSync('INSERT OR REPLACE INTO rates (date, usd, eur) VALUES (?, ?, ?)', [date, USD, EUR]);
+export const saveRates = (date: string, day: Rates[string]): void => {
+  db.runSync('INSERT OR REPLACE INTO day_rates (date, rates) VALUES (?, ?)', [date, JSON.stringify(day)]);
+};
+
+export const loadDecisions = (): Decision[] =>
+  db.getAllSync<{ key: string; is_on: number; period: Decision['period']; kept_at: string | null }>('SELECT key, is_on, period, kept_at FROM recurring')
+    .map((r) => ({ key: r.key, on: r.is_on === 1, period: r.period, ...(r.kept_at && { keptAt: r.kept_at }) }));
+
+export const saveDecision = ({ key, on, period, keptAt }: Decision): void => {
+  db.runSync('INSERT OR REPLACE INTO recurring (key, is_on, period, kept_at) VALUES (?, ?, ?, ?)', [key, on ? 1 : 0, period, keptAt ?? null]);
 };

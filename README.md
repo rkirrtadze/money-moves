@@ -60,8 +60,10 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
 - **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
+- **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
+- **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
 - **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
 
 </details>
@@ -165,8 +167,8 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Transfer to a person | Spending under their name, category **სხვა** (Other) until you pick one |
 | Payment that names no purpose | Spending, category **უცნობი** (Unknown) until you pick one |
 | Incoming money | Income |
-| Dollars or euros | Spending or income in lari, at the National Bank's rate for that day |
-| Between your own accounts, cash, refunds, other currencies | Skipped, with a note saying so |
+| Any of the 42 currencies the National Bank quotes | Spending or income in lari, at the National Bank's rate for that day |
+| Between your own accounts, cash, refunds, currencies without a rate | Skipped, with a note saying so |
 
 iOS doesn't let apps read SMS. In the installed app a Shortcuts automation hands each message over instead:
 
@@ -230,6 +232,7 @@ flowchart TB
 │   ├── db.ts               SQLite (db.web.ts: localStorage, for a look in the browser)
 │   ├── migrations.ts       Database versions
 │   ├── rates.ts            National Bank exchange rates
+│   ├── recurring.ts        Which payments repeat and when the next one is due
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics
 ├── plugins/                The Shortcuts action (Swift) and its Expo config plugin
@@ -240,7 +243,7 @@ flowchart TB
 
 Three rules that keep old data safe:
 
-- **Money is a whole number of tetri**, never a fraction of a lari. A dollar or euro entry also keeps its cents and rate; entered offline, it uses the last known rate until the real one arrives.
+- **Money is a whole number of tetri**, never a fraction of a lari. A foreign currency entry also keeps its own amount and rate; entered offline, it uses the last known rate until the real one arrives.
 - **Migrations are only added.** To change a table, append a step to `MIGRATIONS`; released steps stay as they are.
 - **`slug` in `app.json` stays as it is.** Expo Go separates data by `slug`, so renaming it would hide existing entries.
 

@@ -1,8 +1,9 @@
+import type { Currency } from './currencies';
 import type { CategoryId } from './parser/categories';
 
-export type Currency = 'USD' | 'EUR';
+export type { Currency };
 /** ეროვნული ბანკის კურსები დღეების მიხედვით: რამდენი ლარია ერთი ერთეული */
-export type Rates = Record<string, Record<Currency, number>>;
+export type Rates = Record<string, Partial<Record<Currency, number>>>;
 
 /** რა თანხა იყო ვალუტაში, სანამ ლარად გადავიყვანეთ */
 export type Foreign = {
@@ -19,7 +20,7 @@ export type Expense = {
   name: string;
   /** მთელი თეთრები, ყოველთვის ლარში */
   amount: number;
-  /** მხოლოდ დოლარითა და ევროთი ჩაწერილს აქვს */
+  /** მხოლოდ უცხო ვალუტით ჩაწერილს აქვს */
   foreign?: Foreign;
   category: CategoryId;
   /** YYYY-MM-DD */

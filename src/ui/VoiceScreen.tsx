@@ -3,12 +3,12 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { faceOf } from '../faces';
 import type { VoicePhase, VoiceState } from '../hooks/useVoice';
 import { fullMoney } from '../money';
 import type { Expense } from '../types';
 import { FaceCircle } from './Face';
+import { Drift } from './Glow';
 import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { GLOW } from './theme';
@@ -51,9 +51,9 @@ export function VoiceScreen({ phase, voice, origin, stage, onShown }: {
     <Animated.View exiting={FadeOut.duration(360)} style={styles.screen} accessibilityViewIsModal>
       <Animated.View style={[styles.disc, { left: origin.x - MIC / 2, top: origin.y - MIC / 2 }, disc]} />
       <Animated.View style={[StyleSheet.absoluteFill, inside]}>
-        <Blob color={GLOW.peach} size={stage.width * 1.5} left={-0.7 * stage.width} top={-0.34 * stage.width} to={[0.38, 0.22, 1.15]} ms={busy ? 1600 : 9000} />
-        <Blob color={GLOW.violet} size={stage.width * 1.5} left={0.3 * stage.width} top={-0.26 * stage.width} to={[-0.34, 0.34, 0.9]} ms={busy ? 1600 : 11000} />
-        <Blob color={GLOW.sky} size={stage.width * 1.5} left={-0.4 * stage.width} top={stage.height - 0.98 * stage.width} to={[0.3, -0.26, 1.2]} ms={busy ? 1600 : 8000} />
+        <Drift color={GLOW.peach} size={stage.width * 1.5} left={-0.7 * stage.width} top={-0.34 * stage.width} to={[0.38, 0.22, 1.15]} ms={busy ? 1600 : 9000} />
+        <Drift color={GLOW.violet} size={stage.width * 1.5} left={0.3 * stage.width} top={-0.26 * stage.width} to={[-0.34, 0.34, 0.9]} ms={busy ? 1600 : 11000} />
+        <Drift color={GLOW.sky} size={stage.width * 1.5} left={-0.4 * stage.width} top={stage.height - 0.98 * stage.width} to={[0.3, -0.26, 1.2]} ms={busy ? 1600 : 8000} />
       </Animated.View>
 
       <Animated.View style={[styles.text, words]} accessibilityLiveRegion="polite">
@@ -138,33 +138,6 @@ function Heard({ items, left, onShown }: { items: Expense[]; left: number; onSho
         </Rise>
       ))}
     </View>
-  );
-}
-
-/** რბილი ფერადი ლაქა, რომელიც ნელა დაცურავს. to: [x, y, მასშტაბი], ზომის წილებში */
-function Blob({ color, size, left, top, to, ms }: { color: string; size: number; left: number; top: number; to: [number, number, number]; ms: number }) {
-  const p = useSharedValue(0);
-  useEffect(() => {
-    p.set(withRepeat(withTiming(1, { duration: ms, easing: Easing.inOut(Easing.ease) }), -1, true));
-    return () => cancelAnimation(p);
-  }, [p, ms]);
-  const [x, y, scale] = to;
-  const drifting = useAnimatedStyle(() => ({
-    transform: [{ translateX: x * size * p.get() }, { translateY: y * size * p.get() }, { scale: 1 + (scale - 1) * p.get() }],
-  }));
-  const id = `blob${color.slice(1)}`;
-  return (
-    <Animated.View style={[{ position: 'absolute', left, top, width: size, height: size }, drifting]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={color} stopOpacity={1} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={size / 2} fill={`url(#${id})`} />
-      </Svg>
-    </Animated.View>
   );
 }
 

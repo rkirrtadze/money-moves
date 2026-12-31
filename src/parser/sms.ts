@@ -1,4 +1,4 @@
-import type { Currency } from '../types.ts';
+import { CURRENCIES, isCurrency, type Currency } from '../currencies.ts';
 import { categorize, nameKey, type CategoryId } from './categories.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
@@ -25,9 +25,14 @@ export const isNameless = (name: string) => [TRANSFER_NAME, INCOME_NAME, CARD_NA
 
 const NUM = String.raw`\d{1,3}(?:[ ,]\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
 const GEL = String.raw`GEL|₾|ლარი|lari`;
-const FOREIGN = String.raw`USD|EUR|GBP|TRY|RUB|RUR|CHF|AED|AMD|AZN|UAH|KZT|PLN|CZK|CNY|JPY|ILS|THB|UZS|HUF|SEK|NOK|DKK|CAD|AUD|INR|BGN|RON|RSD|MKD|MDL|BAM|ISK|EGP|MXN|BRL|KRW|SGD|HKD|KGS|TJS|BYN|SAR|QAR|IDR|VND|LKR|\$|€|£|აშშ დოლარი|ევრო`;
-/** ამათ ლარად გადავიყვანთ, დანარჩენი ვალუტა გამოტოვდება */
-const KNOWN: [Currency, RegExp][] = [['USD', /^(?:USD|\$|აშშ დოლარი)$/i], ['EUR', /^(?:EUR|€|ევრო)$/i]];
+/** ეროვნული ბანკი ამათ კურსს არ აქვეყნებს: SMS გამოტოვდება */
+const NO_RATE = 'THB|BGN|MKD|BAM|MXN|SAR|IDR|VND|LKR';
+const FOREIGN = String.raw`${CURRENCIES.join('|')}|RUR|${NO_RATE}|\$|€|£|აშშ დოლარი|ევრო`;
+const ALIAS: Record<string, Currency> = { $: 'USD', 'აშშ დოლარი': 'USD', '€': 'EUR', ევრო: 'EUR', '£': 'GBP', RUR: 'RUB' };
+const currencyOf = (unit: string): Currency | undefined => {
+  const code = unit.toUpperCase();
+  return isCurrency(code) ? code : ALIAS[unit] ?? ALIAS[code];
+};
 const CUR = `${GEL}|${FOREIGN}`;
 const MONEY = new RegExp(String.raw`(?<![\p{L}\d.,*])(?:(${CUR})\s?(${NUM})(?![\d*])|(${NUM})\s?(${CUR})(?!\p{L}))`, 'iu');
 const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))(?!\d)/g;
@@ -124,15 +129,21 @@ function findMerchant(rest: string): string {
 const MERCHANTS: [CategoryId, RegExp][] = [
   ['cafe', /wolt|glovo|bolt ?food|mc ?donald|dunkin|wendy|\bkfc\b|starbucks|burger|pizza|coffee|\bcafe\b|\bkafe\b|restaura?n|\bbar\b|bakery|sushi|shaurma|khinkal|entree|subway/],
   ['fuel', /wissol|visol|socar|\bgulf\b|lukoil|rompetrol|\bportal\b|petrol|connect fuel/],
-  ['transport', /bolt|yandex|maxim|taxi|tbctpbus|metro\b|\bttc\b|parking|railway|jetshr|airway|airline|ryanair|wizz|pegasus|scooter|qarimobility|(?:^|\W)bus(?:_|\b)/],
-  ['market', /nikora|carrefour|\bspar\b|ori ?nabiji|2 ?nabiji|magnit|agrohub|europroduct|goodwill|fresco|libre|\bmarket|supermark|smart ?\b|ioli|dona\b|zgapari|clean house/],
-  ['health', /aversi|\bpsp\b|\bgpc\b|pharm|apteka|aptiaki|clinic|klinika|hospital|dental|medic|evex|optic/],
+  ['travel', /booking\.com|airbnb|agoda|expedia|trip\.com|skyscanner|hotel|hostel|sastumro|guest ?house|resort|radisson|marriott|hilton|\btravel|airway|airline|ryanair|wizz|pegasus|flydubai/],
+  ['transport', /bolt|yandex|maxim|taxi|tbctpbus|metro\b|\bttc\b|parking|railway|jetshr|scooter|qarimobility|(?:^|\W)bus(?:_|\b)/],
+  ['market', /nikora|carrefour|\bspar\b|ori ?nabiji|2 ?nabiji|magnit|agrohub|europroduct|goodwill|fresco|libre|\bmarket|supermark|smart ?\b|ioli|dona\b|zgapari|clean house|\bpet ?shop|\bzoo ?(?:shop|market)/],
+  // „Medical University“ სწავლაა, „University Clinic“ კი ჯანმრთელობა
+  ['education', /universit(?!.*(?:clinic|klinika|hospital))|\bschool|\bskola|college|kolej|academy|akademia|kindergart|\bbaga\b|udemy|coursera|duolingo|preply/],
+  ['health', /aversi|\bpsp\b|\bgpc\b|pharm|apteka|aptiaki|clinic|klinika|hospital|dental|medic|evex|optic|\bvet\b|veterin/],
   ['telecom', /magti|mag_fttp|silknet|cellfie|beeline|geocell|citycom/],
   ['utilities', /energy|enerji|energo|telmico|telasi|tskali|water|\bgwp\b|dasuptaveb|socar gas|sakorggas/],
-  ['fun', /netflix|spotify|steam|apple\.com|itunes|google|youtube|playstation|cinema|cavea|openai|chatgpt|claude|anthropic|\bgym\b|fitness|tkt\.ge|biletebi/],
-  ['clothes', /\bzara\b|lc ?waikiki|\bh ?& ?m\b|bershka|pull ?& ?bear|adidas|nike|reserved|defacto|shoes/],
+  ['fun', /netflix|spotify|steam|apple\.com|itunes|google|youtube|playstation|cinema|cavea|openai|chatgpt|claude|anthropic|prime video|amazon prime|biblusi|\bgym\b|fitness|tkt\.ge|biletebi/],
+  ['clothes', /\bzara\b|lc ?waikiki|\bh ?& ?m\b|bershka|pull ?& ?bear|adidas|nike|reserved|defacto|shein|shoes/],
   ['home', /ikea|jysk|domino\b|gorgia|zoommer|\balta\b|elite ?electr|megatechnica|nova\b/],
   ['car', /avto|\bauto|automotive|car ?wash|tegeta|insurance/],
+  ['beauty', /beauty|barber|\bsalon|\bhair|\bnails?\b|manicur|manikiur|cosmet|kosmet|sephora|\bspa\b|par(?:f|ph)um|perfum|occitane|yves rocher/],
+  // აქ ყველაფერი იყიდება: კატეგორიას სახელი ვერ იტყვის
+  ['other', /amazon|\btemu\b|aliexpress|\bebay\b/],
 ];
 
 function merchantCategory(name: string, learned: Record<string, CategoryId>): CategoryId | null {
@@ -199,7 +210,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
     const unit = m[1] ?? m[4];
-    const currency = KNOWN.find(([, re]) => re.test(unit))?.[0];
+    const currency = currencyOf(unit);
     if (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit)) { skip('currency'); continue; }
     const amount = toTetri(m[2] ?? m[3]);
     if (!(amount > 0)) { skip('unknown'); continue; }

@@ -8,7 +8,8 @@ import type { Summary } from '../summary';
 import { FaceCircle, FaceIcon } from './Face';
 import { MonthLine } from './MonthLine';
 import { Grow, Press, Rise } from './motion';
-import { barColor, pastel, useTheme } from './theme';
+import { barColor, useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
 
 const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
@@ -162,9 +163,9 @@ function Section({ title, note, seen, children }: { title: string; note?: string
 }
 
 function Tile({ face, order, value, label }: { face: Face; order: number; value: string; label: string }) {
-  const t = useTheme();
   return (
-    <Rise delay={200 + order * 60} scale={0.8} ms={480} spring style={[styles.tile, { backgroundColor: pastel(t, face) }]}>
+    <Rise delay={200 + order * 60} scale={0.8} ms={480} spring style={styles.tile}>
+      <Tint face={face} radius={26} />
       <View accessible>
         <Txt size={20} weight="bold" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt>
         <Txt size={13} numberOfLines={2} style={{ opacity: 0.76 }}>{label}</Txt>

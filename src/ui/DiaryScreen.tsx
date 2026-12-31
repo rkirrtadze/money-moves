@@ -8,6 +8,7 @@ import { useClipboard } from '../hooks/useClipboard';
 import { useEntries } from '../hooks/useEntries';
 import { useExpenses } from '../hooks/useExpenses';
 import { useFlight } from '../hooks/useFlight';
+import { useRecurring } from '../hooks/useRecurring';
 import { useRates } from '../hooks/useRates';
 import { useSmsInbox } from '../hooks/useSmsInbox';
 import { useSmsLink } from '../hooks/useSmsLink';
@@ -16,15 +17,20 @@ import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { loadKey } from '../key';
 import { faceOf } from '../faces';
+import { decisionFor, keyFor } from '../recurring';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { Dock, type TabId } from './Dock';
-import { EntrySheet } from './EntrySheet';
+import { EntrySheet, type RowRects } from './EntrySheet';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
 import { Rise, type ViewRef } from './motion';
+import { RecurringCard } from './RecurringCard';
+import { RecurringReview } from './RecurringReview';
+import { RecurringSheet } from './RecurringSheet';
+import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
 import { StatsView } from './StatsView';
@@ -32,16 +38,18 @@ import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
 import { VoiceScreen } from './VoiceScreen';
-import { where, type Point } from './where';
+import { rectOf, where, type Point } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
 const MAX_WIDTH = 520;
 
 type Open =
   | { name: 'add'; said: string; note: string }
-  | { name: 'edit'; expense: Expense }
+  | { name: 'edit'; expense: Expense; from: RowRects | null }
   | { name: 'settings'; page: SettingsPage | null }
-  | { name: 'months' };
+  | { name: 'months' }
+  | { name: 'recurring' }
+  | { name: 'review' };
 
 export function DiaryScreen() {
   const t = useTheme();
@@ -54,6 +62,7 @@ export function DiaryScreen() {
   const store = useExpenses();
   const rates = useRates(store);
   const toast = useToast();
+  const recurring = useRecurring(store.expenses, today);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [tab, setTab] = useState<TabId>('list');
   const [open, setOpen] = useState<Open | null>(null);
@@ -65,7 +74,7 @@ export function DiaryScreen() {
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
-    onEdit: (expense) => setOpen({ name: 'edit', expense }),
+    onEdit: (expense) => setOpen({ name: 'edit', expense, from: null }),
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   useSmsLink(entries.addSms);
@@ -130,6 +139,17 @@ export function DiaryScreen() {
     });
   };
 
+  // რიგის ფანჯარა თვითონ რიგიდან იშლება
+  const edit = (expense: Expense, parts: RowParts) => {
+    const [row, face, name, amount] = [parts.row, parts.face, parts.name, parts.amount].map((node) => rectOf(node, stage.left));
+    setOpen({ name: 'edit', expense, from: row && face && name && amount ? { row, face, name, amount } : null });
+  };
+
+  const recurringCard = useMemo(() => (month === today.slice(0, 7) && (recurring.suggestions.length || recurring.list.length)
+    ? <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />
+    : null), [month, today, recurring]);
+  const editing = open?.name === 'edit' ? decisionFor(open.expense, recurring.decided) : undefined;
+
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
   const closeOpen = () => setOpen((now) => (now === open ? null : now));
   return (
@@ -146,7 +166,8 @@ export function DiaryScreen() {
               stage={stage}
               pill={pill}
               opening={opening}
-              onOpen={(expense) => setOpen({ name: 'edit', expense })}
+              onOpen={edit}
+              recurring={recurringCard}
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
@@ -165,7 +186,7 @@ export function DiaryScreen() {
           onSettings={() => setOpen({ name: 'settings', page: null })}
           onAdd={() => openAdd()}
         />
-        <Dock mic={mic} tab={tab} bottom={insets.bottom} onTab={changeTab} onMic={listen} />
+        <Dock mic={mic} tab={tab} bottom={insets.bottom} live={!open && !voice.phase} onTab={changeTab} onMic={listen} />
 
         {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
 
@@ -189,15 +210,33 @@ export function DiaryScreen() {
           <EntrySheet
             key={open.expense.id}
             expense={open.expense}
+            from={open.from}
             learned={store.learned}
             rates={rates}
             today={today}
-            onSave={(e) => entries.save(open.expense, e)}
+            period={editing?.period ?? null}
+            onSave={(e, period) => {
+              entries.save(open.expense, e);
+              if (period === (editing?.period ?? null)) return;
+              if (period) recurring.decide({ key: editing?.key ?? keyFor(e, store.current()), on: true, period });
+              else if (editing) recurring.decide({ ...editing, on: false });
+            }}
             onDelete={entries.del}
             onClose={closeOpen}
           />
         )}
         {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={setMonth} onClose={closeOpen} />}
+        {open?.name === 'recurring' && <RecurringSheet recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onClose={closeOpen} />}
+        {open?.name === 'review' && (
+          <RecurringReview
+            list={recurring.suggestions}
+            top={insets.top}
+            bottom={insets.bottom}
+            onDecide={recurring.decide}
+            onList={() => setOpen({ name: 'recurring' })}
+            onClose={closeOpen}
+          />
+        )}
         {open?.name === 'settings' && (
           <SettingsSheet
             start={open.page}
@@ -207,6 +246,8 @@ export function DiaryScreen() {
             monthCount={summary.list.length}
             today={today}
             lastSms={lastSms}
+            recurring={recurring.list.length}
+            onRecurring={() => setOpen({ name: 'recurring' })}
             onKey={setApiKey}
             onCSV={() => clipboard.copyMonth(summary.list)}
             onBackup={clipboard.backup}

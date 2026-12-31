@@ -35,7 +35,7 @@ test('ხარჯი არ არის', () => {
   assert.deepEqual(skip('Reversal: 5.00 GEL (*1111) JETSHR Balance: 461.34 GEL 27/11/26 15:45'), ['refund']);
   assert.deepEqual(skip('SOLO: Withdrawal: GEL 100.00 Card: **** 2222 Remaining balance: GEL 44.35 14.12.2026'), ['cash']);
   assert.deepEqual(skip('Transfer between Accounts: 200.00 GEL From: MC GOLD To: MC STANDARD 15/12/2026'), ['own']);
-  assert.deepEqual(skip('Purchase: GBP 4.49 Card: **** 2222 STEAMGAMES.COM Balance: GEL 100.00 23.12.2026'), ['currency']);
+  assert.deepEqual(skip('Purchase: THB 4.49 Card: **** 2222 STEAMGAMES.COM Balance: GEL 100.00 23.12.2026'), ['currency']);
   assert.deepEqual(skip('98597 Please make sure that you are making payment at: SHOP 10.00 GEL 26.11.2026'), ['code']);
 });
 
@@ -114,4 +114,19 @@ test('საკუთარ სახელზე გადარიცხვა
   assert.deepEqual([other.name, other.amount, other.transfer], ['Nino Beridze', 35000, true]);
   // სხვისგან მიღებული იგივე თანხა ხარჯს არ აუქმებს
   assert.equal(parseSms('გასავალი: GEL45.00\nGE00***1111GEL\n12.12.2026\n' + SAMPLES[4], '2026-12-24').items.length, 2);
+});
+
+test('მაღაზიის სახელი კატეგორიას ამბობს', () => {
+  const names: Record<string, string> = {
+    'BEAUTY SALON': 'beauty', 'BARBERSHOP N1': 'beauty', 'KOSMETIKA': 'beauty',
+    'MEDICAL UNIVERSITY': 'education', 'KINDERGARTEN': 'education', 'UNIVERSITY CLINIC': 'health',
+    'BOOKING.COM': 'travel', 'AIRBNB': 'travel', 'HOTEL TBILISI': 'travel', 'TURKISH AIRLINES': 'travel',
+    'AMAZON': 'other', 'AMAZON PRIME': 'fun', 'TEMU.COM': 'other', 'SHEIN': 'clothes', 'BIBLUSI': 'fun',
+    'VETERINARI': 'health', 'PET SHOP': 'market',
+    // მსგავსი სახელები ძველ ადგილას რჩება
+    'SPAR': 'market', 'BOLT': 'transport', 'JETSHR': 'transport', 'NOVA BAR': 'cafe', 'ZOOMMER': 'home', 'AVTOSALONI': 'car',
+  };
+  for (const [name, category] of Object.entries(names)) {
+    assert.equal(parseSms(`Payment: GEL 10.00 Card: ***1234 ${name} 20/12/2026`, '2026-12-24').items[0].category, category, name);
+  }
 });

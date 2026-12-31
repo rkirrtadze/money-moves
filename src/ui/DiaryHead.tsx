@@ -9,6 +9,7 @@ import { Columns, stripHeight, type Column, type ColumnsRef } from './Columns';
 import { Fade } from './Fade';
 import { Icon } from './Icon';
 import { Bounce, Highlight, Press, useBoxes, type ViewRef } from './motion';
+import { Sky } from './Sky';
 import { useTheme } from './theme';
 import { Total } from './Total';
 import { Txt } from './Txt';
@@ -56,6 +57,8 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
   const p = useDerivedValue(() => Math.max(0, Math.min(1, scroll.get() / size.range)));
   const pinned = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scroll.get()) }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: p.get() }));
+  // ჩრდილი მხოლოდ მაშინ სჭირდება, როცა რიგები თავს უახლოვდება
+  const edge = useAnimatedStyle(() => ({ opacity: Math.max(0, (p.get() - 0.6) / 0.4) }));
   const riding = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, scroll.get() - size.range) }] }));
   // გამქრალი ღილაკები ეკრანიდანაც გადის, თორემ სიაზე დაჭერას დაიჭერდა
   const fading = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - p.get() * 2.4), transform: [{ translateY: p.get() > 0.42 ? -1000 : 0 }] }));
@@ -74,7 +77,11 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
   return (
     <View style={{ height: size.full, pointerEvents: 'box-none' }}>
       <Animated.View style={[styles.layer, { height: size.folded, backgroundColor: t.bg }, pinned]}>
-        <Animated.View style={[styles.shade, backdrop]}><Fade color={t.bg} from="top" solid={0} style={{ height: 16 }} /></Animated.View>
+        {/* იგივე ცა, რაც სიის უკანაა: აქ ის რიგებს ფარავს, რომლებიც თავის ქვეშ სრიალებს */}
+        <View style={styles.sky}><Sky width={width} height={size.full} face={selected} opening={opening} /></View>
+        {/* ქვედა კიდეზე ზუსტად იმდენადვე ქრება, რამდენადაც სიის უკან, ამიტომ ნაკერი არ ჩანს */}
+        <Animated.View style={[styles.sky, backdrop]}><Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: '70%' }} /></Animated.View>
+        <Animated.View style={[styles.shade, edge]}><Fade color={t.bg} from="top" solid={0} style={{ height: 16 }} /></Animated.View>
       </Animated.View>
 
       {columns.length > 0 && (
@@ -85,7 +92,7 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
 
       <Animated.View style={[styles.layer, { height: 222 + top, pointerEvents: 'box-none' }, pinned]}>
         <Animated.View style={[styles.centre, { top: top + 66, pointerEvents: 'none' }, fading]} aria-hidden>
-          <Txt tight size={13} color={t.soft}>{monthOf(summary.month)} {income ? 'შემოსავალი' : 'ხარჯი'}</Txt>
+          <Txt tight size={13} color={t.softOnSky}>{monthOf(summary.month)} {income ? 'შემოსავალი' : 'ხარჯი'}</Txt>
         </Animated.View>
         <Animated.View
           accessible
@@ -95,8 +102,8 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
           <Total amount={total} income={income} opening={opening} size={fontSize} onWidth={setTotalWidth} />
         </Animated.View>
         <Animated.View style={[styles.centre, styles.compare, { top: top + 146 }, fading]} aria-hidden>
-          {change && change.diff !== 0 && <Icon name={change.diff > 0 ? 'arrow-up-right' : 'arrow-down-right'} size={15} color={t.soft} />}
-          <Txt tight size={width < 374 ? 12 : 13} color={t.soft} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>{change?.text}</Txt>
+          {change && change.diff !== 0 && <Icon name={change.diff > 0 ? 'arrow-up-right' : 'arrow-down-right'} size={15} color={t.softOnSky} />}
+          <Txt tight size={width < 374 ? 12 : 13} color={t.softOnSky} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>{change?.text}</Txt>
         </Animated.View>
         <Animated.View style={[styles.centre, { top: top + 174, pointerEvents: 'box-none' }, fading]}>
           <Kinds summary={summary} kind={kind} incomeBadge={incomeBadge} landed={landed} onKind={onKind} />
@@ -107,7 +114,7 @@ export function DiaryHead({ summary, today, kind, columns, size, top, width, pil
         <Animated.View style={[styles.legend, { top: top + 228 }, pinned]} aria-hidden>
           <Animated.View style={[styles.legendRow, fading]}>
             <View style={[styles.swatch, { borderColor: t.dash }]} />
-            <Txt tight size={12} color={t.soft}>{monthName(summary.prevMonth)}{summary.isCurrent ? `, 1–${Number(today.slice(8))}` : ''}</Txt>
+            <Txt tight size={12} color={t.softOnSky}>{monthName(summary.prevMonth)}{summary.isCurrent ? `, 1–${Number(today.slice(8))}` : ''}</Txt>
           </Animated.View>
         </Animated.View>
       )}
@@ -147,6 +154,7 @@ function Kinds({ summary, kind, incomeBadge, landed, onKind }: Pick<Props, 'summ
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0, top: 0 },
+  sky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   shade: { position: 'absolute', left: 0, right: 0, top: '100%', height: 16, pointerEvents: 'none' },
   strip: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   centre: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },

@@ -1,6 +1,6 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactElement, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, type Face } from '../faces';
 import { money } from '../money';
@@ -12,9 +12,11 @@ import { FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { Popover } from './Popover';
-import { Row } from './Row';
+import { Row, type RowParts } from './Row';
 import { RowIn, RowOut } from './RowMotion';
-import { pastel, useTheme } from './theme';
+import { Sky } from './Sky';
+import { useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
 import { where, type Point } from './where';
 
@@ -38,18 +40,20 @@ type Props = {
   pill: number;
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
   opening: boolean;
-  onOpen: (e: Expense) => void;
+  onOpen: (e: Expense, parts: RowParts) => void;
+  /** რეგულარული გადახდების ბარათი; მხოლოდ მიმდინარე თვეში */
+  recurring?: ReactElement | null;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
 };
 
-type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense });
+type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense } | { card: ReactElement });
 type Item = Entry & { order: number };
 
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, onSmsSetup }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -109,20 +113,23 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
   const items = useMemo(() => {
     const removed = new Set(gone.map((e) => e.id));
     const shown = [...list, ...gone].sort(newestFirst).filter((e) => (filter ? faceOf(e) === filter.face : !kind || kindOf(e) === kind));
-    return groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
+    const card = recurring && !filter && kind !== 'in' && shown.length ? [{ key: 'recurring', gone: false, card: recurring }] : [];
+    return [...card, ...groupByDay(shown).flatMap(({ date, items: all }): Entry[] => [
       {
         key: date, day: date, gone: all.every((e) => removed.has(e.id)),
         total: all.reduce((n, e) => n + (isIncome(e) || removed.has(e.id) ? 0 : e.amount), 0),
       },
       ...all.map((e) => ({ key: e.id, expense: e, gone: removed.has(e.id) })),
-    ]).map((item, order): Item => ({ ...item, order }));
-  }, [list, gone, filter, kind]);
+    ])].map((item, order): Item => ({ ...item, order }));
+  }, [list, gone, filter, kind, recurring]);
 
   const scroll = useSharedValue(0);
   const flat = useRef<ComponentRef<typeof FlatList<Item>>>(null);
   const strip = useRef<ColumnsRef>(null);
   const incomeBadge = useRef<ViewRef>(null);
   const [stripX, setStripX] = useState(0);
+  // სია რომ ჩამოიწევა, ცა მხოლოდ თავის უკან რჩება
+  const sky = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - scroll.get() / size.range) }));
   const onScroll = useAnimatedScrollHandler((e) => { scroll.set(e.contentOffset.y); });
 
   useEffect(() => { strip.current?.home(); }, [month]);
@@ -151,6 +158,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 
   return (
     <View style={{ flex: 1 }}>
+      <Animated.View style={[styles.sky, sky]}><Sky width={stage.width} height={size.full} face={filter?.face ?? null} opening={opening} /></Animated.View>
       <Animated.FlatList
         ref={flat}
         data={items}
@@ -191,7 +199,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
             <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
             {onSmsSetup && (
               <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
-                <View style={[styles.circle, { backgroundColor: pastel(t, 'utilities') }]}><Icon name="clipboard-paste" /></View>
+                <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
                 <View style={{ flex: 1 }}>
                   <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
                   <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
@@ -202,7 +210,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
           </View>
         )}
         renderItem={({ item }) => {
-          const content = 'day' in item ? (
+          const content = 'card' in item ? item.card : 'day' in item ? (
             <View style={styles.day}>
               <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>{dayTitle(item.day, today)}</Txt></View>
               {item.total > 0 && <View style={[styles.tag, { backgroundColor: t.fill }]}><Txt size={13} weight="medium" color={t.soft}>−{money(item.total)}</Txt></View>}
@@ -231,6 +239,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
 }
 
 const styles = StyleSheet.create({
+  sky: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   head: { zIndex: 3, marginBottom: 8, pointerEvents: 'box-none' },
   day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
   tag: { minHeight: 28, borderRadius: 14, paddingHorizontal: 11, justifyContent: 'center' },

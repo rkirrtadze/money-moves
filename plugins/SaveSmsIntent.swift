@@ -17,10 +17,17 @@ struct SaveSmsIntent: AppIntent {
   }
 
   /// Messages that name no money are dropped here and never stored.
-  private static let money = ["GEL", "₾", "ლარი", "lari", "USD", "$", "დოლარი", "EUR", "€", "ევრო"]
+  private static let money = ["GEL", "₾", "ლარი", "lari", "USD", "$", "დოლარი", "EUR", "€", "ევრო", "£"]
+  /// Other currencies of the National Bank (src/currencies.ts), only next to a number: "try" is also a word.
+  private static let codes = "GBP|TRY|RUB|CHF|AED|AMD|AUD|AZN|BRL|BYN|CAD|CNY|CZK|DKK|EGP|HKD|HUF|ILS|INR|IRR|ISK|JPY|KGS|KRW|KWD|KZT|MDL|NOK|NZD|PLN|QAR|RON|RSD|SEK|SGD|TJS|TMT|UAH|UZS|ZAR"
+
+  private static func namesMoney(_ text: String) -> Bool {
+    money.contains { text.localizedCaseInsensitiveContains($0) }
+      || text.range(of: "(?<!\\p{L})(?:\(codes))\\s?\\d|\\d\\s?(?:\(codes))(?!\\p{L})", options: [.regularExpression, .caseInsensitive]) != nil
+  }
 
   func perform() async throws -> some IntentResult {
-    guard Self.money.contains(where: { text.localizedCaseInsensitiveContains($0) }) else { return .result() }
+    guard Self.namesMoney(text) else { return .result() }
 
     let inbox = URL.documentsDirectory.appending(path: "sms-inbox", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)

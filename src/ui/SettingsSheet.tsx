@@ -11,7 +11,8 @@ import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 import { Press, Rise } from './motion';
 import { Sheet, useSheet } from './Sheet';
-import { font, pastel, useTheme } from './theme';
+import { font, useTheme } from './theme';
+import { Tint } from './Tint';
 import { Txt } from './Txt';
 
 export type SettingsPage = 'voice' | 'sms' | 'backup';
@@ -27,7 +28,7 @@ const AFTER_BUTTON = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით მხოლოდ ერთი წერტილი ჩაწერე.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე GEL.',
   'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
@@ -50,6 +51,9 @@ type Props = {
   today: string;
   /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
   lastSms: number | null;
+  /** რამდენი რეგულარული გადახდაა */
+  recurring: number;
+  onRecurring: () => void;
   onKey: (key: string | null) => void;
   onCSV: () => Promise<void>;
   onBackup: () => Promise<void>;
@@ -57,7 +61,7 @@ type Props = {
   onClose: () => void;
 };
 
-export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
+export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, recurring, onRecurring, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
   return (
@@ -68,6 +72,7 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, today, 
             <>
               <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
               <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური ჩაწერა" onPress={() => setPage('sms')} />
+              <Option face="fun" icon="repeat" title="რეგულარული გადახდები" note={recurring ? `${recurring} გადახდა` : 'ინტერნეტი, დარბაზი, გამოწერები'} onPress={onRecurring} />
               <Option
                 face="market" icon="list" title="თვის CSV" note={`${monthName(month)}, ${monthCount} ჩანაწერი, კოპირება ცხრილისთვის`}
                 disabled={!monthCount} onPress={() => onCSV().finally(sheet.close)}
@@ -206,7 +211,7 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
       {last ? (
         <>
           <View style={[styles.works, { backgroundColor: t.fill }]}>
-            <View style={[styles.circle, { backgroundColor: pastel(t, 'income') }]}><Icon name="check" /></View>
+            <View style={styles.circle}><Tint face="income" radius={24} /><Icon name="check" /></View>
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">მუშაობს</Txt>
               <Note>ბოლო SMS მოვიდა: {dayTitle(toISO(last), today)}, {clock(last)}</Note>
@@ -238,7 +243,7 @@ function Option({ face, icon, title, note, disabled, onPress }: { face: Face; ic
   const t = useTheme();
   return (
     <Press onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} style={[styles.option, disabled && { opacity: 0.45 }]}>
-      <View style={[styles.circle, { backgroundColor: pastel(t, face) }]}><Icon name={icon} /></View>
+      <View style={styles.circle}><Tint face={face} radius={24} /><Icon name={icon} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
