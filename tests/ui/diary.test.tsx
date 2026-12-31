@@ -7,7 +7,7 @@ import { appIdentity, installShortcut } from '../../src/installShortcut';
 import { startSpeech } from '../../src/speech';
 import { DiaryScreen } from '../../src/ui/DiaryScreen';
 
-const NAME = 'რაში';
+const NAME = 'რაში დახარჯე';
 const AMOUNT = 'თანხა ლარებში';
 const openAdd = () => fireEvent.press(screen.getByLabelText('დამატება'));
 /** ფანჯარა იხურება, თანხა სიაში ეშვება და შეტყობინება ჩნდება */
@@ -33,14 +33,14 @@ afterEach(() => {
 });
 
 test('ცარიელი თვე', () => {
-  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+  expect(screen.getByText('ამ თვეში არაფერი გაქვს ჩაწერილი')).toBeTruthy();
 });
 
 test('ტექსტი ორ ხარჯად იწერება, ფანჯარა იხურება, გაუქმება ორივეს შლის', async () => {
   await type('ყავა 5 და ტაქსი 12');
   expect(saved()).toEqual([['ყავა', 500, 'cafe'], ['ტაქსი', 1200, 'transport']]);
   expect(screen.queryByLabelText(NAME)).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის გასავალი 17/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 17/)).toBeTruthy();
   await fireEvent.press(screen.getByText('გაუქმება'));
   expect(saved()).toEqual([]);
 });
@@ -124,10 +124,10 @@ test('სტატისტიკიდან კატეგორიის გ
   await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
   await fireEvent.press(screen.getByLabelText(/^კაფე და რესტორანი, 25/));
   await settle();
-  expect(screen.getByText('საშუალოდ ერთი')).toBeTruthy();
+  expect(screen.getByText('საშუალო თანხა')).toBeTruthy();
   expect(screen.getAllByText('დღეს, 24 დეკემბერი')).toHaveLength(2);
   await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 0/));
-  expect(screen.getByText('ამ თვეში არ არის.')).toBeTruthy();
+  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის.')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(/^დეკემბერი 2026, 25/));
 
   // ჩანაწერი იქვე სწორდება და გვერდიც მაშინვე იცვლება
@@ -140,7 +140,7 @@ test('სტატისტიკიდან კატეგორიის გ
   // გახსნილ ჩანართზე დაჭერა სტატისტიკაზე აბრუნებს
   await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
   await settle();
-  expect(screen.queryByText('საშუალოდ ერთი')).toBeNull();
+  expect(screen.queryByText('საშუალო თანხა')).toBeNull();
 
   await fireEvent.press(screen.getAllByRole('button', { name: /ერთხელ ტაქსი/ })[0]);
   await settle();
@@ -162,17 +162,17 @@ test('სტატისტიკა: პროგნოზი, რა შეი
 
   await fireEvent.press(screen.getByLabelText(/^თვის ბოლოს, ≈ 340/));
   await settle();
-  expect(screen.getByText('უკვე დახარჯული')).toBeTruthy();
-  expect(screen.getByText(/რომ არ გადააჭარბო/)).toHaveTextContent('ნოემბერს რომ არ გადააჭარბო, დღეში 5\u00A0₾ გრჩება.');
+  expect(screen.getByText('უკვე დახარჯე')).toBeTruthy();
+  expect(screen.getByText(/რომ არ დახარჯო/)).toHaveTextContent('ნოემბერზე მეტი რომ არ დახარჯო, დღეში 5\u00A0₾ გრჩება.');
   await stats();
   await settle();
 
-  await fireEvent.press(screen.getByLabelText(/^წინა თვის ჯამამდე, 35/));
+  await fireEvent.press(screen.getByLabelText(/^წინა თვის ჯამამდე დარჩა, 35/));
   await settle();
   expect(screen.getByText('უკვე მეტია')).toBeTruthy();
-  expect(screen.getByText('ნოემბერში არ ყოფილა')).toBeTruthy();
+  expect(screen.getByText('ნოემბერში არ დაგიხარჯავს')).toBeTruthy();
   // კატეგორია ამ გვერდის თავზე იხსნება, უკან კი ერთი ნაბიჯით ბრუნდება
-  await fireEvent.press(screen.getByText('ნოემბერში არ ყოფილა'));
+  await fireEvent.press(screen.getByText('ნოემბერში არ დაგიხარჯავს'));
   await settle();
   expect(screen.getByRole('header', { name: 'საჩუქრები' })).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('უკან'));
@@ -200,7 +200,7 @@ test('თვის არჩევა', async () => {
   await fireEvent.press(screen.getByLabelText('დეკემბერი 2026, თვის არჩევა'));
   await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 0/));
   await settle();
-  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+  expect(screen.getByText('ამ თვეში არაფერი გაქვს ჩაწერილი')).toBeTruthy();
 });
 
 test('არჩეული თარიღით ჩაიწერება', async () => {
@@ -234,7 +234,7 @@ test('ხმა: ნათქვამი იწერება, გაუქმ
   expect(saved()).toEqual([['ლუდი', 500, 'cafe']]);
   await settle();
   expect(screen.queryByLabelText('ჩაწერის დასრულება')).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
 });
 
 test('ხმა ზოლში: ვერ გაიგო, თავიდან ცდა, ლოდინში გათიშვა', async () => {
@@ -286,7 +286,7 @@ test('შემოსავალი ჯამს არ ცვლის, სი
   await fireEvent.changeText(screen.getByLabelText(AMOUNT), '1200');
   await submit();
   expect(saved()).toContainEqual(['ხელფასი', 120000, 'income']);
-  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
   expect(screen.queryByText('ყავა')).toBeNull();
   await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
@@ -319,14 +319,14 @@ test('Shortcuts-ის გადმოცემული SMS თავად ი
 });
 
 test('მთავარი გვერდიდან SMS-ების დაყენება იხსნება, პირველი SMS-ის მერე კი ჩანს, რომ მუშაობს', async () => {
-  await fireEvent.press(screen.getByText('SMS-ები თავად ჩაიწეროს'));
+  await fireEvent.press(screen.getByText('ბანკის SMS-ები თავისით ჩაიწერება'));
   await settle();
   expect(screen.getByText(/Allow Running When Locked/)).toBeTruthy();
   jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: new Date(2026, 11, 24, 9, 5).getTime() }], []));
   await settle();
   expect(screen.getByText('მუშაობს')).toBeTruthy();
-  expect(screen.getByText('ბოლო SMS მოვიდა: დღეს, 24 დეკემბერი, 09:05')).toBeTruthy();
-  expect(screen.queryByText('SMS-ები თავად ჩაიწეროს')).toBeNull();
+  expect(screen.getByText('ბოლო SMS: დღეს, 09:05')).toBeTruthy();
+  expect(screen.queryByText('ბანკის SMS-ები თავისით ჩაიწერება')).toBeNull();
   expect(screen.queryByText(/Allow Running When Locked/)).toBeNull();
 });
 
@@ -334,14 +334,14 @@ test('დაყენებულ აპში ღილაკი მზა Shor
   const app = { bundleId: 'com.example.app', teamId: 'ABCDE12345' };
   jest.mocked(appIdentity).mockReturnValueOnce(app);
   jest.mocked(installShortcut).mockRejectedValueOnce(new Error('signer 503'));
-  await fireEvent.press(screen.getByText('SMS-ები თავად ჩაიწეროს'));
+  await fireEvent.press(screen.getByText('ბანკის SMS-ები თავისით ჩაიწერება'));
   await settle();
   await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
   await settle();
-  expect(screen.getByText(/ვერ მომზადდა/)).toBeTruthy();
+  expect(screen.getByText(/ვერ მოვამზადე/)).toBeTruthy();
   await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
   await settle();
-  expect(screen.queryByText(/ვერ მომზადდა/)).toBeNull();
+  expect(screen.queryByText(/ვერ მოვამზადე/)).toBeNull();
   expect(installShortcut).toHaveBeenLastCalledWith(app);
 });
 
@@ -406,7 +406,7 @@ test('რეგულარული: აპი პოულობს, კით
   await settle();
   expect(screen.getByText('უკვე გადახდილი')).toBeTruthy();
   await fireEvent.press(within(screen.getByLabelText('რეგულარული გადახდები')).getByText('Magti'));
-  expect(screen.getByText('შემდეგი: 6 იანვარს')).toBeTruthy();
+  expect(screen.getByText('ჩამოიჭრება 6 იანვარს')).toBeTruthy();
   await fireEvent.press(screen.getByText('აღარ ვიხდი'));
   await settle();
   expect(db.loadDecisions()).toEqual([{ key: 'magti|', on: false, period: 'month' }]);
@@ -445,7 +445,7 @@ test('რეგულარული ახალ თვეში პირვ�
   db.saveDecision({ key: 'magti|', on: true, period: 'month' });
   await screen.unmount();
   await render(<DiaryScreen />);
-  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+  expect(screen.getByText('ამ თვეში არაფერი გაქვს ჩაწერილი')).toBeTruthy();
   await fireEvent.press(screen.getByText('კიდევ ჩამოიჭრება 45\u00A0₾'));
   expect(screen.getByLabelText('რეგულარული გადახდები')).toBeTruthy();
 });
@@ -453,13 +453,13 @@ test('რეგულარული ახალ თვეში პირვ�
 test('პარამეტრებში ჩანს, რა მუშაობს', async () => {
   const state = (title: RegExp) => screen.getByRole('button', { name: title }).props.accessibilityValue.text;
   await fireEvent.press(screen.getByLabelText('პარამეტრები'));
-  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['არ არის ჩართული', 'არ არის ჩართული']);
+  expect([state(/^ხმით ჩაწერა/), state(/^ბანკის SMS/)]).toEqual(['არ არის ჩართული', 'არ არის ჩართული']);
   await screen.unmount();
   jest.mocked(SecureStore.getItem).mockReturnValue('key');
   db.saveLastSms(new Date(2026, 11, 24, 9, 5).getTime());
   await render(<DiaryScreen />);
   await fireEvent.press(screen.getByLabelText('პარამეტრები'));
-  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['ჩართულია', 'ჩართულია']);
+  expect([state(/^ხმით ჩაწერა/), state(/^ბანკის SMS/)]).toEqual(['ჩართულია', 'ჩართულია']);
   expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
 });
 
@@ -494,7 +494,7 @@ test('ხელფასის SMS-ის მერე ბარათი თა
   await fireEvent.press(screen.getByLabelText(/^ხელფასიდან დარჩა 2.800/));
   await settle();
   expect(screen.getByText('ხელფასი მოვიდა!')).toBeTruthy();
-  expect(screen.getByText(/ბანკომატში გატანილი 200/)).toBeTruthy();
+  expect(screen.getByText(/ბანკომატიდან გამოტანილი 200/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('უკან'));
   await settle();
   expect(screen.queryByText('ხელფასი მოვიდა!')).toBeNull();

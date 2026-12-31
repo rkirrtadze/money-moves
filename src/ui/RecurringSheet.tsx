@@ -24,7 +24,7 @@ export function RecurringSheet({ recurring, today, onReview, onClose }: { recurr
   const [back, setBack] = useState(false);
   const item = recurring.list.find((r) => r.key === key);
   return (
-    <Sheet full title={item ? '' : 'რეგულარული'} name="რეგულარული გადახდები" sheet={sheet} onBack={item ? () => { setBack(true); setKey(null); } : undefined}>
+    <Sheet full title={item ? '' : 'რეგულარული გადახდები'} name="რეგულარული გადახდები" sheet={sheet} onBack={item ? () => { setBack(true); setKey(null); } : undefined}>
       <SheetScroll key={item?.key ?? 'list'} style={styles.body} contentContainerStyle={styles.content}>
         <Rise delay={item || back ? 0 : null} x={item ? 44 : -44} ms={380}>
           {item
@@ -50,7 +50,7 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
         </Press>
       )}
       {list.length === 0 ? (
-        <Txt color={C.soft} style={{ marginTop: 12 }}>აქ გამოჩნდება, რასაც ყოველ თვე იხდი: ინტერნეტი, დარბაზი, გამოწერები. აპი მათ თავად პოულობს, როცა გადახდა რამდენჯერმე გამეორდება.</Txt>
+        <Txt color={C.soft} style={{ marginTop: 12 }}>აქ გამოჩნდება, რასაც ყოველთვიურად იხდი: ინტერნეტი, დარბაზი, გამოწერები. თავად ვიპოვი, როცა გადახდა რამდენჯერმე გამეორდება.</Txt>
       ) : (
         <>
           <Txt size={14} color={C.soft} style={{ marginTop: 8 }}>{monthIn(today)} კიდევ ჩამოიჭრება</Txt>
@@ -80,8 +80,8 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
             </View>
           </View>
           <View style={styles.lostActions}>
-            <Press onPress={() => decide({ key: r.key, on: true, period: r.period, keptAt: today })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.inner }]}><Txt weight="semibold">ვიხდი</Txt></Press>
-            <Press onPress={() => decide({ key: r.key, on: false, period: r.period })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.ink }]}><Txt weight="semibold" color={C.black}>აღარ</Txt></Press>
+            <Press onPress={() => decide({ key: r.key, on: true, period: r.period, keptAt: today })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.inner }]}><Txt weight="semibold">ისევ ვიხდი</Txt></Press>
+            <Press onPress={() => decide({ key: r.key, on: false, period: r.period })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.ink }]}><Txt weight="semibold" color={C.black}>აღარ ვიხდი</Txt></Press>
           </View>
         </View>
       ))}
@@ -97,11 +97,11 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
         </Section>
       )}
       {month.later.length > 0 && (
-        <Section title="უფრო გვიან">
+        <Section title="შემდეგ თვეებში">
           {month.later.map((r) => <Line key={r.key} item={r} note={onDate(r.next)} amount={r.amount} onPress={() => onOpen(r)} />)}
         </Section>
       )}
-      <Txt size={14} color={C.soft} style={{ marginTop: 22 }}>აპმა რამე ვერ იპოვა? გახსენი ეს ჩანაწერი დღიურში და აირჩიე, რამდენ ხანში ერთხელ მეორდება.</Txt>
+      <Txt size={14} color={C.soft} style={{ marginTop: 22 }}>რამე გამომრჩა? გახსენი ის ჩანაწერი დღიურში და აირჩიე, რამდენ ხანში ერთხელ მეორდება.</Txt>
     </>
   );
 }
@@ -119,7 +119,7 @@ function Section({ title, sum, children }: { title: string; sum?: string; childr
 }
 
 function Line({ item, paid, note, amount, onPress }: { item: Recurring; paid?: boolean; note: string; amount: number; onPress: () => void }) {
-  const tag = item.state === 'late' ? { text: 'არ ჩანს', color: C.black, bg: C.yellow }
+  const tag = item.state === 'late' ? { text: 'იგვიანებს', color: C.black, bg: C.yellow }
     : item.risen ? { text: `${inOwn(item, item.risen)}-ით გაძვირდა`, color: C.black, bg: C.orange }
     : item.varies ? { text: 'თანხა იცვლება', color: C.soft, bg: C.inner } : null;
   return (
@@ -145,7 +145,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
   const shown = item.payments.slice(-5);
   const size = (e: Recurring['last']) => e.foreign?.amount ?? e.amount;
   const max = Math.max(...shown.map(size));
-  const title = item.risen ? `${inOwn(item, item.risen)}-ით გაძვირდა` : item.varies ? 'თანხა ყოველ ჯერზე სხვაა' : shown.length > 1 ? 'თანხა არ შეცვლილა' : 'ჯერ ერთხელ გადაიხადე';
+  const title = item.risen ? `${inOwn(item, item.risen)}-ით გაძვირდა` : item.varies ? 'თანხა ყოველ ჯერზე იცვლება' : shown.length > 1 ? 'თანხა არ შეცვლილა' : 'ჯერ ერთხელ გადაიხადე';
   return (
     <>
       <View style={styles.hero}>
@@ -156,7 +156,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
       <View style={styles.tiles}>
         <View accessible style={[styles.tile, { backgroundColor: FACE[face] }]}>
           <Txt size={21} weight="bold" color={C.black} numberOfLines={1} adjustsFontSizeToFit>{money(item.amount)}</Txt>
-          <Txt size={13} weight="medium" color={C.black}>{item.next < today ? 'ველოდი' : 'შემდეგი'}: {onDate(item.next)}</Txt>
+          <Txt size={13} weight="medium" color={C.black}>{item.next < today ? 'ველოდი' : 'ჩამოიჭრება'} {onDate(item.next).replace(' ', '\u00A0')}</Txt>
         </View>
         <View accessible style={[styles.tile, { backgroundColor: C.field }]}>
           <Txt size={21} weight="bold" numberOfLines={1} adjustsFontSizeToFit>{item.varies ? '≈ ' : ''}{money(Math.round(perYear(item) / 100) * 100)}</Txt>
@@ -176,7 +176,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
         ))}
       </View>
 
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 26, marginBottom: 10 }}>რამდენ ხანში ერთხელ</Txt>
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 26, marginBottom: 10 }}>რამდენ ხანში ერთხელ იხდი</Txt>
       <PeriodSwitch value={item.period} onChange={onPeriod} />
       <Press onPress={onStop} accessibilityRole="button" style={styles.stop}><Txt size={16} weight="semibold" color={C.red}>აღარ ვიხდი</Txt></Press>
       <Txt size={13} color={C.soft} style={{ marginTop: 8, textAlign: 'center' }}>სიიდან გაქრება, ჩანაწერები კი დღიურში დარჩება.</Txt>

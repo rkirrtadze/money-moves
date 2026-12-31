@@ -46,7 +46,7 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
     next(count + 1);
   };
   return (
-    <View style={styles.layer} accessibilityViewIsModal aria-label="კატეგორიების დალაგება">
+    <View style={styles.layer} accessibilityViewIsModal aria-label="ჩანაწერების დალაგება">
       <View style={[styles.head, { paddingTop: top + 10 }]}>
         {at > 0 && item
           ? <Round icon="chevron-left" label="წინა ჩანაწერი" onPress={() => setAt(at - 1)} />
@@ -75,7 +75,7 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
         <View style={styles.done}>
           <Rise delay={80} scale={0} ms={560} spring><Chip mark="ok" size={104} color={C.green} /></Rise>
           <Txt size={34} weight="bold" accessibilityRole="header" style={{ marginTop: 18 }}>მზადაა</Txt>
-          <Txt size={17} weight="medium" style={{ textAlign: 'center' }}>კატეგორია მიეცა {count} ჩანაწერს.</Txt>
+          <Txt size={17} weight="medium" style={{ textAlign: 'center' }}>{count} ჩანაწერი თავის კატეგორიაშია.</Txt>
           <Press onPress={onClose} accessibilityRole="button" style={[styles.action, { marginTop: 26, paddingHorizontal: 30, backgroundColor: C.purple }]}><Txt size={16} weight="semibold" color={C.black}>დღიურში დაბრუნება</Txt></Press>
         </View>
       )}

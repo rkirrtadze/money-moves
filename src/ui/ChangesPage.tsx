@@ -26,7 +26,7 @@ export function ChangesPage({ ref, summary, stage, covered, onTopic, onClose }: 
   const max = Math.max(1, ...more.map((c) => c.diff), ...less.map((c) => -c.diff));
   const before = monthIn(prevMonth);
   const why = (c: Change) => {
-    if (!c.prev) return `${before} არ ყოფილა`;
+    if (!c.prev) return `${before} არ დაგიხარჯავს`;
     if (c.count !== c.prevCount) return `${times(c.count)}, ${before} ${times(c.prevCount)}`;
     return c.diff > 0 ? 'იმდენჯერვე, ოღონდ უფრო ძვირად' : 'იმდენჯერვე, ოღონდ უფრო იაფად';
   };
@@ -58,10 +58,10 @@ export function ChangesPage({ ref, summary, stage, covered, onTopic, onClose }: 
       <Big amount={Math.abs(diff)} sign={isCurrent && diff < 0 ? '' : diff > 0 ? '+' : diff < 0 ? '−' : ''} />
       <Txt size={14} color={C.soft}>{note}</Txt>
       <View style={{ marginTop: 14 }}>
-        {more.length > 0 && <View style={styles.card}><Head text={isCurrent ? 'უკვე მეტია' : 'მეტი დაიხარჯა'} />{more.map(line)}</View>}
-        {less.length > 0 && <View style={styles.card}><Head text={isCurrent ? 'ჯერ ნაკლებია' : 'ნაკლები დაიხარჯა'} />{less.map(line)}</View>}
+        {more.length > 0 && <View style={styles.card}><Head text={isCurrent ? 'უკვე მეტია' : 'მეტი დახარჯე'} />{more.map(line)}</View>}
+        {less.length > 0 && <View style={styles.card}><Head text={isCurrent ? 'ჯერ ნაკლებია' : 'ნაკლები დახარჯე'} />{less.map(line)}</View>}
       </View>
-      {!more.length && !less.length && <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ყველა კატეგორიაში თითქმის იმდენივეა.</Txt>}
+      {!more.length && !less.length && <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ყველა კატეგორიაში თითქმის იმდენივე დახარჯე.</Txt>}
     </SidePage>
   );
 }

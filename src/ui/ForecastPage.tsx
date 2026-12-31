@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { monthIn, monthTo } from '../dates';
+import { monthIn, monthOn } from '../dates';
 import { money } from '../money';
 import { daysBetween, reason, rule, whenNext, type Recurring } from '../recurring';
 import { aboutEnd, type Forecast } from '../stats';
@@ -25,32 +25,32 @@ export function ForecastPage({ ref, forecast: f, summary, today, asking, stage, 
   const tip = f.prev === 0 ? null
     : f.spent > f.prev ? <>უკვე <Txt size={16} weight="bold" color={C.black}>{round(f.spent - f.prev)}-ით</Txt> მეტი დახარჯე, ვიდრე მთელ {monthIn(prevMonth)}.</>
     : f.perDay === null ? null
-    : f.perDay > 0 ? <>{monthTo(prevMonth)} რომ არ გადააჭარბო, დღეში <Txt size={16} weight="bold" color={C.black}>{round(f.perDay)}</Txt> გრჩება.</>
-    : <>რეგულარულ გადახდებთან ერთად {monthTo(prevMonth)} გადააჭარბებ.</>;
+    : f.perDay > 0 ? <>{monthOn(prevMonth)} მეტი რომ არ დახარჯო, დღეში <Txt size={16} weight="bold" color={C.black}>{round(f.perDay)}</Txt> გრჩება.</>
+    : <>რეგულარულ გადახდებსაც თუ ჩავთვლით, {monthOn(prevMonth)} მეტი გამოვა.</>;
   return (
     <SidePage ref={ref} title="თვის ბოლოს" stage={stage} covered={covered} onClose={onClose}>
       <Big amount={aboutEnd(f)} sign="≈ " />
-      <Txt size={14} color={C.soft}>{f.prev ? `${monthIn(prevMonth)} სულ ${money(f.prev)}` : 'ამდენით დამთავრდება თვე, თუ ასე გააგრძელე'}</Txt>
+      <Txt size={14} color={C.soft}>{f.prev ? `${monthIn(prevMonth)} სულ ${money(f.prev)}` : 'ამდენი გამოვა, თუ ასე გააგრძელებ'}</Txt>
       <MonthLine summary={summary} end={aboutEnd(f)} />
       {asking ? (
         <View key={asking.item.key} style={styles.tip}>
           <Ask
             title={daysBetween(today, asking.item.next) < 0 ? `„${asking.item.last.name}“ ამ თვეში კიდევ ჩამოიჭრება?` : `„${asking.item.last.name}“ ${whenNext(asking.item.next, today)} ჩამოიჭრება?`}
-            note={`${rule(asking.item)}, ${asking.item.varies ? 'დაახლოებით ' : ''}${money(asking.item.amount)}: ${reason(asking.item)} მასთან ერთად თვე ≈ ${money(asking.end)} გამოვა.`}
+            note={`${rule(asking.item)}, ${asking.item.varies ? 'დაახლოებით ' : ''}${money(asking.item.amount)}. ${reason(asking.item)} თუ ჩავთვლით, თვის ბოლოს დაახლოებით ${money(asking.end)} გამოვა.`}
             no="არა"
-            yes="კი, ჩათვალე"
+            yes="კი, ჩამოიჭრება"
             onNo={() => onAnswer(asking.item, false)}
             onYes={() => onAnswer(asking.item, true)}
           />
         </View>
       ) : tip && <View style={[styles.tip, { backgroundColor: C.cyan }]}><Txt size={16} color={C.black}>{tip}</Txt></View>}
       <View style={styles.lines}>
-        <Line label="უკვე დახარჯული" amount={money(f.spent)} first />
-        <Line label="რეგულარული, კიდევ ჩამოიჭრება" amount={money(f.ahead)} onPress={onRecurring} />
-        {f.days > 0 && <Line label="ჩვეული ტემპით" note={`კიდევ ${f.days} დღე, დღეში დაახლოებით ${round(f.pace)}`} amount={round(f.pace * f.days)} />}
+        <Line label="უკვე დახარჯე" amount={money(f.spent)} first />
+        <Line label="კიდევ ჩამოიჭრება" note="რეგულარული გადახდები" amount={money(f.ahead)} onPress={onRecurring} />
+        {f.days > 0 && <Line label="დარჩენილ დღეებში" note={`${f.days} დღე, დღეში დაახლოებით ${round(f.pace)}`} amount={round(f.pace * f.days)} />}
       </View>
       <Txt size={13} color={C.soft} style={{ marginTop: 14, marginHorizontal: 14 }}>
-        ტემპი ბოლო დღეების საშუალოა, არაუმეტეს 30 დღის, რეგულარული გადახდების გარეშე.{f.odd ? ` დიდი ერთჯერადი ხარჯი, ${f.odd.name} ${money(f.odd.amount)}, მასში არ ითვლება.` : ''}
+        დღიური ხარჯი ბოლო დღეების საშუალოა (მაქსიმუმ 30 დღის), რეგულარული გადახდების გარეშე.{f.odd ? ` ${f.odd.name} ${money(f.odd.amount)} ერთჯერად ხარჯად ჩავთვალე და საშუალოში არ შედის.` : ''}
       </Txt>
     </SidePage>
   );

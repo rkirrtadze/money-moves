@@ -25,7 +25,7 @@ export function RecurringCard({ recurring, today, onReview, onOpen }: { recurrin
       </View>
       <View style={{ flex: 1 }}>
         <Txt weight="semibold">{asking ? `${suggestions.length} გადახდა მეორდება` : month.lost.length ? `${month.lost[0].last.name}: აღარ იხდი?` : month.ahead ? `კიდევ ჩამოიჭრება ${money(month.ahead)}` : `${monthIn(today)} ყველაფერი გადახდილია`}</Txt>
-        <Txt size={13} color={C.soft} numberOfLines={1}>{asking ? 'რეგულარულია?' : `რეგულარული: ${list.length}`}</Txt>
+        <Txt size={13} color={C.soft} numberOfLines={1}>{asking ? 'რეგულარულია?' : `${list.length} რეგულარული გადახდა`}</Txt>
       </View>
       {asking ? <Go>ნახვა</Go> : <Icon name="chevron-right" size={18} color={C.soft} />}
     </Press>

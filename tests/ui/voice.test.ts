@@ -36,5 +36,5 @@ test.each(['onFinal', 'onError'] as const)('დახურული ჩან�
 test('ჩაწერა ვერ დაიწყო', async () => {
   jest.mocked(startSpeech).mockRejectedValue(new Error('mic'));
   const { result } = await open();
-  expect(result.current.phase).toEqual({ name: 'problem', text: 'ხმა ტექსტად ვერ გადავიყვანე. კიდევ სცადე.' });
+  expect(result.current.phase).toEqual({ name: 'problem', text: 'ნათქვამი ვერ ჩავწერე. კიდევ სცადე.' });
 });

@@ -152,7 +152,7 @@ export function EntrySheet(props: Props) {
     else sheet.close();
   };
 
-  const nameLabel = income ? 'საიდან' : 'რაში';
+  const nameLabel = income ? 'საიდან მოვიდა' : 'რაში დახარჯე';
   const input = { color: C.ink, fontFamily: font.bold };
   /** რამდენიმე ხარჯზე ნაცრისფრად მათი ჯამი ჩანს, სხვადასხვა ვალუტა კი არ იკრიბება */
   const total = several ? (items.some((p) => p.currency) ? null : items.reduce((sum, p) => sum + p.amount, 0)) : original;

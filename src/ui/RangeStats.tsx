@@ -54,7 +54,7 @@ export function RangeStats({ kind, entries, today, width, seen, onTopic, onMonth
           />
           <Places places={places} width={width} seen={seen} onTopic={topic} />
         </View>
-      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ხარჯი არ არის.</Txt>}
+      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>არაფერი დაგიხარჯავს.</Txt>}
     </>
   );
 }

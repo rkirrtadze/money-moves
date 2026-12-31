@@ -141,7 +141,7 @@ export function DiaryScreen() {
   /** ცარიელი პასუხი ნიშნავს, რომ ჩაისვა; სხვა შემთხვევაში აბრუნებს, რა უთხრას მომხმარებელს */
   const paste = async (): Promise<string> => {
     const text = (await Clipboard.getStringAsync().catch(() => '')).trim();
-    if (!text) return 'ჩასასმელი ტექსტი არ არის. ჯერ SMS დააკოპირე.';
+    if (!text) return 'ჯერ SMS დააკოპირე, მერე აქ ჩასვი.';
     const list = entries.add(text);
     if (!list) return 'დაკოპირებულ ტექსტში თანხა ვერ ვიპოვე.';
     flight.run(list, [{ x: width / 2, y: stage.height * 0.7 }], CLOSE_MS);
@@ -188,10 +188,10 @@ export function DiaryScreen() {
     onNeedKey: () => setOpen({ name: 'settings', page: 'voice' }),
     onText: (said) => {
       const list = entries.add(said);
-      if (!list) openAdd(said, 'თანხა ვერ გავიგე. ჩაწერე და დაამატე.');
+      if (!list) openAdd(said, 'თანხა ვერ გავიგე. შენ ჩაწერე.');
       return list;
     },
-    onUnavailable: () => openAdd('', 'აქ ხმის ამოცნობა არ არის. დაწერე, ან კლავიატურის მიკროფონით თქვი.'),
+    onUnavailable: () => openAdd('', 'აქ ხმით ვერ ვიწერ. დაწერე, ან კლავიატურის მიკროფონით უკარნახე.'),
   });
   const listen = () => {
     hideToast();

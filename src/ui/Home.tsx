@@ -178,14 +178,14 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
             {/* ახალი თვის პირველ დღეს ჩანაწერი ჯერ არ არის, ჩამოსაჭრელი კი უკვე ჩანს */}
             {cards && <View style={styles.cards}>{cards}</View>}
             <View style={styles.empty}>
-              <Txt size={17} weight="semibold">ამ თვეში ჩანაწერი არ არის</Txt>
-              <Txt color={C.soft} style={{ textAlign: 'center' }}>{'დააჭირე მიკროფონს და თქვი, მაგალითად:\n„გუშინ ბენზინი სამოცი ლარი“.\nან „+“-ით დაწერე.'}</Txt>
+              <Txt size={17} weight="semibold">ამ თვეში არაფერი გაქვს ჩაწერილი</Txt>
+              <Txt color={C.soft} style={{ textAlign: 'center' }}>{'დააჭირე მიკროფონს და თქვი, მაგალითად:\n„გუშინ ბენზინი სამოცი ლარი“.\nან დააჭირე „+“-ს და დაწერე.'}</Txt>
               {onSmsSetup && (
                 <Press onPress={onSmsSetup} accessibilityRole="button" style={styles.setup}>
                   <Chip face="telecom" />
                   <View style={{ flex: 1 }}>
-                    <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
-                    <Txt size={14} color={C.soft}>ერთხელ დააყენე Shortcut</Txt>
+                    <Txt size={16} weight="semibold">ბანკის SMS-ები თავისით ჩაიწერება</Txt>
+                    <Txt size={14} color={C.soft}>საკმარისია, ერთხელ დააყენო</Txt>
                   </View>
                   <Icon name="chevron-right" size={18} color={C.soft} />
                 </Press>

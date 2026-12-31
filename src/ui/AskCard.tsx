@@ -27,9 +27,9 @@ export function TwinCard({ pair, today, onApart, onMerge }: { pair: Twins; today
   return (
     <View style={[styles.card, styles.tall]}>
       <Ask
-        title={`${fullMoney(sms)} ორჯერ წერია. ერთი ყიდვაა?`}
-        note={`„${said.name}“ შენ ჩაწერე, „${sms.name}“ SMS-ით მოვიდა, ${dayTitle(said.date, today)}.`}
-        no="ორი იყო"
+        title={`${fullMoney(sms)} ორჯერ წერია. ერთი და იგივეა?`}
+        note={`${dayTitle(said.date, today)}: „${said.name}“ შენ ჩაწერე, „${sms.name}“ კი SMS-ით მოვიდა.`}
+        no="არა, ორია"
         yes="კი, ერთია"
         onNo={onApart}
         onYes={onMerge}

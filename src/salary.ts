@@ -131,7 +131,7 @@ export function salaryWords(s: Salary, today: string): {
     : days === 0 ? { title: 'ხელფასი', value: 'დღესაა', line: 'ხელფასი დღეს უნდა მოვიდეს' }
       : { title: 'ხელფასი', value: 'იგვიანებს', line: `ხელფასი ${-days} დღით იგვიანებს` };
   const more = days > 0 ? `ხელფასი ${days}\u00A0დღეშია` : days === 0 ? 'ხელფასი დღესაა' : 'ხელფასი იგვიანებს';
-  if (mood === 'empty') return { ...when, note: 'ცარიელია', status: 'ფული აღარ დარჩა', tone: 'none', brief: `ცარიელია, ${more}` };
+  if (mood === 'empty') return { ...when, note: 'ცარიელია', status: 'ხელფასი დაგეხარჯა', tone: 'none', brief: `ცარიელია, ${more}` };
   if (mood === 'late') return { ...when, note: `დარჩა ${money(left)}`, status: `კიდევ ${money(left)} გაქვს`, tone: 'warn', brief: days === 0 ? 'ხელფასი დღეს უნდა მოვიდეს' : 'ხელფასი იგვიანებს' };
   if (mood === 'ok') {
     return { ...when, note: `${money(perDay)} დღეში`, status: since === today ? 'ხელფასი მოვიდა!' : 'გეყოფა', tone: 'ok', brief: `ხელფასამდე გეყოფა, კიდევ ${days}\u00A0დღე` };

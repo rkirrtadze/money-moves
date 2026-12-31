@@ -19,8 +19,8 @@ function Problem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <View style={styles.page}>
       <Chip mark="warn" color={C.yellow} size={64} />
-      <Txt size={20} weight="bold" accessibilityRole="header" style={styles.text}>აპში შეცდომა მოხდა</Txt>
-      <Txt color={C.soft} style={styles.text}>ჩანაწერები არ წაშლილა. სცადე თავიდან, ან აპი დახურე და გახსენი.</Txt>
+      <Txt size={20} weight="bold" accessibilityRole="header" style={styles.text}>რაღაც აირია</Txt>
+      <Txt color={C.soft} style={styles.text}>შენი ჩანაწერები არ წაშლილა. სცადე თავიდან, ან აპი დახურე და ხელახლა გახსენი.</Txt>
       <Press onPress={onRetry} accessibilityRole="button" style={styles.button}>
         <Txt size={16} weight="semibold" color={C.black}>თავიდან ცდა</Txt>
       </Press>

@@ -79,7 +79,7 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
         <View style={styles.done}>
           <Rise delay={80} scale={0} ms={560} spring><Chip mark="ok" size={104} color={C.green} /></Rise>
           <Txt size={34} weight="bold" accessibilityRole="header" style={{ marginTop: 18 }}>მზადაა</Txt>
-          <Txt size={17} weight="medium" style={styles.centre}>რეგულარულია {yes} გადახდა. შემდეგ ჯერზე აპი თავად მონიშნავს, რომ გადაიხადე.</Txt>
+          <Txt size={17} weight="medium" style={styles.centre}>სიას დაემატა {yes} გადახდა. როცა გადაიხდი, თავად მოვნიშნავ.</Txt>
           <Press onPress={onList} accessibilityRole="button" style={[styles.action, { marginTop: 26, paddingHorizontal: 30, backgroundColor: C.purple }]}><Txt size={16} weight="semibold" color={C.black}>სიის ნახვა</Txt></Press>
         </View>
       )}

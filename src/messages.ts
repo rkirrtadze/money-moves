@@ -9,15 +9,15 @@ export const addedLine = (e: Expense): string => `დაემატა: ${e.nam
 /** რომელ ყიდვას მოაკლდა დაბრუნებული თანხა */
 export const refundLine = (refund: Refund, before: Expense, after: Expense | null): string =>
   after
-    ? `დაბრუნდა: ${before.name}, ხარჯში ${fullMoney(after)} დარჩა`
-    : `დაბრუნდა: ${before.name} ${refund.currency ? fullMoney(before) : money(refund.amount)}, ხარჯიდან ამოვიდა`;
+    ? `${before.name}: ნაწილი დაგიბრუნდა, ხარჯში ${fullMoney(after)} დარჩა`
+    : `${before.name}: ${refund.currency ? fullMoney(before) : money(refund.amount)} დაგიბრუნდა, ხარჯიდან ამოვიღე`;
 
 /** იმავე სახელის სხვა ჩანაწერები ძველ კატეგორიაში დარჩა */
-export const moreLike = (e: Expense, n: number): string => `„${e.name}“ კიდევ ${n > 1 ? `${n}-ჯერ` : 'ერთხელ'} წერია. იქაც „${categoryLabel(e.category)}“?`;
+export const moreLike = (e: Expense, n: number): string => `„${e.name}“ კიდევ ${n > 1 ? `${n}-ჯერ` : 'ერთხელ'} წერია. იქაც „${categoryLabel(e.category)}“ იყოს?`;
 
 const SKIPPED: Record<SkipReason, string> = {
-  refund: 'დაბრუნებული თანხა', cash: 'ნაღდი ფული', own: 'საკუთარ ანგარიშებს შორის',
-  failed: 'შეუსრულებელი', code: 'კოდი', currency: 'უცხო ვალუტა', unknown: 'ვერ გავარჩიე',
+  refund: 'დაბრუნებული თანხა', cash: 'ნაღდი ფული', own: 'გადარიცხვა შენს ანგარიშებს შორის',
+  failed: 'შეუსრულებელი გადახდა', code: 'ერთჯერადი კოდი', currency: 'უცნობი ვალუტა', unknown: 'ვერ გავიგე',
 };
 
 export function skippedLine(skipped: SmsResult['skipped']): string {
@@ -34,12 +34,12 @@ export function smsLines(added: Expense[], seen: number, skipped: SmsResult['ski
   const spent = added.filter((e) => !isIncome(e));
   const lines = added.length > 3
     ? [
-        ...(spent.length ? [`დაემატა ${spent.length} ხარჯი, ჯამი ${total(spent)}`] : []),
-        ...(incomes.length ? [`დაემატა ${incomes.length} შემოსავალი, ჯამი ${total(incomes)}`] : []),
+        ...(spent.length ? [`დაემატა ${spent.length} ხარჯი, სულ ${total(spent)}`] : []),
+        ...(incomes.length ? [`დაემატა ${incomes.length} შემოსავალი, სულ ${total(incomes)}`] : []),
       ]
     : added.map(addedLine);
-  if (seen) lines.push(`უკვე ნანახი: ${seen}`);
+  if (seen) lines.push(`უკვე ჩაწერილი იყო: ${seen}`);
   if (skipped.length) lines.push(skippedLine(skipped));
-  if (strange) lines.push(`ბანკისას არ ჰგავს და არ ჩაიწერა: ${strange} SMS`);
+  if (strange) lines.push(`${strange} SMS ბანკისას არ ჰგავს და არ ჩავწერე`);
   return lines;
 }

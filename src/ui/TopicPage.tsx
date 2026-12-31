@@ -48,15 +48,15 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
         <>
           <View style={[facts, { marginTop: 14 }]}>
             <Fact on={C.card} value={String(items.length)} label="ჩანაწერი" />
-            <Fact on={C.card} value={round(total / items.length)} label="საშუალოდ ერთი" />
+            <Fact on={C.card} value={round(total / items.length)} label="საშუალო თანხა" />
           </View>
           <View style={{ ...CARD, marginTop: 4, padding: 14, paddingBottom: 8 }}>
           <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginBottom: 4 }}>ჩანაწერები</Txt>
           {shown.map((e) => <Row key={e.id} expense={e} note={dayTitle(e.date, today).replace(WEEKDAY, '')} onOpen={onOpen} />)}
-          {shown.length < items.length && <More text={`ყველას ჩვენება, კიდევ ${items.length - shown.length}`} onPress={() => setAll(true)} />}
+          {shown.length < items.length && <More text={`კიდევ ${items.length - shown.length} ჩანაწერის ჩვენება`} onPress={() => setAll(true)} />}
           </View>
         </>
-      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში არ არის.</Txt>}
+      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში ჩანაწერი არ არის.</Txt>}
     </SidePage>
   );
 }

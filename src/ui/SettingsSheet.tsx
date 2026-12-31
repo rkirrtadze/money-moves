@@ -1,7 +1,7 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
-import { addDays, clock, dayTitle, toISO } from '../dates';
+import { addDays, clock, toISO } from '../dates';
 import * as db from '../db';
 import { checkKey, GeminiError } from '../gemini';
 import { appIdentity, installShortcut } from '../installShortcut';
@@ -15,12 +15,12 @@ import { C, font } from './theme';
 import { Txt } from './Txt';
 
 export type SettingsPage = 'voice' | 'sms';
-const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები' };
+const TITLES: Record<SettingsPage, string> = { voice: 'ხმით ჩაწერა', sms: 'ბანკის SMS-ები' };
 
 const AFTER_BUTTON = [
-  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
+  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ ის წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული უნდა იყოს.',
+  'ახალი Shortcut გამორთული დაგხვდება. გახსენი, დააჭირე ისარს *When I receive a message where*-ის გვერდით და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული დატოვე.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
@@ -28,8 +28,8 @@ const AFTER_BUTTON = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*. ხელით აწყობილი მხოლოდ ლარიან SMS-ებს გადმოსცემს.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*. ასე აწყობილი მხოლოდ ლარში გადახდილს ჩაწერს.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დატოვე, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
@@ -37,7 +37,7 @@ const BY_HAND = [
 
 const ERRORS: Record<string, string> = {
   'bad-key': 'Google-მა ეს გასაღები არ მიიღო. თავიდან დააკოპირე და ჩასვი.',
-  network: 'ინტერნეტთან კავშირი ვერ დამყარდა. კიდევ სცადე.',
+  network: 'ინტერნეტი არ არის. შეამოწმე და კიდევ სცადე.',
 };
 
 type Props = {
@@ -67,7 +67,7 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
         <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={page ? [styles.page, styles.inner] : styles.menu}>
           {page === null && (
             <>
-              <Option color={C.purple} icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
+              <Option color={C.purple} icon="mic" title={TITLES.voice} note="თქვი და ჩაიწერება" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
               <Option color={C.cyan} icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
@@ -103,16 +103,16 @@ function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (
   };
   return (
     <>
-      <Txt>ქართულ ხმას ტექსტად Google Gemini გადაიყვანს, უცნობ სიტყვას კი კატეგორიას შეურჩევს.</Txt>
-      <Note>Google-ს ეგზავნება მხოლოდ ჩაწერილი ხმა და უცნობი სახელი. უფასო გეგმაზე Google ამ მონაცემებს თავისი პროდუქტების გასაუმჯობესებლად იყენებს.</Note>
+      <Txt>ნათქვამს ტექსტად Google Gemini აქცევს. უცნობ სახელს კატეგორიასაც ის ურჩევს.</Txt>
+      <Note>Google-ს მხოლოდ შენი ხმა და უცნობი სახელები ეგზავნება. უფასო გეგმაზე ის მათ თავისი პროდუქტების გასაუმჯობესებლად იყენებს.</Note>
       {apiKey ? (
         <>
-          <Txt weight="semibold">გასაღები შენახულია ამ ტელეფონში.</Txt>
+          <Txt weight="semibold">გასაღები მხოლოდ ამ ტელეფონში ინახება.</Txt>
           <Button label="გასაღების წაშლა" danger onPress={remove} />
         </>
       ) : (
         <>
-          <Button label="გასაღების შექმნა Google-ზე" link onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
+          <Button label="გასაღების შექმნა Google-ში" link onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
           <View style={{ gap: 6 }}>
             <Note>გასაღები</Note>
             <Field
@@ -173,9 +173,9 @@ function SmsSetup() {
   return (
     <>
       <Button label="Shortcut-ის დაყენება" primary busy={busy} disabled={busy} onPress={install} />
-      {failed && <Txt size={14} color={C.red} accessibilityRole="alert">Shortcut ვერ მომზადდა. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
+      {failed && <Txt size={14} color={C.red} accessibilityRole="alert">Shortcut ვერ მოვამზადე. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
       <Steps list={AFTER_BUTTON} />
-      <Note>iPhone ხელმოწერილ Shortcut-ს ითხოვს, ხელს უფასო სერვისი Shortcuty აწერს. SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
+      <Note>iPhone-ს ხელმოწერილი Shortcut სჭირდება, ხელს კი უფასო სერვისი Shortcuty აწერს. შენი SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
       <More label="ხელით აწყობა"><Steps list={BY_HAND} /></More>
     </>
   );
@@ -192,22 +192,22 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
             <View style={[styles.sign, { backgroundColor: C.green }]}><Icon name="check" size={26} color={C.black} width={3.4} /></View>
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">მუშაობს</Txt>
-              <Note>ბოლო SMS მოვიდა: {dayTitle(toISO(last), today)}, {clock(last)}</Note>
+              <Note>ბოლო SMS: {when(last, today)}</Note>
             </View>
           </View>
           <More label="თავიდან დაყენება"><SmsSetup /></More>
         </>
       ) : (
         <>
-          <Txt>ბანკის SMS მოსვლისთანავე ჩაიწერება, ჩასმა აღარ დაგჭირდება. ერთხელ დააყენე:</Txt>
+          <Txt>ბანკის SMS მოსვლისთანავე თავისით ჩაიწერება. საკმარისია, ერთხელ დააყენო:</Txt>
           <SmsSetup />
         </>
       )}
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>შენი სახელი და გვარი</Txt>
       <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
-      <Note>შენს სახელზე გადარიცხვა ხარჯად არ ჩაითვლება, ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ მოწყობილობაში ინახება.</Note>
+      <Note>შენსავე სახელზე გადარიცხული ფული ხარჯად არ ჩაითვლება, SMS-ში ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ ტელეფონში ინახება.</Note>
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
-      <Note>დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი აღარ განმეორდება.</Note>
+      <Note>დააკოპირე, აპში დააჭირე „+“-ს, მერე კი ღილაკს „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი მეორედ არ დაემატება.</Note>
     </>
   );
 }

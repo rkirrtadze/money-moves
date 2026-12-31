@@ -45,7 +45,7 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
   const frame = frameOf(width);
 
   const amount = picked ? picked.total : side.total;
-  const name = picked ? shortLabel(picked.face) : incoming ? 'შემოსავალი' : 'გასავალი';
+  const name = picked ? shortLabel(picked.face) : incoming ? 'შემოსავალი' : 'ხარჯი';
   const color = picked ? FACE[picked.face] : incoming ? C.green : C.ink;
   const over = !isCurrent && smile.left === 0 ? out.total - summary.in.total : 0;
 
@@ -72,7 +72,7 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
         <Pill>
           {picked ? <>{picked.count} ჩანაწერი, <Text style={{ color }}>{Math.round((picked.total / side.total) * 100)}%</Text></>
             : incoming ? `${monthIn(month)} მოვიდა`
-              : over > 0 ? <>შემოსავალს აცდა <Text style={{ color: C.red }}>{money(over)}</Text></>
+              : over > 0 ? <>შემოსავალზე <Text style={{ color: C.red }}>{money(over)}-ით</Text> მეტი</>
                 : smile.left !== null && <>დარჩა <Text style={{ color: C.purple }}>{money(smile.left)}</Text></>}
         </Pill>
       </View>
@@ -80,11 +80,11 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
       <View style={[styles.under, { top: faceTop(inset) + FACE_HEIGHT }]}>
         {picked ? (
           <Press onPress={() => onTopic(picked.face)} accessibilityRole="button" accessibilityLabel={`${faceLabel(picked.face)}, 6 თვე და ჩანაწერები`} style={styles.link}>
-            <Txt size={14} weight="medium" color={C.soft} numberOfLines={1}>{comparison({ total: picked.total, prev: picked.prev, isCurrent, prevMonth })?.text ?? `${monthIn(prevMonth)} არ იყო`}</Txt>
+            <Txt size={14} weight="medium" color={C.soft} numberOfLines={1}>{comparison({ total: picked.total, prev: picked.prev, isCurrent, prevMonth })?.text ?? `${monthIn(prevMonth)} არ დაგიხარჯავს`}</Txt>
             <Icon name="chevron-right" size={16} color={C.soft} />
           </Press>
         ) : incoming ? (
-          <Press onPress={onAll} accessibilityRole="button" style={styles.link}><Sum name="გასავალი" amount={out.total} color={C.ink} /></Press>
+          <Press onPress={onAll} accessibilityRole="button" style={styles.link}><Sum name="ხარჯი" amount={out.total} color={C.ink} /></Press>
         ) : summary.in.total > 0 && (
           <Press ref={income} onPress={onIncome} accessibilityRole="button" accessibilityLabel={`${monthOf(month)} შემოსავალი ${money(summary.in.total)}`} accessibilityHint="სიაში მხოლოდ ამის ჩვენება" style={styles.link}>
             <Sum name="შემოსავალი" amount={summary.in.total} color={C.green} />

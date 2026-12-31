@@ -112,7 +112,7 @@ In Windows PowerShell use `npm.cmd` instead of `npm` if scripts are blocked.
 iPhone dictation has no Georgian, so the app records the phrase and Google's Gemini turns it into text.
 
 1. Create a free key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. In the app open **პარამეტრები** (Settings) → **ხმა და AI** and paste it.
+2. In the app open **პარამეტრები** (Settings) → **ხმით ჩაწერა** and paste it.
 
 The key is stored in the phone's Keychain and never goes into the code. Everything else works without it.
 
@@ -301,7 +301,7 @@ The project needs an Expo Go that supports SDK 58. Update Expo Go from the store
 
 <br />
 
-Check the microphone permission, the internet connection and the key in **პარამეტრები** → **ხმა და AI**. The free Gemini plan has a limit; if it is reached, wait a little or add the entry with **+**.
+Check the microphone permission, the internet connection and the key in **პარამეტრები** → **ხმით ჩაწერა**. The free Gemini plan has a limit; if it is reached, wait a little or add the entry with **+**.
 
 </details>
 

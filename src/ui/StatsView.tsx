@@ -67,8 +67,8 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
     return (
       <View style={[styles.empty, { paddingTop: top + 160 }]}>
         <Chip face="other" size={64} />
-        <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>სტატისტიკა ჯერ არ არის</Txt>
-        <Txt color={C.soft} style={{ textAlign: 'center' }}>დიაგრამები პირველივე ხარჯის ჩაწერისთანავე გამოჩნდება.</Txt>
+        <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ჯერ საჩვენებელი არაფერია</Txt>
+        <Txt color={C.soft} style={{ textAlign: 'center' }}>ჩაწერე პირველი ხარჯი და აქ დაინახავ, სად მიდის ფული.</Txt>
       </View>
     );
   }
@@ -134,13 +134,13 @@ function MonthStats({ entries, today, summary, forecast, width, seen, onPage, on
         <View style={[facts, { marginTop: 16 }]}>
           {isCurrent && (ahead
             ? <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={`≈ ${money(aboutEnd(ahead))}`} onPress={() => onPage({ name: 'forecast' })} />
-            : <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ცოტა ჩანაწერია'} />)}
+            : <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `გამოჩნდება ${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ცოტა ჩანაწერია'} />)}
           {out.prev > 0 && (
             <Door
               art={{ mark: 'repeat' }} color={C.pink}
               order={1}
-              label={isCurrent && diff < 0 ? 'წინა თვის ჯამამდე' : 'წინა თვესთან'}
-              value={`${diff > 0 ? '+' : diff < 0 && !isCurrent ? '−' : ''}${round(Math.abs(diff))}`}
+              label={diff > 0 ? 'წინა თვეზე მეტი' : diff === 0 ? 'წინა თვესთან სხვაობა' : isCurrent ? 'წინა თვის ჯამამდე დარჩა' : 'წინა თვეზე ნაკლები'}
+              value={round(Math.abs(diff))}
               onPress={() => onPage({ name: 'changes' })}
             />
           )}
@@ -162,13 +162,13 @@ function MonthStats({ entries, today, summary, forecast, width, seen, onPage, on
               <View style={facts}>
                 <Fact value={round(perDay)} label="დღეში საშუალოდ" />
                 <Fact value={round(s.biggest!.amount)} label={`ყველაზე დიდი: ${s.biggest!.name}`} />
-                <Fact value={String(out.items.length)} label="ხარჯის ჩანაწერი" />
+                <Fact value={String(out.items.length)} label="ჩაწერილი ხარჯი" />
                 <Fact value={String(s.freeDays)} label="დღე ხარჯის გარეშე" />
               </View>
             )}
           </Section>
         </>
-      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში ხარჯი არ არის.</Txt>}
+      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში არაფერი დაგიხარჯავს.</Txt>}
     </>
   );
 }
@@ -178,7 +178,7 @@ function Hero({ summary, end }: { summary: Summary; end?: number }) {
   const [picked, setDay] = useState<number | null>(null);
   const { month, line, out } = summary;
   const day = picked === null ? null : Math.min(picked, line.length);
-  const note = day === null ? comparison({ ...summary, ...out })?.text ?? 'სულ დაიხარჯა' : `${day > 1 ? '1–' : ''}${day} ${monthName(month)}`;
+  const note = day === null ? comparison({ ...summary, ...out })?.text ?? 'სულ დახარჯე' : `${day > 1 ? '1–' : ''}${day} ${monthName(month)}`;
   return (
     <>
       <View style={{ alignItems: 'center' }}>

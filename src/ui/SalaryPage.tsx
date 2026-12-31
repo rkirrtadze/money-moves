@@ -74,7 +74,7 @@ export function SalaryPage({ salary, today, from, stage, onClose }: { salary: Sa
           </View>
         </FlagLine>
       </Part>
-      {cash > 0 && <Part order={3}><Txt size={13} color={C.soft} style={styles.cash}>ბანკომატში გატანილი {money(cash)} უკვე გამოკლებულია.</Txt></Part>}
+      {cash > 0 && <Part order={3}><Txt size={13} color={C.soft} style={styles.cash}>ბანკომატიდან გამოტანილი {money(cash)} უკვე გამოვაკელი.</Txt></Part>}
     </Space>
   );
 }

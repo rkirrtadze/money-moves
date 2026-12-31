@@ -99,7 +99,7 @@ export function Categories({ faces, note, before, seen, onTopic }: {
 
 export function Places({ places, width, seen, onTopic }: { places: ReturnType<typeof topPlaces>; width: number; seen: number; onTopic: (topic: Topic) => void }) {
   return (
-    <Section title="სად იხარჯება ყველაზე მეტი" seen={seen}>
+    <Section title="სად ხარჯავ ყველაზე მეტს" seen={seen}>
       {() => places.map((p) => (
         <Press key={p.name} onPress={() => onTopic({ face: p.face, name: p.name })} to={0.98} accessibilityRole="button" style={styles.line}>
           <Chip face={p.face} />
