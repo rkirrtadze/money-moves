@@ -18,8 +18,8 @@ export type Stage = { width: number; height: number; top: number; bottom: number
 export type SidePageRef = { /** გვერდი მარჯვნივ გადის და იხურება */ back: () => void };
 
 /** სტატისტიკის შიდა გვერდი: მარჯვნიდან შემოდის. უკან — ღილაკით, მარცხენა კიდიდან გასმით ან „სტატისტიკაზე“ დაჭერით. */
-export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, children }: {
-  ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; stage: Stage;
+export function SidePage({ ref, title, face, tone = face, stage, covered, onClose, onLeave, children }: {
+  ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; /** ცის ფერი, თუ სხვაა */ tone?: Face | null; stage: Stage;
   /** ზემოდან სხვა გვერდი ადევს */ covered: boolean; onClose: () => void;
   /** დღიურიდან გახსნილი გვერდი „უკან“ დღიურს აბრუნებს და არა სტატისტიკას */ onLeave?: () => void; children: ReactNode;
 }) {
@@ -63,7 +63,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, c
   const hide = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => { hide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60))); });
   const veil = useAnimatedStyle(() => ({ opacity: hide.get() }));
-  const sky = { width, height: skyHeight(top, stage.height), face, opening: false, steady: true };
+  const sky = { width, height: skyHeight(top, stage.height), face: tone, opening: false, steady: true };
   return (
     <Animated.View style={[styles.layer, { backgroundColor: t.bg, boxShadow: t.shadow }, sliding]} aria-label={title} aria-hidden={covered}>
       <Backdrop hide={hide} {...sky} />

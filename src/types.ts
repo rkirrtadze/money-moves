@@ -28,4 +28,6 @@ export type Expense = {
   /** ms; დღის შიგნით დალაგებისთვის */
   createdAt: number;
 };
+/** ბანკომატში გატანილი ნაღდი, ლარში: დღიურში არ ჩანს, ხელფასს კი აკლდება */
+export type Cash = Pick<Expense, 'id' | 'amount' | 'date'>;
 export type Learned = Record<string, CategoryId>;

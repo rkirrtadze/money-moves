@@ -66,6 +66,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Month-end forecast**: what is spent, the recurring payments still due and your usual pace add up to an estimate, with how much a day is left before last month's total. It waits for the 8th, or for enough entries.
 - **What changed**: which categories went above the previous month and which did not, with the number of purchases behind it.
 - **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
+- **Salary pocket**: the app finds the salary among incoming payments by itself (the word "salary" in the bank SMS, or the same sender paying a similar sum about monthly, from the second one). A pocket with a face shows what is left, the days to the next salary and whether the money will last. Recurring payments still due and cash withdrawals are counted in. Nothing is typed in, and there is no card until a salary is recognised.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **A live home screen**: the glow behind the sums follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
@@ -239,6 +240,7 @@ flowchart TB
 │   ├── db.ts               SQLite (db.web.ts: localStorage, for a look in the browser)
 │   ├── migrations.ts       Database versions
 │   ├── rates.ts            National Bank exchange rates
+│   ├── salary.ts           Finds the salary; what is left, the next payday, will it last
 │   ├── recurring.ts        Which payments repeat and when the next one is due
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics

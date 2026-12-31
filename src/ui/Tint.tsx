@@ -2,11 +2,12 @@ import { useId } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Face } from '../faces';
-import { pastel, useTheme } from './theme';
+import { pastel, SALARY, useTheme } from './theme';
 
-/** კატეგორიის ფერი მთელ მშობელ ელემენტზე: ზემოდან ღია, ქვემოთ უფრო გაჯერებული. */
-export function Tint({ face, radius, style }: { face: Face; radius: number; style?: StyleProp<ViewStyle> }) {
-  const [top, bottom] = pastel(useTheme(), face);
+/** კატეგორიის ან ხელფასის ფერი მთელ მშობელ ელემენტზე: ზემოდან ღია, ქვემოთ უფრო გაჯერებული. */
+export function Tint({ face, tone, radius, style }: ({ face: Face; tone?: undefined } | { face?: undefined; tone: keyof typeof SALARY }) & { radius: number; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  const [top, bottom] = tone ? SALARY[tone][t.dark ? 1 : 0] : pastel(t, face);
   const id = `tint${useId().replace(/\W/g, '')}`;
   return (
     <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, style]} aria-hidden>

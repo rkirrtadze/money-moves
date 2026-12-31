@@ -17,7 +17,9 @@ export type SmsExpense = {
 };
 /** ობიექტის დაბრუნებული თანხა: თავის ყიდვას აკლდება */
 export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
-export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund }[] };
+/** ბანკომატში გატანილი: ხარჯი ჯერ არ არის, მაგრამ ხელფასს აკლდება */
+export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'>;
+export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal }[] };
 
 export const TRANSFER_NAME = 'გადარიცხვა';
 export const INCOME_NAME = 'ჩარიცხვა';
@@ -35,6 +37,7 @@ const currencyOf = (unit: string): Currency | undefined => {
   const code = unit.toUpperCase();
   return isCurrency(code) ? code : ALIAS[unit] ?? ALIAS[code];
 };
+const isLari = (unit: string) => new RegExp(`^(?:${GEL})$`, 'i').test(unit);
 const CUR = `${GEL}|${FOREIGN}`;
 const MONEY = new RegExp(String.raw`(?<![\p{L}\d.,*])(?:(${CUR})\s?(${NUM})(?![\d*])|(${NUM})\s?(${CUR})(?!\p{L}))`, 'iu');
 const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))(?!\d)/g;
@@ -176,6 +179,9 @@ function hash(s: string): string {
 
 const TRANSFER = /outgoing|გასავალი\s*:|gasavali\s*:|money transfer|ანგარიშიდან გასავალი|angarishidan gasavali|გადარიცხვა|gadaricxva|თანხის ჩამოჭრა/i;
 
+/** ანგარიშზე შეტანილი ნაღდი გატანა არ არის */
+const PUT_IN = /deposit|\bcash in\b|shetana|შეტანა/i;
+
 const SALARY = /\bsalary\b|ხელფას|\bxelfas/i;
 
 const toTetri = (raw: string) =>
@@ -206,8 +212,17 @@ function readRefund(text: string, m: RegExpExecArray | null, today: string, idOf
   const currency = currencyOf(unit);
   const amount = toTetri(m[2] ?? m[3]);
   const name = findMerchant(text.slice(m.index + m[0].length));
-  if (!name || !(amount > 0) || (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit))) return {};
+  if (!name || !(amount > 0) || (!currency && !isLari(unit))) return {};
   return { refund: { id: idOf(text), name, amount, ...(currency && { currency }), date: findDate(text, today) } };
+}
+
+function readCash(text: string, m: RegExpExecArray | null, today: string, idOf: (text: string) => string): { cash?: Withdrawal } {
+  if (!m || PUT_IN.test(text)) return {};
+  const unit = m[1] ?? m[4];
+  const currency = currencyOf(unit);
+  const amount = toTetri(m[2] ?? m[3]);
+  if (!(amount > 0) || (!currency && !isLari(unit))) return {};
+  return { cash: { id: idOf(text), amount, ...(currency && { currency }), date: findDate(text, today) } };
 }
 
 export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
@@ -228,11 +243,12 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const reason = /dagibrund|დაგიბრუნდ/i.test(text) ? 'refund' : SKIP.find(([, re]) => re.test(head))?.[0];
     const m = MONEY.exec(text);
     if (reason === 'refund') { result.skipped.push({ reason, text, ...readRefund(text, m, today, idOf) }); continue; }
+    if (reason === 'cash') { result.skipped.push({ reason, text, ...readCash(text, m, today, idOf) }); continue; }
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
     const unit = m[1] ?? m[4];
     const currency = currencyOf(unit);
-    if (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit)) { skip('currency'); continue; }
+    if (!currency && !isLari(unit)) { skip('currency'); continue; }
     const amount = toTetri(m[2] ?? m[3]);
     if (!(amount > 0)) { skip('unknown'); continue; }
 

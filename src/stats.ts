@@ -100,22 +100,26 @@ export type Forecast = {
   /** ერთჯერადი დიდი ხარჯი, რომელიც ტემპში არ ითვლება */ odd: Expense | null;
 };
 
+/** დღეში ჩვეულებრივ რამდენი იხარჯება: ბოლო 30 დღე, რეგულარულისა და ერთი განსაკუთრებით დიდი ხარჯის გარეშე. known — რამდენი დღისაა დღიური. */
+export function usualPace(out: Expense[], list: Recurring[], today: string) {
+  const known = daysBetween(out.reduce((min, e) => (e.date < min ? e.date : min), today), today) + 1;
+  const regular = new Set(list.flatMap((r) => r.payments.map((e) => e.id)));
+  const from = addDays(today, 1 - WINDOW);
+  const usual = out.filter((e) => e.date >= from && e.date <= today && !regular.has(e.id));
+  const total = usual.reduce((n, e) => n + e.amount, 0);
+  const biggest = usual.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
+  const odd = usual.length >= 5 && biggest!.amount > total / 2 ? biggest : null;
+  return { known, odd, pace: (total - (odd?.amount ?? 0)) / Math.min(WINDOW, known) };
+}
+
 /** რამდენით დამთავრდება თვე: დახარჯული, რეგულარული და ბოლო 30 დღის ტემპი. early — თვის დასაწყისია ან დღიური ძალიან ახალია. */
 export function forecast(entries: Expense[], { list, month: { ahead } }: { list: Recurring[]; month: { ahead: number } }, today: string): Forecast | 'early' {
   const out = spending(entries);
   const month = today.slice(0, 7);
   const sum = (items: Expense[]) => items.reduce((n, e) => n + e.amount, 0);
   const days = daysIn(month) - Number(today.slice(8));
-  const first = out.reduce((min, e) => (e.date < min ? e.date : min), today);
-  const known = daysBetween(first, today) + 1;
+  const { known, odd, pace } = usualPace(out, list, today);
   if (Number(today.slice(8)) < FORECAST_FROM || known < Math.min(14, Math.max(3, days))) return 'early';
-
-  const regular = new Set(list.flatMap((r) => r.payments.map((e) => e.id)));
-  const from = addDays(today, 1 - WINDOW);
-  const usual = out.filter((e) => e.date >= from && e.date <= today && !regular.has(e.id));
-  const biggest = usual.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
-  const odd = usual.length >= 5 && biggest!.amount > sum(usual) / 2 ? biggest : null;
-  const pace = (sum(usual) - (odd?.amount ?? 0)) / Math.min(WINDOW, known);
 
   const spent = sum(out.filter((e) => e.date.startsWith(month)));
   const prev = sum(out.filter((e) => e.date.startsWith(addMonths(month, -1))));

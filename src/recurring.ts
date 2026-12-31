@@ -43,10 +43,10 @@ const DAY = 864e5;
 const num = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY;
 const iso = (n: number) => new Date(n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (from: string, to: string) => num(to) - num(from);
-const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+export const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 /** n თვით მერე, მითითებულ რიცხვში; მოკლე თვეში ბოლო დღე */
-function plusMonths(date: string, n: number, day = Number(date.slice(8))): string {
+export function plusMonths(date: string, n: number, day = Number(date.slice(8))): string {
   const first = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1 + n, 1));
   const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   return `${first.toISOString().slice(0, 8)}${String(Math.min(day, last)).padStart(2, '0')}`;
@@ -54,7 +54,7 @@ function plusMonths(date: string, n: number, day = Number(date.slice(8))): strin
 const step = (date: string, period: Period) => (period === 'week' ? iso(num(date) + 7) : plusMonths(date, period === 'month' ? 1 : 12));
 
 /** 31-ის ნაცვლად 2 იანვარს გადახდილი დეკემბრისაა: შემდეგი ისევ იანვრის ბოლოა და არა თებერვლის */
-function after(date: string, period: Period, day: number): string {
+export function after(date: string, period: Period, day: number): string {
   if (period !== 'month') return step(date, period);
   const [due] = [-1, 0, 1].map((n) => plusMonths(date, n, day)).sort((a, b) => Math.abs(daysBetween(a, date)) - Math.abs(daysBetween(b, date)));
   return plusMonths(due, 1, day);

@@ -54,6 +54,11 @@ const PASTEL: Record<Face, [lightTop: string, lightBottom: string, darkTop: stri
 };
 /** [ზედა, ქვედა]; ფონად <Tint> ხატავს */
 export const pastel = (t: Theme, face: Face): [top: string, bottom: string] => (t.dark ? [PASTEL[face][2], PASTEL[face][3]] : [PASTEL[face][0], PASTEL[face][1]]);
+/** ხელფასის ბარათი: ეყოფა ან არ ეყოფა */
+export const SALARY = {
+  ok: [['#E3EDFD', '#CFE0FC'], ['#22375F', '#1A2947']],
+  short: [['#FFE9E3', '#FFC4B4'], ['#5E352A', '#43251D']],
+} as const;
 export const barColor = (face: Face) => PASTEL[face][4];
 
 /** ცა თანხის უკან: დღის დრო და სამი ლაქის ფერი, მარცხნიდან მარჯვნივ. მუქი თემა იმავე ტონებს მუქად იღებს. */

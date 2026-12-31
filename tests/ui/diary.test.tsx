@@ -478,3 +478,24 @@ test('რეგულარული ხელით: ჩანაწერი�
   expect(mine()?.on).toBe(false);
   expect(screen.queryByText('დეკემბერში ყველაფერი გადახდილია')).toBeNull();
 });
+
+test('ხელფასის SMS-ის მერე ბარათი თავად ჩნდება, გატანილი ნაღდი აკლდება, გვერდი იხსნება', async () => {
+  expect(screen.queryByLabelText(/^ხელფასიდან დარჩა/)).toBeNull();
+  const sms = async (text: string) => {
+    jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce(text);
+    await openAdd();
+    await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
+    await settle();
+  };
+  await sms('Salary deposit: GEL 3000.00\n24.12.2026');
+  expect(screen.getByLabelText(/^ხელფასიდან დარჩა 3.000.₾\. ხელფასამდე გეყოფა, კიდევ 31.დღე/)).toBeTruthy();
+  await sms('Withdrawal: GEL 200.00 Card: **** 2222 Balance: GEL 2800.00 24.12.2026');
+  await fireEvent.press(screen.getByLabelText(/^ხელფასიდან დარჩა 2.800/));
+  await settle();
+  expect(screen.getByText('ხელფასი მოვიდა!')).toBeTruthy();
+  expect(screen.getByText(/ბანკომატში გატანილი 200/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.queryByText('ხელფასი მოვიდა!')).toBeNull();
+  db.saveCash([]);
+});
