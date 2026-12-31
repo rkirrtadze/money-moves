@@ -1,5 +1,10 @@
-import { Image, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
-import type { Face } from '../faces';
+import { createContext } from 'react';
+import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { brandOf } from '../brands';
+import { faceOf, type Face } from '../faces';
+import type { Expense } from '../types';
+import { LOGOS } from './logos';
+import { useTheme } from './theme';
 import { Tint } from './Tint';
 
 const IMAGES: Record<Face, ImageSourcePropType> = {
@@ -35,6 +40,24 @@ export function FaceCircle({ face, size = 48, icon = 26, style }: { face: Face; 
     <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, style]}>
       <Tint face={face} radius={size / 2} />
       <FaceIcon face={face} size={icon} />
+    </View>
+  );
+}
+
+/** გამოწერების ჩანაწერები (id): სიაში ლოგო მხოლოდ მათ აქვთ, რომ დღიური ზედმეტად ჭრელი არ იყოს */
+export const Subscribed = createContext<ReadonlySet<string>>(new Set());
+
+/** რეგულარული გადახდის ნიშანი: ნაცნობი კომპანიის ლოგო ან კატეგორიის ხატულა */
+export function EntryCircle({ entry, size = 48, icon }: { entry: Pick<Expense, 'name' | 'category'>; size?: number; icon?: number }) {
+  const t = useTheme();
+  const brand = brandOf(entry.name);
+  if (!brand) return <FaceCircle face={faceOf(entry)} size={size} icon={icon} />;
+  const round = { width: size, height: size, borderRadius: size / 2 };
+  return (
+    <View style={[round, { overflow: 'hidden' }]} aria-hidden>
+      <Image source={LOGOS[brand]} style={round} fadeDuration={0} />
+      {/* თეთრი ლოგო ღია ფონზე და შავი მუქზე კიდის გარეშე იკარგება */}
+      <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: 1, borderColor: t.dark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,40,0.1)' }]} />
     </View>
   );
 }

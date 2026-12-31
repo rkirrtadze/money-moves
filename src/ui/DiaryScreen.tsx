@@ -27,6 +27,7 @@ import { ChangesPage } from './ChangesPage';
 import { Dock, dockTop } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
 import { skyHeight } from './DiaryHead';
+import { Subscribed } from './Face';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { ForecastPage } from './ForecastPage';
@@ -79,6 +80,7 @@ export function DiaryScreen() {
   const toast = useToast();
   const { hide: hideToast } = toast;
   const recurring = useRecurring(store.expenses, today);
+  const subscribed = useMemo(() => new Set(recurring.list.flatMap((r) => r.payments.map((e) => e.id))), [recurring.list]);
   const twins = useTwins(store, toast, today);
   const [month, setMonth] = useState(today.slice(0, 7));
   // ახალი თვე თავისით იხსნება, თუ მიმდინარე თვე იყო გახსნილი
@@ -220,6 +222,7 @@ export function DiaryScreen() {
   const closeOpen = () => setOpen((now) => (now === open ? null : now));
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
+      <Subscribed value={subscribed}>
       <View style={[styles.stage, { width, backgroundColor: t.bg }]}>
         <Backdrop hide={skyHide} width={width} height={skyHeight(insets.top, stage.height)} face={tab === 'list' ? skyFace : null} opening={opening} />
         <TabPart of="list" tab={tab} turn={turn} shift={SHIFT}>
@@ -382,6 +385,7 @@ export function DiaryScreen() {
         )}
         {flight.flying && <Flight key={flight.flying.id} flying={flight.flying} />}
       </View>
+      </Subscribed>
       <StatusBar style="auto" />
     </GestureHandlerRootView>
   );

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { brandOf } from '../brands';
 import { faceOf, type Face } from '../faces';
 import { foreignMoney, money } from '../money';
 import { reason, rule, shortDate, type Decision, type Recurring } from '../recurring';
 import type { Expense } from '../types';
-import { FaceIcon } from './Face';
+import { EntryCircle, FaceIcon } from './Face';
 import { Icon } from './Icon';
 import { Press, Rise } from './motion';
 import { useTheme } from './theme';
@@ -50,7 +51,7 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
           <>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
               <View style={styles.middle}>
-                <Rise delay={90} scale={0.5} turn={-20} ms={620} spring><FaceIcon face={face} size={124} /></Rise>
+                <Rise delay={90} scale={0.5} turn={-20} ms={620} spring>{brandOf(item.last.name) ? <EntryCircle entry={item.last} size={112} /> : <FaceIcon face={face} size={124} />}</Rise>
                 <Txt size={30} weight="bold" accessibilityRole="header" numberOfLines={2} style={styles.title}>{item.last.name}</Txt>
                 <Txt size={17} weight="medium" style={styles.centre}>{rule(item)}, {item.varies ? 'დაახლოებით ' : ''}{item.varies ? money(item.amount) : paid(item.last)}</Txt>
               </View>

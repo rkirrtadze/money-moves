@@ -1,9 +1,8 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { RecurringState } from '../hooks/useRecurring';
-import { faceOf } from '../faces';
 import { money } from '../money';
 import { monthIn } from '../dates';
-import { FaceCircle } from './Face';
+import { EntryCircle } from './Face';
 import { Icon } from './Icon';
 import { Press } from './motion';
 import { useTheme } from './theme';
@@ -21,7 +20,7 @@ export function RecurringCard({ recurring, today, onReview, onOpen }: { recurrin
     <Press onPress={asking && !list.length ? onReview : onOpen} to={0.98} accessibilityRole="button" style={[styles.card, { backgroundColor: t.accentBg }]}>
       <View style={styles.faces} aria-hidden>
         {shown.slice(0, narrow ? 2 : 3).map((r, i) => (
-          <View key={r.key} style={[styles.face, { backgroundColor: t.accentBg, marginLeft: i ? -16 : 0 }]}><FaceCircle face={faceOf(r.last)} size={40} icon={23} /></View>
+          <View key={r.key} style={[styles.face, { backgroundColor: t.accentBg, marginLeft: i ? -16 : 0 }]}><EntryCircle entry={r.last} size={40} icon={23} /></View>
         ))}
       </View>
       <View style={{ flex: 1 }}>

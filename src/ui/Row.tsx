@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, use, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { faceOf } from '../faces';
 import { isSmsId } from '../id';
@@ -6,7 +6,7 @@ import { foreignMoney, money } from '../money';
 import { categoryLabel } from '../parser/categories';
 import { isIncome } from '../summary';
 import type { Expense } from '../types';
-import { FaceCircle } from './Face';
+import { EntryCircle, FaceCircle, Subscribed } from './Face';
 import { Press, type ViewRef } from './motion';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
@@ -21,9 +21,10 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
   const part = (name: keyof RowParts) => (node: ViewRef | null) => { parts.current[name] = node; };
   const income = isIncome(e);
   const face = faceOf(e);
+  const subscribed = use(Subscribed).has(e.id);
   return (
     <Press ref={part('row')} onPress={() => onOpen(e, parts.current)} to={0.98} accessibilityRole="button" accessibilityHint="გასწორება ან წაშლა" style={styles.row}>
-      <View ref={part('face')} collapsable={false}><FaceCircle face={face} /></View>
+      <View ref={part('face')} collapsable={false}>{subscribed ? <EntryCircle entry={e} /> : <FaceCircle face={face} />}</View>
       <View style={{ flex: 1 }}>
         <Txt size={13} color={t.soft} numberOfLines={1}>
           {note ? note : face === 'unknown' ? <Txt size={13} weight="medium" color={t.accentInk}>აირჩიე კატეგორია</Txt> : categoryLabel(e.category)}

@@ -6,7 +6,7 @@ import { faceOf } from '../faces';
 import type { RecurringState } from '../hooks/useRecurring';
 import { foreignMoney, formatAmount, money } from '../money';
 import { onDate, perYear, rule, whenNext, type Recurring } from '../recurring';
-import { FaceCircle } from './Face';
+import { EntryCircle } from './Face';
 import { Icon } from './Icon';
 import { Grow, Press, Rise } from './motion';
 import { PeriodSwitch } from './PeriodSwitch';
@@ -77,7 +77,7 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
       {month.lost.map((r) => (
         <View key={r.key} style={[styles.lost, { backgroundColor: t.fill }]}>
           <View style={styles.lostHead}>
-            <FaceCircle face={faceOf(r.last)} size={44} icon={24} />
+            <EntryCircle entry={r.last} size={44} icon={24} />
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">{r.last.name}: აღარ იხდი?</Txt>
               <Txt size={13} color={t.soft}>ბოლოს {onDate(r.last.date)} გადაიხადე</Txt>
@@ -131,7 +131,7 @@ function Line({ item, paid, note, amount, onPress }: { item: Recurring; paid?: b
   return (
     <Press onPress={onPress} to={0.98} accessibilityRole="button" style={styles.line}>
       <View>
-        <FaceCircle face={faceOf(item.last)} />
+        <EntryCircle entry={item.last} />
         {paid && <View style={[styles.mark, { borderColor: t.bg }]} aria-label="გადახდილია"><Icon name="check" size={11} width={3.4} color="#FFFFFF" /></View>}
       </View>
       <View style={{ flex: 1 }}>
@@ -156,7 +156,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
   return (
     <>
       <View style={styles.hero}>
-        <FaceCircle face={face} size={88} icon={50} />
+        <EntryCircle entry={item.last} size={88} icon={50} />
         <Txt size={26} weight="bold" accessibilityRole="header" numberOfLines={2} style={{ textAlign: 'center', marginTop: 10 }}>{item.last.name}</Txt>
         <Txt color={t.soft}>{rule(item)}</Txt>
       </View>
