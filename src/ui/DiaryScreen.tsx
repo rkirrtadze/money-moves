@@ -16,6 +16,7 @@ import { useSmsInbox } from '../hooks/useSmsInbox';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
+import { carMonth } from '../car';
 import { loadKey } from '../key';
 import { faceOf, type Face } from '../faces';
 import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period } from '../recurring';
@@ -24,6 +25,8 @@ import { aboutEnd, forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { TwinCard, UnknownCard } from './AskCard';
+import { CarCard } from './CarCard';
+import { CarPage } from './CarPage';
 import { ChangesPage } from './ChangesPage';
 import { Dock, dockTop } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
@@ -126,8 +129,9 @@ export function DiaryScreen() {
   const ahead = useMemo(() => forecast(store.expenses, recurring, today), [store.expenses, recurring, today]);
   // უპასუხო რჩევაც ითვლება: ამ გადახდასაც ჩვეულებრივ დღიურ ხარჯში ვერ ჩავთვლით
   const salary = useMemo(() => salaryNow(store.expenses, store.cash, [...recurring.list, ...recurring.suggestions], today), [store.expenses, store.cash, recurring, today]);
-  // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო. ხელფასიც, თუ მისი ჩანაწერი წაიშალა
-  const pages = opened.filter((p) => (p.name === 'forecast' ? ahead !== 'early' : p.name !== 'salary' || salary));
+  const car = useMemo(() => carMonth(store.expenses, month), [store.expenses, month]);
+  // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო. ხელფასი და მანქანაც, თუ მათი ჩანაწერი წაიშალა
+  const pages = opened.filter((p) => (p.name === 'forecast' ? ahead !== 'early' : p.name === 'salary' ? salary : p.name === 'car' ? car : true));
   // კითხვა რეგულარულზე, რომელსაც ჯერ არ უპასუხეს: მის გარეშე თვის ბოლო უფრო იაფი ჩანს
   const asking = useMemo(() => {
     const item = dueThisMonth(recurring.suggestions, today);
@@ -215,9 +219,10 @@ export function DiaryScreen() {
   const unknownTotal = unknown.reduce((n, e) => n + e.amount, 0);
   const regular = month === today.slice(0, 7) && (recurring.suggestions.length > 0 || recurring.list.length > 0);
   const showSalary = salary !== null && month === today.slice(0, 7);
-  const cards = pair || unknown.length > 1 || regular || showSalary ? (
+  const cards = pair || unknown.length > 1 || regular || showSalary || car ? (
     <>
       {showSalary && <SalaryCard salary={salary} today={today} opening={opening} live={tab === 'list' && !open} onOpen={() => { openPage({ name: 'salary' }); changeTab('stats'); }} />}
+      {car && <CarCard car={car} opening={opening} live={tab === 'list' && !open} onOpen={() => { openPage({ name: 'car' }); changeTab('stats'); }} />}
       {pair ? <Rise key={pair.said.id} delay={0} y={14} scale={0.96}><TwinCard pair={pair} today={today} onApart={() => twins.keep(pair)} onMerge={() => twins.merge(pair)} /></Rise>
         : unknown.length > 1 && <UnknownCard count={unknown.length} total={unknownTotal} share={Math.round((unknownTotal / summary.out.total) * 100)} onSort={() => { hideToast(); setOpen({ name: 'unknown', list: unknown }); }} />}
       {regular && <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />}
@@ -302,6 +307,7 @@ export function DiaryScreen() {
               if (page.name === 'topic') return <TopicPage key={i} {...common} onLeave={page.fromDiary ? () => changeTab('list') : undefined} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
               if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
               if (page.name === 'salary') return salary && <SalaryPage key={i} {...common} onLeave={() => changeTab('list')} salary={salary} today={today} live={tab === 'stats' && !open} />;
+              if (page.name === 'car') return car && <CarPage key={`car-${month}`} {...common} onLeave={() => changeTab('list')} car={car} today={today} live={tab === 'stats' && !open} />;
               return ahead !== 'early' && (
                 <ForecastPage key={i} {...common} forecast={ahead} summary={summary} today={today} asking={asking} onAnswer={(r, on) => recurring.decide({ key: r.key, on, period: r.period })} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
               );

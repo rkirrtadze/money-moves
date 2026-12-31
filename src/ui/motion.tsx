@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 // ყველა მოძრაობის საერთო ენა. „მოძრაობის შემცირება“ თუ ჩართულია, Reanimated საბოლოო მდგომარეობას მაშინვე აჩვენებს.
 
@@ -12,6 +12,12 @@ export const OUT = Easing.bezier(0.22, 1, 0.36, 1);
 export const SPRING = Easing.bezier(0.3, 1.5, 0.5, 1);
 /** იგივე, უფრო მშვიდად: დიდი ზედაპირებისთვის */
 export const SOFT = Easing.bezier(0.3, 1.3, 0.5, 1);
+
+/** სიმტკიცე და მილევა: რამდენად ზამბარიანია ცოცხალი ნახატის ნაწილი */
+export const spring = (stiffness: number, damping: number) => ({ stiffness, damping, mass: 1 });
+/** ბიძგი და უკან დაბრუნება. ზამბარას უძრავი წერტილიდან მხოლოდ სიჩქარით ვერ დაძრავ, ამიტომ ჯერ სწრაფად იწევა */
+export const kick = (by: number, to: number, how: readonly [number, number]) =>
+  withSequence(withTiming(to + by, { duration: 95, easing: Easing.out(Easing.quad) }), withSpring(to, spring(...how)));
 
 /** შემოდის გვერდიდან, ქვემოდან ან პატარადან. delay={null} — მოძრაობის გარეშე. მხოლოდ გამოჩენისას თამაშდება. */
 export function Rise({ delay, x = 0, y = 0, scale = 1, turn = 0, ms = 460, spring, style, children }: {
