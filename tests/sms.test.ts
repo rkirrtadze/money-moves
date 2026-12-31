@@ -159,3 +159,11 @@ test('მაღაზიის სახელი კატეგორიას
     assert.equal(parseSms(`Payment: GEL 10.00 Card: ***1234 ${name} 20/12/2026`, '2026-12-24').items[0].category, category, name);
   }
 });
+
+test('შუამავლის მერე ნამდვილი ობიექტი წერია', () => {
+  const read = (name: string, learned = {}) => parseSms(`Purchase: GEL 25.00\nCard:***2222\n${name}\n10.12.2026`, '2026-12-10', learned).items.map((e) => [e.name, e.category]);
+  assert.deepEqual(read('KEEPZ.ME LLC*GRINVOSH', { 'keepz.me llc*grinvosh': 'fun' }), [['GRINVOSH', 'car']]);
+  assert.deepEqual(read('Keepz.me * Cafe Leila'), [['Cafe Leila', 'cafe']]);
+  assert.deepEqual(read('KEEPZ.ME LLC'), [['KEEPZ.ME LLC', null]]);
+  assert.deepEqual(read('GOOGLE*YOUTUBE'), [['GOOGLE*YOUTUBE', 'fun']]);
+});

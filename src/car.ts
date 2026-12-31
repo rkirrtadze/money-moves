@@ -15,7 +15,7 @@ export const KIND_LABEL: Record<CarKind, string> = {
 const PARKING = /parking|პარკინგ|პარკირ|სადგომ/;
 /** რიგი მნიშვნელოვანია: „AUTO WASH“ სამრეცხაოა, „TBC INSURANCE AUTO“ კი დაზღვევა */
 const KINDS: [CarKind, RegExp][] = [
-  ['wash', /wash|samrec|samretskh|samretsx|სამრეცხაო|გარეცხ|რეცხვ/],
+  ['wash', /wash|vosh|samrec|samretskh|samretsx|სამრეცხაო|გარეცხ|რეცხვ/],
   ['parking', PARKING],
   ['insurance', /insur|dazgvev|დაზღვევ|\bgpi\b|aldagi|ალდაგ/],
   ['other', /jarima|ჯარიმ|tekdat|ტექდათვ|inspection|police/],

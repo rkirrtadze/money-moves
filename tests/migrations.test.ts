@@ -72,3 +72,15 @@ test('ძველი გადარიცხვები ახალ კა�
   const now = sqlite.prepare('SELECT category FROM expenses WHERE id = ?');
   for (const [id, name, , after] of rows) assert.equal((now.get(id) as { category: string }).category, after, name);
 });
+
+test('Keepz-ით გადახდილს ობიექტის სახელი რჩება, GrinVosh კი მანქანაა', () => {
+  const { sqlite, db } = open();
+  migrate(db, MIGRATIONS.slice(0, 5));
+  sqlite.exec(`INSERT INTO expenses (id, name, amount, category, date, created_at, updated_at) VALUES
+    ('sms-1', 'KEEPZ.ME LLC*GRINVOSH', 2500, 'fun', '2026-12-24', 1, 1), ('sms-2', 'KEEPZ.ME LLC*CAFE X', 900, 'cafe', '2026-12-24', 2, 1), ('sms-3', 'GOOGLE*YOUTUBE', 100, 'fun', '2026-12-24', 3, 1);
+    INSERT INTO learned VALUES ('keepz.me llc*grinvosh', 'fun'), ('keepz.me llc*cafe x', 'cafe')`);
+  migrate(db);
+  const all = (sql: string) => sqlite.prepare(sql).all().map((r) => Object.values(r as object));
+  assert.deepEqual(all('SELECT name, category FROM expenses ORDER BY id'), [['GRINVOSH', 'car'], ['CAFE X', 'cafe'], ['GOOGLE*YOUTUBE', 'fun']]);
+  assert.deepEqual(all('SELECT * FROM learned'), [['cafe x', 'cafe']]);
+});

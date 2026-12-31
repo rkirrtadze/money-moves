@@ -41,6 +41,12 @@ export const MIGRATIONS: string[] = [
    UPDATE expenses SET category = 'transferIn' WHERE category = 'income' AND id LIKE 'sms-%'
      AND name NOT LIKE '%ხელფას%' AND name NOT LIKE '%შემოსავ%' AND name NOT LIKE '%სტიპენდი%' AND name NOT LIKE '%პენსი%'
      AND name NOT LIKE '%პრემი%' AND name NOT LIKE '%ჰონორარ%' AND name NOT LIKE '%დივიდენდ%';`,
+  // Keepz შუამავალია: სახელი მის მერე წერია. სამრეცხაო GrinVosh მანამდე გართობად ითვლებოდა
+  `UPDATE expenses SET category = 'car' WHERE id LIKE 'sms-%' AND name LIKE 'keepz%*%grinvosh%';
+   DELETE FROM learned WHERE name LIKE 'keepz%*%grinvosh%';
+   UPDATE expenses SET name = trim(substr(name, instr(name, '*') + 1)) WHERE id LIKE 'sms-%' AND name LIKE 'keepz%*_%';
+   UPDATE OR REPLACE learned SET name = trim(substr(name, instr(name, '*') + 1)) WHERE name LIKE 'keepz%*_%';
+   UPDATE OR REPLACE recurring SET key = trim(substr(key, instr(key, '*') + 1)) WHERE key LIKE 'keepz%*_%';`,
 ];
 
 /** თითო ნაბიჯი ცალკე ტრანზაქციაა: შეცდომისას ბაზა წინა ვერსიაზე რჩება და მონაცემი არ იკარგება. */

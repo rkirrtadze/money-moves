@@ -36,7 +36,7 @@ test('ბანკის SMS: მანქანის ადგილები 
   };
   for (const [name, kind] of [
     ['WISSOL PETROLEUM', 'fuel'], ['GREENWAY', 'fuel'], ['TEGETA MOTORS', 'service'], ['VIANOR', 'service'], ['CASTROL SERVICE', 'service'], ['VULKANIZACIA', 'service'],
-    ['SABURAVEBI', 'service'], ['AVTOSAMRECXAO', 'wash'], ['SAMRECXAO', 'wash'], ['CAR WASH', 'wash'], ['CITY PARKING', 'parking'], ['ALDAGI', 'insurance'], ['GPI HOLDING', 'insurance'],
+    ['SABURAVEBI', 'service'], ['AVTOSAMRECXAO', 'wash'], ['SAMRECXAO', 'wash'], ['CAR WASH', 'wash'], ['KEEPZ.ME LLC*GRINVOSH', 'wash'], ['CITY PARKING', 'parking'], ['ALDAGI', 'insurance'], ['GPI HOLDING', 'insurance'],
     ['TEKDATVALIEREBA', 'other'], ['TECH INSPECTION', 'other'], ['POLICE.GE JARIMA', 'other'], ['NIKORA', null],
   ] as const) assert.equal(read(name), kind, name);
 });
