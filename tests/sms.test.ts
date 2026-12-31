@@ -18,7 +18,7 @@ test('ერთი გადახდა', () => {
   assert.deepEqual(run('48.80 GEL MC WORLD ELITE (***3333) Wolt 18/12/2026 12:38:10 Check your balance in the digital bank: https://link.example/b'), ['Wolt|48.8|cafe|2026-12-18']);
   assert.deepEqual(run('Payment: 17/12/2026 84.67 GEL Tbilisi Energy ID:100000001'), ['Tbilisi Energy|84.67|utilities|2026-12-17']);
   assert.deepEqual(run('Purchase: GEL 9.00 Card: **** 2222 UCNOBI SHOP 16.12.2026'), ['UCNOBI SHOP|9|null|2026-12-16']);
-  assert.deepEqual(run('Outgoing transaction: GEL70.00 GE16***0000GEL Balance: GEL213.69 15.12.2026'), ['გადარიცხვა|70|unknown|2026-12-15']);
+  assert.deepEqual(run('Outgoing transaction: GEL70.00 GE16***0000GEL Balance: GEL213.69 15.12.2026'), ['გადარიცხვა|70|transfer|2026-12-15']);
 });
 
 test('რამდენიმე შეტყობინება ერთად, ახალი ხაზებითაც და მათ გარეშეც', () => {
@@ -40,11 +40,11 @@ test('ხარჯი არ არის', () => {
 });
 
 test('ჩარიცხვა შემოსავალია', () => {
-  assert.deepEqual(run('Deposit: 470.98GEL (*1111) PMT $ Bal: 1258.48 GEL 03/12/26 10:54').map((x) => x.split('|').slice(1)), [['470.98', 'income', '2026-12-03']]);
-  assert.deepEqual(run('ჩარიცხვა: GEL 50.00\nანგარიშზე: GE00LB07***00\n24.12.2026'), ['ჩარიცხვა|50|income|2026-12-24']);
+  assert.deepEqual(run('Deposit: 470.98GEL (*1111) PMT $ Bal: 1258.48 GEL 03/12/26 10:54').map((x) => x.split('|').slice(1)), [['470.98', 'transferIn', '2026-12-03']]);
+  assert.deepEqual(run('ჩარიცხვა: GEL 50.00\nანგარიშზე: GE00LB07***00\n24.12.2026'), ['ჩარიცხვა|50|transferIn|2026-12-24']);
   // ნასწავლი კატეგორია ტიპს არ ცვლის
   const learned = { 'nino beridze': 'gifts', nikora: 'income' } as const;
-  assert.equal(parseSms('ჩარიცხვა: GEL20.00\nNino Beridze\n24.12.2026', TODAY, learned).items[0].category, 'income');
+  assert.equal(parseSms('ჩარიცხვა: GEL20.00\nNino Beridze\n24.12.2026', TODAY, learned).items[0].category, 'transferIn');
   assert.equal(parseSms(TBC, TODAY, learned).items[0].category, 'market');
   assert.equal(parseSms('ჩარიცხვა: GEL20.00\nნინო ბერიძე\n24.12.2026', TODAY, {}, 'Nino Beridze').skipped[0].reason, 'own');
 });
@@ -84,9 +84,9 @@ const SAMPLES = [
 const EXPECTED = [
   ['KFC', 720, 'cafe', '2026-12-12'],
   ["DODO'S PIZZA", 3350, 'cafe', '2026-12-12'],
-  ['Some Bank', 150000, 'income', '2026-12-12'],
-  ['მაისურაძე ლევანი', 4500, 'income', '2026-12-12'],
-  ['გადარიცხვა', 12000, 'unknown', '2026-12-11'],
+  ['Some Bank', 150000, 'transferIn', '2026-12-12'],
+  ['მაისურაძე ლევანი', 4500, 'transferIn', '2026-12-12'],
+  ['გადარიცხვა', 12000, 'transfer', '2026-12-11'],
   ['spar', 1530, 'market', '2026-12-11'],
   ['Magti', 2500, 'telecom', '2026-12-11'],
   ['TEGETA MOTORS', 6000, 'car', '2026-12-10'],
@@ -107,6 +107,16 @@ test('საკუთარ სახელზე გადარიცხვა
   assert.deepEqual([other.name, other.amount, other.transfer], ['Nino Beridze', 35000, true]);
   // სხვისგან მიღებული იგივე თანხა ხარჯს არ აუქმებს
   assert.equal(parseSms('გასავალი: GEL45.00\nGE00***1111GEL\n12.12.2026\n' + SAMPLES[4], '2026-12-24').items.length, 2);
+});
+
+test('გადარიცხვა „სხვაში“ აღარ ხვდება, ხელფასი კი შემოსავლად რჩება', () => {
+  const category = (s: string, learned = {}) => parseSms(s, '2026-12-24', learned).items[0].category;
+  assert.equal(category(SAMPLES[3]), 'transfer');
+  assert.equal(category(SAMPLES[3], { 'nino beridze': 'other' }), 'transfer');
+  assert.equal(category(SAMPLES[3], { 'nino beridze': 'home' }), 'home');
+  assert.equal(category('Salary deposit: GEL 900.00\n24.12.2026'), 'income');
+  // უსახელო ბარათით გადახდა გადარიცხვა არ არის
+  assert.equal(category('გადახდა: GEL 9.00\nბარათი: ***2222\n24.12.2026'), 'unknown');
 });
 
 test('მაღაზიის სახელი კატეგორიას ამბობს', () => {

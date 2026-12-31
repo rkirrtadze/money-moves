@@ -305,7 +305,7 @@ test('SMS-ები ერთი ღილაკით: გადახდაც
   await openAdd();
   await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
   await waitFor(() => expect(saved()).toHaveLength(2));
-  expect(saved()).toEqual(expect.arrayContaining([['NIKORA', 1780, 'market'], ['მაისურაძე ლევანი', 2000, 'income']]));
+  expect(saved()).toEqual(expect.arrayContaining([['NIKORA', 1780, 'market'], ['მაისურაძე ლევანი', 2000, 'transferIn']]));
   await settle();
   expect(screen.queryByLabelText(NAME)).toBeNull();
 });
@@ -315,7 +315,7 @@ test('Shortcuts-ის გადმოცემული SMS თავად ი
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა');
   jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: Date.now() }], []));
   await settle();
-  expect(saved()).toEqual([['მაისურაძე ლევანი', 100, 'income']]);
+  expect(saved()).toEqual([['მაისურაძე ლევანი', 100, 'transferIn']]);
   expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
 });
 

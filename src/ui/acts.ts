@@ -29,6 +29,10 @@ const DRIVE: Act = {
 };
 const COINS: Act = { ms: 760, poses: [{ at: 0 }, { at: 0.4, wide: 1.3, tall: 1.3, turn: -8 }, { at: 1 }], bits: sparks(['#FFC93C', '#F2A900'], 10, 120) };
 
+/** ფული ისრის მიმართულებით გადის და ბრუნდება; ჩარიცხული იქიდანვე მოდის */
+const SEND: Act = { ms: 900, poses: [{ at: 0 }, { at: 0.2, x: -4, y: 4 }, { at: 0.55, x: 13, y: -13 }, { at: 1 }] };
+const RECEIVE: Act = { ms: 900, poses: [{ at: 0 }, { at: 0.35, x: 13, y: -13 }, { at: 0.7, x: -3, y: 3, wide: 1.08, tall: 0.92 }, { at: 1 }] };
+
 /** რას აკეთებს თითოეული ხატულა, როცა ეხები ან ახალი თანხა მოდის */
 export const ACTS: Record<Face, Act> = {
   cafe: {
@@ -75,6 +79,8 @@ export const ACTS: Record<Face, Act> = {
     poses: [...turns(0, -11, 11, -11, 11).map((p) => ({ ...p, at: p.at * 0.55 })), { at: 0.72, y: -15, wide: 1.18, tall: 1.18 }, { at: 0.86, wide: 1.1, tall: 0.88 }, { at: 1 }],
     bits: sparks(['#F04F78', '#FFC93C', '#4B8BE8', '#46A758'], 10, 520),
   },
+  transfer: SEND,
+  transferIn: RECEIVE,
   salary: COINS,
   income: COINS,
   unknown: { ms: 760, poses: turns(0, -20, 16, -10, 0) },

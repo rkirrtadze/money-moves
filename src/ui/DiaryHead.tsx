@@ -2,7 +2,7 @@ import { useEffect, type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { monthName, monthOf } from '../dates';
-import type { Face } from '../faces';
+import { isIncomeFace, type Face } from '../faces';
 import { formatAmount, money } from '../money';
 import type { Kind, Summary } from '../summary';
 import { Columns, stripHeight, type Column, type ColumnsRef } from './Columns';
@@ -168,7 +168,7 @@ function Sum({ kind, amount, month, size, picked, opening, landed, badge, onPres
         style={[styles.sum, income && { alignItems: 'flex-end' }]}
       >
         <View style={styles.name}>
-          <Bounce beat={landed && income && (landed.face === 'income' || landed.face === 'salary') ? landed.id : 0} by={1.7}>
+          <Bounce beat={landed && income && isIncomeFace(landed.face) ? landed.id : 0} by={1.7}>
             <View ref={badge} collapsable={false}><Sign kind={kind} size={14} /></View>
           </Bounce>
           <Txt tight size={13} color={t.softOnSky}>{name}</Txt>

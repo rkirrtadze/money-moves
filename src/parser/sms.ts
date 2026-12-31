@@ -1,5 +1,5 @@
 import { CURRENCIES, isCurrency, type Currency } from '../currencies.ts';
-import { categorize, nameKey, type CategoryId } from './categories.ts';
+import { categorize, incomingCategory, isIncomeCategory, nameKey, type CategoryId } from './categories.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
 
@@ -151,15 +151,15 @@ const MERCHANTS: [CategoryId, RegExp][] = [
 function merchantCategory(name: string, learned: Record<string, CategoryId>): CategoryId | null {
   const key = nameKey(name);
   // ხელით შემოსავლად მონიშნული სახელი ბარათით გადახდას არ ეხება
-  if (learned[key] && learned[key] !== 'income') return learned[key];
+  if (learned[key] && !isIncomeCategory(learned[key])) return learned[key];
   for (const [id, re] of MERCHANTS) if (re.test(key)) return id;
   return categorize(name, learned);
 }
 
-/** ადამიანისგან მიღებული შემოსავალი მასთან გადარიცხვის კატეგორიას არ ცვლის. */
+/** გადარიცხვა „სხვაში“ არ ხვდება; სხვა კატეგორია მხოლოდ ამ სახელზე ნასწავლია. მისგან მიღებული შემოსავალი ამას არ ცვლის. */
 function personCategory(name: string, learned: Record<string, CategoryId>): CategoryId {
   const known = learned[nameKey(name)];
-  return known && known !== 'income' ? known : 'other';
+  return known && known !== 'other' && !isIncomeCategory(known) ? known : 'transfer';
 }
 
 /** ერთი და იგივე SMS ორჯერ რომ არ ჩაიწეროს. */
@@ -175,6 +175,8 @@ function hash(s: string): string {
 }
 
 const TRANSFER = /outgoing|გასავალი\s*:|gasavali\s*:|money transfer|ანგარიშიდან გასავალი|angarishidan gasavali|გადარიცხვა|gadaricxva|თანხის ჩამოჭრა/i;
+
+const SALARY = /\bsalary\b|ხელფას|\bxelfas/i;
 
 const toTetri = (raw: string) =>
   Math.round(Number(/[ ,]\d{3}(?!\d)/.test(raw) ? raw.replace(/[ ,]/g, '') : raw.replace(',', '.')) * 100);
@@ -251,7 +253,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
       id,
       name, amount, transfer,
       ...(currency && { currency }),
-      category: income ? 'income' : isNameless(name) ? 'unknown' : transfer ? personCategory(name, learned) : merchantCategory(name, learned),
+      category: income ? (SALARY.test(head) ? 'income' : incomingCategory(name)) : transfer ? personCategory(name, learned) : isNameless(name) ? 'unknown' : merchantCategory(name, learned),
       date,
     });
   }

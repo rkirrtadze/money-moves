@@ -1,10 +1,11 @@
 import { addMonths, daysIn, monthIn, monthOn } from './dates.ts';
 import { faceOf, type Face } from './faces.ts';
 import { money } from './money.ts';
+import { isIncomeCategory } from './parser/categories.ts';
 import type { Expense } from './types.ts';
 
 const sum = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0);
-export const isIncome = (e: Expense) => e.category === 'income';
+export const isIncome = (e: Expense) => isIncomeCategory(e.category);
 export const newestFirst = (a: Expense, b: Expense) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt;
 
 export type Kind = 'out' | 'in';

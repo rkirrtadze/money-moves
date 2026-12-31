@@ -23,6 +23,8 @@ const IMAGES: Record<Face, ImageSourcePropType> = {
   travel: require('../../assets/faces/travel.webp'),
   fun: require('../../assets/faces/fun.webp'),
   gifts: require('../../assets/faces/gifts.webp'),
+  transfer: require('../../assets/faces/transfer.webp'),
+  transferIn: require('../../assets/faces/transferIn.webp'),
   other: require('../../assets/faces/other.webp'),
   unknown: require('../../assets/faces/unknown.webp'),
   salary: require('../../assets/faces/salary.webp'),

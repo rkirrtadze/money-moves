@@ -1,5 +1,5 @@
 import { monthName, monthTo, WEEKDAYS } from './dates.ts';
-import { nameKey } from './parser/categories.ts';
+import { isIncomeCategory, nameKey } from './parser/categories.ts';
 import { isNameless } from './parser/sms.ts';
 import type { Expense } from './types.ts';
 
@@ -78,7 +78,7 @@ const byDate = (a: Expense, b: Expense) => a.date.localeCompare(b.date) || a.cre
 /** ყველა გადახდა ამ სახელზე, ან მხოლოდ ერთი და იგივე თანხა: ერთ მაღაზიაში ორი გამოწერა შეიძლება იყოს */
 const nameOnly = (e: Expense) => `${nameKey(e.name)}|${e.foreign?.currency ?? ''}`;
 const withSize = (e: Expense) => `${nameOnly(e)}|${size(e)}`;
-const keysOf = (e: Expense) => (e.category === 'income' ? [] : isNameless(e.name) ? [withSize(e)] : [nameOnly(e), withSize(e)]);
+const keysOf = (e: Expense) => (isIncomeCategory(e.category) ? [] : isNameless(e.name) ? [withSize(e)] : [nameOnly(e), withSize(e)]);
 
 function groups(all: Expense[]): Map<string, Expense[]> {
   const out = new Map<string, Expense[]>();
@@ -167,7 +167,7 @@ export const decisionFor = (e: Expense, decided: Decision[]): Decision | undefin
 
 /** ხელით მონიშნულის გასაღები: თუ იმავე სახელზე სულ სხვა თანხებიც არის, მხოლოდ ეს თანხა ითვლება */
 export function keyFor(e: Expense, all: Expense[]): string {
-  const mixed = all.some((x) => x.id !== e.id && x.category !== 'income' && nameOnly(x) === nameOnly(e) && !alike(x, e));
+  const mixed = all.some((x) => x.id !== e.id && !isIncomeCategory(x.category) && nameOnly(x) === nameOnly(e) && !alike(x, e));
   return isNameless(e.name) || mixed ? withSize(e) : nameOnly(e);
 }
 

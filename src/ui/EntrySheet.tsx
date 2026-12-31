@@ -5,7 +5,7 @@ import { faceLabel, faceOf } from '../faces';
 import type { RatesState } from '../hooks/useRates';
 import { formatAmount, money, parseAmount, toLari } from '../money';
 import type { CategoryId } from '../parser/categories';
-import { readForm, soundsLikeIncome, type FormChoice } from '../parser/form';
+import { incomeOf, readForm, soundsLikeIncome, type FormChoice } from '../parser/form';
 import type { Period } from '../recurring';
 import { isIncome } from '../summary';
 import type { Currency, Expense, Learned } from '../types';
@@ -63,7 +63,7 @@ export function EntrySheet(props: Props) {
   const [note, setNote] = useState(expense ? '' : props.note);
   /** null — ხელით არ აურჩევია: ტიპი, კატეგორია და თარიღი სახელიდან გამოდის */
   const [kind, setKind] = useState<boolean | null>(expense ? isIncome(expense) : null);
-  const [category, setCategory] = useState<CategoryId | null>(expense && !isIncome(expense) ? expense.category : null);
+  const [category, setCategory] = useState<CategoryId | null>(!expense || expense.category === 'income' ? null : expense.category === 'transferIn' ? 'transfer' : expense.category);
   const [date, setDate] = useState<string | null>(expense?.date ?? null);
   /** undefined — არ აურჩევია: „10 დოლარი“ სახელშიც შეიძლება ეწეროს */
   const [picked, setPicked] = useState<Currency | null | undefined>(expense ? expense.foreign?.currency ?? null : undefined);
@@ -77,7 +77,7 @@ export function EntrySheet(props: Props) {
   const items = wrong ? [] : readForm(name, parsed, choice, today, learned);
   // სანამ თანხა არ წერია, კატეგორია და თარიღი მხოლოდ სახელით ჩანს
   const guess = items[0] ?? readForm(name, 100, choice, today, learned)[0];
-  const shownCategory = income ? 'income' : expense ? category ?? 'other' : guess?.category ?? 'other';
+  const shownCategory = income ? (expense ? incomeOf(category, name) : guess?.category ?? 'income') : expense ? category ?? 'other' : guess?.category ?? 'other';
   const face = faceOf({ category: shownCategory, name });
   const several = !expense && items.length > 1;
 

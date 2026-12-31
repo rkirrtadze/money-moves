@@ -1,11 +1,18 @@
 import type { Currency } from '../types.ts';
-import { categorize, type CategoryId } from './categories.ts';
+import { categorize, incomingCategory, isIncomeCategory, type CategoryId } from './categories.ts';
 import { NO_NAME, parse, type Parsed } from './parse.ts';
 
 const NO_NAME_INCOME = 'შემოსავალი';
 
 /** „ხელფასი“, „ჩამერიცხა…“: ტიპი სახელიდანაც ჩანს. */
-export const soundsLikeIncome = (name: string) => categorize(name.trim()) === 'income';
+export const soundsLikeIncome = (name: string) => {
+  const category = categorize(name.trim());
+  return category !== null && isIncomeCategory(category);
+};
+
+/** შემოსავლად მონიშნული გადარიცხვა გადარიცხვად რჩება, სანამ სახელი ხელფასი არ გახდება */
+export const incomeOf = (category: CategoryId | null, name: string): CategoryId =>
+  category === 'transfer' || category === 'transferIn' ? incomingCategory(name) : 'income';
 
 /** რას ირჩევს მომხმარებელი ფანჯარაში თავად; რაც არ არის, სახელიდან გამოდის */
 export type FormChoice = { income: boolean; category?: CategoryId | null; date?: string | null; /** null — ლარი, undefined — არ აურჩევია */ currency?: Currency | null };
@@ -23,7 +30,7 @@ export function readForm(name: string, amount: number | null, { income, category
     ...p,
     ...((currency ?? (currency === undefined && said)) && { currency: currency ?? said }),
     name: income && p.name === NO_NAME ? NO_NAME_INCOME : p.name,
-    category: income ? 'income' : category ?? (p.category === 'income' ? null : p.category),
+    category: income ? incomeOf(category ?? p.category, p.name) : category ?? (p.category && isIncomeCategory(p.category) ? null : p.category),
     date: date ?? p.date,
   }));
 }
