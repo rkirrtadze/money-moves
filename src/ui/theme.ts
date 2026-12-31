@@ -32,7 +32,7 @@ export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light
 const PASTEL: Record<Face, [lightTop: string, lightBottom: string, darkTop: string, darkBottom: string, bar: string]> = {
   fuel: ['#FFDCD0', '#FEB39B', '#825749', '#573227', '#E99F88'],
   market: ['#DCF5C6', '#B3E087', '#536D3A', '#2F4517', '#99C46E'],
-  cafe: ['#FFE4C2', '#FDBF6A', '#7F5C2A', '#543604', '#E3A854'],
+  cafe: ['#DADFFD', '#A1ABFB', '#585E93', '#353962', '#9BA4EF'],
   transport: ['#FFF3BF', '#F7D41E', '#746302', '#483D00', '#D1B300'],
   utilities: ['#FFF9E0', '#F0DC89', '#6F6334', '#473D11', '#C8B465'],
   telecom: ['#D7E9FE', '#A5CEFE', '#4D6581', '#2A3F56', '#8FB8E7'],
