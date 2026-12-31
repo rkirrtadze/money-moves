@@ -44,8 +44,9 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
       <Rise key={at} delay={0} x={at ? 60 : 0} y={at ? 0 : 60} ms={420} style={styles.page}>
         <Tint face={face} radius={0} />
         <View style={[styles.head, { paddingTop: top + 10 }]}>
-          <Press onPress={onClose} accessibilityRole="button" accessibilityLabel="დახურვა" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}><Icon name="x" /></Press>
+          <View style={styles.round} />
           {item && <Txt weight="semibold">{at + 1} / {all.length}</Txt>}
+          <Press onPress={onClose} accessibilityRole="button" accessibilityLabel="დახურვა" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}><Icon name="x" /></Press>
         </View>
         {item ? (
           <>

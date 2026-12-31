@@ -158,6 +158,8 @@ export function EntrySheet(props: Props) {
 
   const nameLabel = income ? 'საიდან' : 'რაში';
   const input = { color: t.ink, fontFamily: font.bold };
+  /** რამდენიმე ხარჯზე ნაცრისფრად მათი ჯამი ჩანს, სხვადასხვა ვალუტა კი არ იკრიბება */
+  const total = several ? (items.some((p) => p.currency) ? null : items.reduce((sum, p) => sum + p.amount, 0)) : original;
   const hint = note || (several ? `ჩაიწერება ${items.length} ცალკე ჩანაწერად` : '');
   return (
     <>
@@ -194,7 +196,7 @@ export function EntrySheet(props: Props) {
           <Animated.View style={[styles.label, appear]}><Txt size={13} color={t.soft}>თანხა</Txt></Animated.View>
           <Animated.View onLayout={amountFly.place} style={[styles.amountRow, amountShake.style]}>
             <Animated.View style={[{ flex: 1 }, styles.fly, expense?.foreign ? appear : amountFly.style]}>
-              <AmountField ref={amountField} value={amount} hint={original && !several ? formatAmount(original) : '0'} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
+              <AmountField ref={amountField} value={amount} hint={total ? formatAmount(total) : '0'} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? t.danger : t.ink} onChange={setAmount} onSubmit={submit} />
             </Animated.View>
             <Animated.View style={appear}><CurrencySwitch value={currency} onChange={setPicked} /></Animated.View>
           </Animated.View>

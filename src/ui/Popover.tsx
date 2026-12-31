@@ -3,7 +3,7 @@ import { monthIn } from '../dates';
 import { faceLabel, isIncomeFace } from '../faces';
 import { money } from '../money';
 import type { Side } from '../summary';
-import { COLUMN } from './Columns';
+import { COLUMN } from './lights';
 import { Icon } from './Icon';
 import { Press, Rise } from './motion';
 import { useTheme } from './theme';

@@ -34,7 +34,7 @@ export function RangeStats({ kind, entries, today, width, seen, onTopic, onMonth
       <Arrows title={s.title} onBack={s.older ? () => move(1) : undefined} onNext={back ? () => move(-1) : undefined} />
       <View style={{ alignItems: 'center' }}>
         <Big amount={bar ? bar.total : s.total} />
-        <Txt size={14} color={t.softOnSky}>{bar ? bar.full : change?.text ?? (week ? 'სულ კვირაში' : 'სულ წელს')}</Txt>
+        <Txt size={14} color={t.softOnGlow}>{bar ? bar.full : change?.text ?? (week ? 'სულ კვირაში' : 'სულ წელს')}</Txt>
       </View>
       <Bars key={s.title} items={s.bars} on={on} height={130} onPick={(key) => setOn(on === key ? null : key)} />
       {bar && !week && items.length > 0 && <More text={`გახსენი ${monthName(bar.key)}`} onPress={() => onMonth(bar.key)} />}

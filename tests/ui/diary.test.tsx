@@ -352,6 +352,8 @@ test('სახელში ნახსენები თანხა ცა�
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6.50');
   expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('6.50');
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6 და ტაქსი 8');
+  expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('14');
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6 და ტაქსი 8 დოლარი');
   expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('0');
 });
 

@@ -3,23 +3,26 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Face } from '../faces';
-import { skyHeight } from './DiaryHead';
+import { Beams } from './Beams';
+import { headSize } from './DiaryHead';
 import { FaceCircle } from './Face';
 import { Fade } from './Fade';
 import { Icon } from './Icon';
+import { COLUMN, pageLights, REST } from './lights';
 import { OUT, Press } from './motion';
-import { Backdrop, Sky } from './Sky';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
 
 const SLIDE_MS = 320;
+/** რამდენ წერტილ სქროლზე ქრება ნათება */
+const GLOW_FADE = 90;
 
 export type Stage = { width: number; height: number; top: number; bottom: number };
 export type SidePageRef = { /** გვერდი მარჯვნივ გადის და იხურება */ back: () => void };
 
 /** სტატისტიკის შიდა გვერდი: მარჯვნიდან შემოდის. უკან — ღილაკით, მარცხენა კიდიდან გასმით ან „სტატისტიკაზე“ დაჭერით. */
-export function SidePage({ ref, title, face, tone = face, stage, covered, onClose, onLeave, children }: {
-  ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; /** ცის ფერი, თუ სხვაა */ tone?: Face | null; stage: Stage;
+export function SidePage({ ref, title, face, glow, stage, covered, onClose, onLeave, children }: {
+  ref?: Ref<SidePageRef>; title: string; /** კატეგორიის ნიშანი სათაურთან; ნათებასაც ის აძლევს ფერს */ face?: Face; /** ნათების ფერები, თუ სხვაა */ glow?: Face[]; stage: Stage;
   /** ზემოდან სხვა გვერდი ადევს */ covered: boolean; onClose: () => void;
   /** დღიურიდან გახსნილი გვერდი „უკან“ დღიურს აბრუნებს და არა სტატისტიკას */ onLeave?: () => void; children: ReactNode;
 }) {
@@ -60,13 +63,20 @@ export function SidePage({ ref, title, face, tone = face, stage, covered, onClos
   });
   const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
 
-  const hide = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => { hide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60))); });
-  const veil = useAnimatedStyle(() => ({ opacity: hide.get() }));
-  const sky = { width, height: skyHeight(top, stage.height), face: tone, opening: false, steady: true };
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scroll.set(e.contentOffset.y); });
+  const veil = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, scroll.get() / GLOW_FADE)) }));
   return (
     <Animated.View style={[styles.layer, { backgroundColor: t.bg, boxShadow: t.shadow }, sliding]} aria-label={title} aria-hidden={covered}>
-      <Backdrop hide={hide} {...sky} />
+      <Beams
+        lights={pageLights(glow ?? (face ? [face] : REST), width)}
+        base={headSize(top, stage.height, true).full - COLUMN.bottom}
+        width={width}
+        active={!covered}
+        soft={0.5}
+        scroll={scroll}
+        range={GLOW_FADE}
+      />
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -76,8 +86,6 @@ export function SidePage({ ref, title, face, tone = face, stage, covered, onClos
         {children}
       </Animated.ScrollView>
       <Animated.View style={[styles.veil, { height: top + 62, backgroundColor: t.bg }, veil]}>
-        <View style={styles.veilSky}><Sky {...sky} /></View>
-        <Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: '60%' }} />
         <Fade color={t.bg} from="top" solid={0} style={{ top: '100%', height: 16 }} />
       </Animated.View>
       <Fade color={t.bg} from="bottom" solid={0.22} style={{ bottom: 0, height: bottom + 120 }} />
@@ -97,6 +105,5 @@ const styles = StyleSheet.create({
   head: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
-  veilSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },
 });

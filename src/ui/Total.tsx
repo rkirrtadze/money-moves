@@ -54,7 +54,7 @@ export function Total({ amount, opening, size }: {
           </View>
         )}
       </View>
-      <Txt size={size / 2} color={t.softOnSky} allowFontScaling={false} style={{ marginBottom: size * 0.07 }}>{cents ? `.${cents}` : ''}{'\u00A0'}₾</Txt>
+      <Txt size={size / 2} color={t.softOnGlow} allowFontScaling={false} style={{ marginBottom: size * 0.07 }}>{cents ? `.${cents}` : ''}{'\u00A0'}₾</Txt>
     </View>
   );
 }

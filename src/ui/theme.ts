@@ -3,7 +3,7 @@ import type { Face } from '../faces';
 
 const light = {
   dark: false,
-  bg: '#FDFDFD', ink: '#17171A', soft: '#6B6B74', /** მშვიდი ტექსტი ცის ფონზე */ softOnSky: '#50505A', line: '#ECECEF', danger: '#B3403A',
+  bg: '#FDFDFD', ink: '#17171A', soft: '#6B6B74', /** მშვიდი ტექსტი სვეტების ნათებაზე */ softOnGlow: '#45454F', line: '#ECECEF', danger: '#B3403A',
   /** მშვიდი შევსება: დღის წარწერა, თანხა, ველი */ fill: '#F2F2F4',
   /** არჩეულის მონიშვნა გადამრთველში */ pick: '#F2F2F4',
   /** ეკრანის ზემოთ აწეული ღილაკი ან ბარათი */ raise: '#FFFFFF',
@@ -12,16 +12,16 @@ const light = {
   /** აქცენტი ტექსტში */ accentInk: '#2563D6',
   income: '#23784C', incomeBg: '#DDF3E4',
   /** წინა თვე: წყვეტილი ჩარჩო და ხაზი */ dash: 'rgba(23,23,26,0.34)',
-  scrim: 'rgba(10,10,14,0.36)',
+  scrim: 'rgba(10,10,14,0.36)', /** გზა პატარა ფილაზე */ path: 'rgba(52,66,102,0.2)',
   /** ნიშნები რეგულარულ გადახდებზე: რჩევა, გაძვირდა, დაგვიანდა */
   accentBg: '#E3EDFD', up: '#9A2F1C', upBg: '#FFE3DC', late: '#6E5200', lateBg: '#FFEFC2',
 };
 const dark: typeof light = {
   dark: true,
-  bg: '#0F0F11', ink: '#F5F5F6', soft: '#A2A2AB', softOnSky: '#B7B7C2', line: '#2A2A2F', danger: '#F0A19B',
+  bg: '#0F0F11', ink: '#F5F5F6', soft: '#A2A2AB', softOnGlow: '#DADAE4', line: '#2A2A2F', danger: '#F0A19B',
   fill: '#1D1D21', pick: '#2F2F35', raise: '#1C1C20', shadow: '0px 0px 0px 1px rgba(255,255,255,0.06), 0px 8px 24px rgba(0,0,0,0.5)',
   accent: '#2F6FE4', onAccent: '#FFFFFF', accentInk: '#8AB4FF',
-  income: '#7FD3A2', incomeBg: '#1C3728', dash: 'rgba(255,255,255,0.4)', scrim: 'rgba(10,10,14,0.36)',
+  income: '#7FD3A2', incomeBg: '#1C3728', dash: 'rgba(255,255,255,0.4)', scrim: 'rgba(10,10,14,0.36)', path: 'rgba(10,14,28,0.36)',
   accentBg: '#1B2A47', up: '#FFB8A6', upBg: '#4A2219', late: '#F0D27A', lateBg: '#43360F',
 };
 
@@ -61,21 +61,14 @@ export const SALARY = {
 } as const;
 export const barColor = (face: Face) => PASTEL[face][4];
 
-/** ცა თანხის უკან: დღის დრო და სამი ლაქის ფერი, მარცხნიდან მარჯვნივ. მუქი თემა იმავე ტონებს მუქად იღებს. */
-export type SkyTime = 'dawn' | 'day' | 'evening' | 'night';
-type Three = [string, string, string];
-const SKY: Record<SkyTime, [light: Three, dark: Three]> = {
-  dawn: [['#FFBE9B', '#FFE1A0', '#FFC9D6'], ['#984B18', '#7D5E02', '#8B4D5F']],
-  day: [['#9CC9FF', '#C2E2FF', '#C9C4FF'], ['#2965A6', '#406789', '#61579E']],
-  evening: [['#C3A8FF', '#FFB9A6', '#9DB4FF'], ['#7146B4', '#9A4731', '#455AB7']],
-  night: [['#8C9DF5', '#A493EE', '#79B3EA'], ['#4953C4', '#6847BE', '#0367AB']],
-};
-/** არჩეული კატეგორია ცას თავის ფერს აძლევს */
-export function skyColors(t: Theme, time: SkyTime, face: Face | null): Three {
-  if (!face) return SKY[time][t.dark ? 1 : 0];
-  const [top, bottom] = pastel(t, face);
-  return t.dark ? [top, bottom, top] : [bottom, top, bottom];
-}
+/** a-დან b-მდე გზის ნაწილი */
+const mix = (a: string, b: string, part: number) => `#${[1, 3, 5].map((i) => {
+  const [x, y] = [a, b].map((c) => parseInt(c.slice(i, i + 2), 16));
+  return Math.round(x + (y - x) * part).toString(16).padStart(2, '0');
+}).join('')}`;
+/** სვეტიდან ამოსული შუქი და მისი ნაპერწკლები */
+export const beamColor = (t: Theme, face: Face) => (t.dark ? mix(PASTEL[face][2], PASTEL[face][4], 0.45) : PASTEL[face][1]);
+export const sparkColor = (t: Theme, face: Face) => (t.dark ? mix(PASTEL[face][4], '#FFFFFF', 0.35) : '#FFFFFF');
 
 /** ხმის ჩაწერა ქვედა ზოლში: წყალი ზემოდან ქვემოთ და ნათება მის უკან. თეთრი წარწერა middle-ზე და front-ზე დგას. */
 export const VOICE = {
@@ -83,8 +76,6 @@ export const VOICE = {
   sky: '#3E9BFF', deep: '#2A62DA', violet: '#7D7BF5',
   ink: '#FFFFFF', button: 'rgba(255,255,255,0.22)', ring: 'rgba(255,255,255,0.35)',
 };
-/** აბრეშუმის ძაფები დღიურის თავში: ხარჯი და შემოსავალი */
-export const SILK = { out: '#EE7F63', in: '#3DAE73' };
 /** ცოცხალი ფერები მიკროფონის ღილაკში, მუქად: ხატულა თეთრია */
 export const MIC_GLOW = { base: '#2A62DA', sky: '#3E9BFF', violet: '#8E63F2', peach: '#F58E6B' };
 

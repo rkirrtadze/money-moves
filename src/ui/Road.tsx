@@ -22,6 +22,8 @@ const GAP = [190, 13] as const;
 /** რა ჩანს ნახატიდან და სად დგას მანქანა */
 const PAGE = { width: 372, top: 40, height: 260, x: 166, y: 288, scale: 0.72 };
 const CARD = { width: 260, top: 128, height: 162, x: 112, y: 287, scale: 0.62 };
+/** პატარა ფილის ძირი: მარცხნივ ზემოთ თანხა წერია, ამიტომ მანქანა მარჯვნივ დგას */
+const TILE_VIEW = { width: 250, top: 186, height: 112, x: 174, y: 287, scale: 0.52 };
 /** რამდენი გაჩერებიდან მოდის გახსნისას */
 const FROM = { page: 4, card: 2 };
 /** მხოლოდ ახლო გაჩერებები იხატება */
@@ -32,15 +34,18 @@ const DRIVE_MS = 1050;
  * თვის გზა: ყოველი ხარჯი გაჩერებაა. მანქანა `at` გაჩერებასთან მიდის, ახალ ხარჯზე კი რეაგირებს.
  * კადრების ციკლი არ აქვს: ფენები ერთხელ იხატება და მერე მხოლოდ სრიალებს.
  */
-export function Road({ stops, at, width, small, live, opening, label, onAt }: {
+export function Road({ stops, at, width, view = 'page', live, opening, label, onAt }: {
   stops: CarStop[]; at: number; width: number;
-  /** ბარათზე: შეხებისა და თანხების გარეშე */ small?: boolean;
+  /** ბარათსა და ფილაზე შეხებისა და თანხების გარეშეა */ view?: 'page' | 'card' | 'tile';
   live: boolean; opening: boolean; label?: string; onAt?: (at: number) => void;
 }) {
   const t = useTheme();
   const still = useReducedMotion();
   const c = t.dark ? NIGHT : DAY;
-  const v = small ? CARD : PAGE;
+  const small = view !== 'page';
+  /** ფილაზე მხოლოდ გზა და მანქანაა */
+  const bare = view === 'tile';
+  const v = { page: PAGE, card: CARD, tile: TILE_VIEW }[view];
   const k = width / v.width;
   const last = stops.length - 1;
   const jump = opening && !still;
@@ -148,21 +153,25 @@ export function Road({ stops, at, width, small, live, opening, label, onAt }: {
   const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: (v.x - pos.get() * STEP) * k }] }));
   const dashes = useAnimatedStyle(() => ({ transform: [{ translateX: -((((pos.get() * STEP) % 62) + 62) % 62) * k }] }));
   const scene = (
-    <View style={[styles.scene, { width, height: v.height * k }, small && { borderRadius: 20, backgroundColor: c.sky }]}>
-      <Svg style={styles.layer} width={width} height={60 * k} viewBox={`0 ${v.top} ${v.width} 60`}>
-        <Path d={small ? 'M170 160h36a8 8 0 0 0 0-16 13 13 0 0 0-25-3 10 10 0 0 0-11 19Z' : 'M20 84h52a12 12 0 0 0 0-24 20 20 0 0 0-38-4 15 15 0 0 0-14 28ZM300 74h44a10 10 0 0 0 0-20 17 17 0 0 0-32-4 12 12 0 0 0-12 24Z'} fill="#FFFFFF" opacity={c.cloud} />
-      </Svg>
-      <Layer pos={pos} speed={0.12} from={44} top={v.top} k={k}><Far c={c} /></Layer>
-      <Layer pos={pos} speed={0.3} from={170} top={v.top} k={k}><Middle c={c} /></Layer>
-      <Layer pos={pos} speed={0.62} from={164} top={v.top} k={k}><Near c={c} /></Layer>
-      <View style={[styles.layer, { top: (246 - v.top) * k, width, height: 60 * k, backgroundColor: c.road, borderTopWidth: 4 * k, borderColor: c.edge }]} />
+    <View style={[styles.scene, { width, height: v.height * k }, view === 'card' && { borderRadius: 20, backgroundColor: c.sky }]}>
+      {!bare && (
+        <>
+          <Svg style={styles.layer} width={width} height={60 * k} viewBox={`0 ${v.top} ${v.width} 60`}>
+            <Path d={small ? 'M170 160h36a8 8 0 0 0 0-16 13 13 0 0 0-25-3 10 10 0 0 0-11 19Z' : 'M20 84h52a12 12 0 0 0 0-24 20 20 0 0 0-38-4 15 15 0 0 0-14 28ZM300 74h44a10 10 0 0 0 0-20 17 17 0 0 0-32-4 12 12 0 0 0-12 24Z'} fill="#FFFFFF" opacity={c.cloud} />
+          </Svg>
+          <Layer pos={pos} speed={0.12} from={44} top={v.top} k={k}><Far c={c} /></Layer>
+          <Layer pos={pos} speed={0.3} from={170} top={v.top} k={k}><Middle c={c} /></Layer>
+          <Layer pos={pos} speed={0.62} from={164} top={v.top} k={k}><Near c={c} /></Layer>
+        </>
+      )}
+      <View style={[styles.layer, { top: (246 - v.top) * k, width, height: 60 * k, backgroundColor: bare ? t.path : c.road, borderTopWidth: bare ? 0 : 4 * k, borderColor: c.edge }]} />
       <Animated.View style={[styles.layer, { top: (276 - v.top) * k }, dashes]}>
         <Svg width={(v.width + 124) * k} height={8 * k} viewBox={`0 0 ${v.width + 124} 8`}>
           <Line x1={4} x2={v.width + 124} y1={4} y2={4} stroke="#FFFFFF" strokeWidth={5} strokeDasharray="34 28" strokeLinecap="round" />
         </Svg>
       </Animated.View>
       <Animated.View style={[styles.layer, { top: (GROUND - v.top) * k }, sliding]}>
-        {stops.map((s, i) => Math.abs(i - at) <= NEAR && <Place key={s.expense.id} stop={s} i={i} k={k} pos={pos} plain={small} />)}
+        {!bare && stops.map((s, i) => Math.abs(i - at) <= NEAR && <Place key={s.expense.id} stop={s} i={i} k={k} pos={pos} plain={small} />)}
       </Animated.View>
       <Car x={v.x * k} y={(v.y - v.top) * k} k={v.scale * k} motion={{ hop, squash, gap, beam, way, tilt, eyes }} />
       <Bursts list={list} k={k} top={v.top} />

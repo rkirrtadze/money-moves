@@ -20,7 +20,7 @@ export function Big({ amount, sign = '' }: { amount: number; sign?: string }) {
   const [whole, cents] = formatAmount(amount).split('.');
   return (
     <Txt size={40} weight="bold" accessibilityLabel={`${sign}${money(amount)}`} style={{ letterSpacing: -0.8, lineHeight: 46 }}>
-      {sign}{whole}<Txt size={22} color={t.softOnSky} style={{ letterSpacing: 0 }}>{cents ? `.${cents}` : ''} ₾</Txt>
+      {sign}{whole}<Txt size={22} color={t.softOnGlow} style={{ letterSpacing: 0 }}>{cents ? `.${cents}` : ''} ₾</Txt>
     </Txt>
   );
 }
@@ -70,7 +70,7 @@ export function Bars({ items, on, height, onPick }: { items: BarItem[]; on: stri
             <Grow axis="y" play delay={many ? 20 + i * 16 : 60 + i * 40} style={[styles.bar, { width: many ? 16 : 24, height: Math.max(4, (item.total / max) * height), backgroundColor: t.bg }]}>
               <View style={{ flex: 1, backgroundColor: item.total || picked ? t.accent : t.dash, opacity: picked || (on === null && item.total) ? 1 : 0.3 }} />
             </Grow>
-            <Txt tight size={many ? 12 : 13} weight={picked ? 'bold' : undefined} color={picked ? t.ink : t.soft}>{item.label}</Txt>
+            <Txt tight size={many ? 12 : 13} weight={picked ? 'bold' : undefined} color={picked ? t.ink : t.softOnGlow}>{item.label}</Txt>
           </Press>
         );
       })}
@@ -105,7 +105,7 @@ export function Categories({ faces, note, before, seen, onTopic }: {
           <FaceCircle face={f.face} />
           <View style={{ flex: 1 }}>
             <View style={styles.names}>
-              <Txt weight="semibold" numberOfLines={1} style={{ flex: 1 }}>{faceLabel(f.face)}</Txt>
+              <Txt weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ flex: 1 }}>{faceLabel(f.face)}</Txt>
               <Txt weight="semibold">{money(f.total)}</Txt>
             </View>
             <Grow axis="x" play={play} delay={i * 50} style={[styles.now, { width: `${Math.max(3, (f.total / max) * 100)}%`, backgroundColor: barColor(f.face) }]} />

@@ -1,8 +1,10 @@
 import { memo, useEffect, useImperativeHandle, useRef, useState, type ComponentRef, type Ref } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { StyleSheet, View, type ScrollView } from 'react-native';
+import Animated, { Easing, FadeOut, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { faceLabel, type Face } from '../faces';
 import { money } from '../money';
+import { COLUMN, columnMax, columnTall } from './lights';
 import { LiveFace } from './LiveFace';
 import { Press, Rise, OUT, SOFT } from './motion';
 import { useTheme } from './theme';
@@ -11,7 +13,6 @@ import { Txt } from './Txt';
 
 export type Column = { face: Face; total: number; prev: number };
 
-export const COLUMN = { width: 76, pitch: 84, left: 16, chip: 58, bottom: 12, radius: 22 };
 /** სვეტი ზრდისას მიზანს სცდება: ზემოთ ამდენი ადგილი რჩება */
 const SPARE = 24;
 const SWING = Easing.inOut(Easing.quad);
@@ -28,7 +29,7 @@ export type ColumnsRef = {
 };
 
 /** კატეგორიების სვეტები. შეხება და ახალი თანხა სვეტს ჟელესავით არხევს, მეზობლებსაც გადაეცემა. სიის ჩამოწევისას (p: 0 → 1) პატარა ღილაკებად იკეცება. */
-export function Columns({ ref, columns, height, width, p, selected, opening, landed, onSelect, onScroll }: {
+export function Columns({ ref, columns, height, width, p, slide, selected, opening, landed, onSelect, onScroll }: {
   ref: Ref<ColumnsRef>;
   columns: Column[];
   /** ყველაზე მაღალი სვეტი */
@@ -36,6 +37,8 @@ export function Columns({ ref, columns, height, width, p, selected, opening, lan
   /** ეკრანის სიგანე */
   width: number;
   p: SharedValue<number>;
+  /** რამდენით არის სვეტები გვერდზე გადაწეული: შუქიც მათ მიჰყვება */
+  slide: SharedValue<number>;
   selected: Face | null;
   opening: boolean;
   /** სად დაეშვა ახალი თანხა: ტალღა აქედან იწყება */
@@ -45,7 +48,7 @@ export function Columns({ ref, columns, height, width, p, selected, opening, lan
 }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const still = useReducedMotion();
-  const max = Math.max(1, ...columns.map((c) => Math.max(c.total, c.prev)));
+  const max = columnMax(columns);
   const total = columns.reduce((n, c) => n + c.total, 0);
   const content = columns.length * COLUMN.pitch + 24;
 
@@ -74,14 +77,19 @@ export function Columns({ ref, columns, height, width, p, selected, opening, lan
     home: () => scroll.current?.scrollTo({ x: 0, animated: !still }),
   }));
 
+  const sliding = useAnimatedScrollHandler((e) => {
+    slide.set(e.contentOffset.x);
+    scheduleOnRN(onScroll, e.contentOffset.x);
+  });
+
   return (
-    <ScrollView
+    <Animated.ScrollView
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      onScroll={(e) => onScroll(e.nativeEvent.contentOffset.x)}
-      scrollEventThrottle={32}
+      onScroll={sliding}
+      scrollEventThrottle={16}
       contentContainerStyle={{ width: Math.max(content, width) }}
     >
       {columns.map((c, i) => (
@@ -105,7 +113,7 @@ export function Columns({ ref, columns, height, width, p, selected, opening, lan
           onSelect={select}
         />
       ))}
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
@@ -115,7 +123,7 @@ const Bar = memo(function Bar({ face, total, prev, percent, index, max, height, 
   wave: number; /** რამდენი სვეტით არის ტალღის წყაროდან; უარყოფითი — მარცხნივ */ away: number; force: number;
 }) {
   const t = useTheme();
-  const tall = Math.max(72, (total / max) * height);
+  const tall = columnTall(total, max, height);
   const before = (prev / max) * height;
   const x = useSharedValue(COLUMN.left + index * COLUMN.pitch);
   const h = useSharedValue(0);

@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { skyTime } from '../src/skyTime.ts';
 import { ACTS, actLength, poseAt } from '../src/ui/acts.ts';
-import { GROUPS, knotAt, SILK_HEIGHT, strands } from '../src/ui/strands.ts';
-
-test('ცის ფერი დღის დროს მიჰყვება, შუაღამის გადასვლითაც', () => {
-  assert.deepEqual([0, 5, 6, 10, 11, 17, 18, 21, 22, 23].map(skyTime), ['night', 'night', 'dawn', 'dawn', 'day', 'day', 'evening', 'evening', 'night', 'night']);
-});
+import { COLUMN, columnLights, pageLights, REST } from '../src/ui/lights.ts';
 
 test('ყველა ხატულა მოძრაობას იწყებს და ამთავრებს თავის ადგილზე', () => {
   for (const [face, act] of Object.entries(ACTS)) {
@@ -19,17 +14,24 @@ test('ყველა ხატულა მოძრაობას იწყ�
   }
 });
 
-test('აბრეშუმი: კვანძი თანხების წილზეა, ძაფები იქ იკრიბება და თავის ადგილს არ სცდება', () => {
-  assert.equal(knotAt(5000, 5000, 390), 195);
-  assert.ok(knotAt(1, 100000, 390) >= 44 && knotAt(100000, 1, 390) <= 346);
-  assert.ok(knotAt(5000, 0, 390) > 390 && knotAt(0, 5000, 390) < 0);
-  for (const t of [0, 9, 40, 1234.5]) {
-    const ends = GROUPS.flatMap((g) => [...strands(g, 0, 195, 195, t).matchAll(/L(195\.0 [\d.]+)(?=M|$)/g)].map((m) => m[1]));
-    const starts = GROUPS.flatMap((g) => [...strands(g, 195, 390, 195, t).matchAll(/M(195\.0 [\d.]+)/g)].map((m) => m[1]));
-    assert.equal(ends.length, 9);
-    assert.equal(new Set([...ends, ...starts]).size, 1);
-    const ys = GROUPS.flatMap((g) => (strands(g, 0, 390, 700, t).match(/-?[\d.]+/g) ?? []).map(Number).filter((_, i) => i % 2));
-    assert.ok(Math.min(...ys) >= 0 && Math.max(...ys) <= SILK_HEIGHT, `${t}`);
+test('ნათება: ყოველ სვეტს შუაში თავისი ფერის შუქი აქვს და მის სიმაღლეს მიჰყვება', () => {
+  const lights = columnLights([{ face: 'market', total: 40000, prev: 0 }, { face: 'fuel', total: 20000, prev: 10000 }, { face: 'cafe', total: 100, prev: 0 }], 200);
+  assert.deepEqual(lights.map((l) => l.x), [54, 138, 222]);
+  assert.equal(lights[1].x - lights[0].x, COLUMN.pitch);
+  assert.deepEqual(lights.map((l) => l.tall), [200, 100, 72]);
+  // წინა თვე თუ მეტი იყო, სვეტი და მისი შუქიც დაბალია
+  assert.equal(columnLights([{ face: 'fuel', total: 20000, prev: 40000 }], 200)[0].tall, 100);
+  assert.deepEqual(columnLights([], 200), []);
+});
+
+test('ნათება სვეტების გარეშე: ერთი ფერი შუაში დიდია, რამდენიმე კი ეკრანზე თანაბრად ნაწილდება', () => {
+  const one = pageLights(['fuel'], 400);
+  assert.equal(one[0].x, 200);
+  assert.ok(one.slice(1).every((l) => l.face === 'fuel' && l.tall < one[0].tall));
+  for (const width of [360, 390, 430]) {
+    const lights = pageLights([...REST, 'market', 'fuel', 'cafe', 'travel'], width);
+    assert.equal(lights.length, 5);
+    assert.equal(new Set(lights.map((l) => l.key)).size, 5);
+    assert.ok(lights.every((l, i) => l.x > 0 && l.x < width && (!i || l.x > lights[i - 1].x)));
   }
-  assert.equal(strands(0, 0, 1, 1, 0), '');
 });

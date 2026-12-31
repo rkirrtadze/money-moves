@@ -20,7 +20,7 @@ export function Toast({ data, bottom, onDone }: { data: ToastData; bottom: numbe
     <Animated.View exiting={FadeOutDown.duration(220)} style={[styles.place, { bottom }]}>
       <Rise delay={0} y={56} scale={0.86} ms={520} spring style={[styles.box, inline && styles.inline, { backgroundColor: t.ink }]}>
         <View accessibilityLiveRegion="polite" style={inline ? { flex: 1, paddingVertical: 4 } : { paddingVertical: 10 }}>
-          {data.lines.map((l, i) => <Txt key={i} numberOfLines={!inline ? undefined : i < data.lines.length - 1 ? 1 : 2} size={14} weight="medium" color={t.bg}>{l}</Txt>)}
+          {data.lines.map((l, i) => <Txt key={i} numberOfLines={!inline ? undefined : i < data.lines.length - 1 && data.lines.length > 3 ? 1 : 2} size={14} weight="medium" color={t.bg}>{l}</Txt>)}
         </View>
         {long && (
           <View style={styles.actions}>

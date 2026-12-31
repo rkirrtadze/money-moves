@@ -20,12 +20,12 @@ export function SalaryPage({ ref, salary, today, live, stage, covered, onClose, 
   // დაბალ ეკრანზე ჯიბე პატარავდება, რომ მისი სიტყვებიც ჩანდეს
   const width = Math.min(300, stage.width - 72, (stage.height - stage.top - stage.bottom - 435) / 1.1);
   return (
-    <SidePage ref={ref} title="ხელფასი" face={null} tone={worried ? 'fuel' : null} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
+    <SidePage ref={ref} title="ხელფასი" glow={[worried ? 'fuel' : 'telecom']} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <View style={styles.center}>
         <View accessible accessibilityLabel={`ხელფასიდან დარჩა ${money(left)}. ${words.days}`} style={styles.center}>
-          <Txt color={t.softOnSky}>ხელფასიდან დარჩა</Txt>
+          <Txt color={t.softOnGlow}>ხელფასიდან დარჩა</Txt>
           <Total amount={left} opening size={60} />
-          <Txt color={t.softOnSky}>{words.days}</Txt>
+          <Txt color={t.softOnGlow}>{words.days}</Txt>
         </View>
         <View style={{ marginTop: 18 }}>
           <Pocket width={Math.max(150, width)} left={left} amount={amount} since={since} mood={mood} live={live && !covered} opening />

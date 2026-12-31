@@ -38,9 +38,9 @@ export function CarPage({ ref, car, today, live, stage, covered, onClose, onLeav
     if (stops.length > count) setPicked(null);
   }
   return (
-    <SidePage ref={ref} title="ჩემი მანქანა" face={null} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
+    <SidePage ref={ref} title="ჩემი მანქანა" glow={car.kinds.map((k) => KIND_FACE[k.kind])} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <View accessible accessibilityLabel={`${title} ${money(total)}`} style={styles.center}>
-        <Txt color={t.softOnSky}>{title}</Txt>
+        <Txt color={t.softOnGlow}>{title}</Txt>
         <Total amount={total} opening size={60} />
       </View>
       <View style={styles.road}>

@@ -3,7 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as db from '../db';
 import { useEntries } from '../hooks/useEntries';
@@ -18,7 +17,7 @@ import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { carMonth } from '../car';
 import { loadKey } from '../key';
-import { faceOf, type Face } from '../faces';
+import { faceOf } from '../faces';
 import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period } from '../recurring';
 import { salaryNow } from '../salary';
 import { aboutEnd, forecast } from '../stats';
@@ -30,7 +29,6 @@ import { CarPage } from './CarPage';
 import { ChangesPage } from './ChangesPage';
 import { Dock, dockTop } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
-import { skyHeight } from './DiaryHead';
 import { Subscribed } from './Face';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
@@ -44,7 +42,6 @@ import { RecurringSheet } from './RecurringSheet';
 import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
-import { Backdrop } from './Sky';
 import type { SidePageRef } from './SidePage';
 import { SpanSwitch } from './SpanSwitch';
 import { StatsView, type StatsPage, type StatsRef } from './StatsView';
@@ -52,6 +49,7 @@ import { SalaryCard } from './SalaryCard';
 import { SalaryPage } from './SalaryPage';
 import { TabPart, TURN_MS, useTurn, type TabId } from './tabs';
 import { useTheme } from './theme';
+import { TILE, Tiles } from './Tile';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
 import { TopicPage } from './TopicPage';
@@ -122,14 +120,16 @@ export function DiaryScreen() {
   });
 
   const { waiting } = flight;
-  const summary = useMemo(() => {
+  // სანამ ახალი ხარჯის ხატულა მოფრინავს, სვეტები, ხელფასი და მანქანა ელოდება და მის დაშვებაზე ერთად რეაგირებს
+  const settled = useMemo(() => {
     const later = new Set(waiting.map((e) => e.id));
-    return monthSummary(later.size ? store.expenses.filter((e) => !later.has(e.id)) : store.expenses, month, today);
-  }, [store.expenses, waiting, month, today]);
+    return later.size ? store.expenses.filter((e) => !later.has(e.id)) : store.expenses;
+  }, [store.expenses, waiting]);
+  const summary = useMemo(() => monthSummary(settled, month, today), [settled, month, today]);
   const ahead = useMemo(() => forecast(store.expenses, recurring, today), [store.expenses, recurring, today]);
   // უპასუხო რჩევაც ითვლება: ამ გადახდასაც ჩვეულებრივ დღიურ ხარჯში ვერ ჩავთვლით
-  const salary = useMemo(() => salaryNow(store.expenses, store.cash, [...recurring.list, ...recurring.suggestions], today), [store.expenses, store.cash, recurring, today]);
-  const car = useMemo(() => carMonth(store.expenses, month), [store.expenses, month]);
+  const salary = useMemo(() => salaryNow(settled, store.cash, [...recurring.list, ...recurring.suggestions], today), [settled, store.cash, recurring, today]);
+  const car = useMemo(() => carMonth(settled, month), [settled, month]);
   // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო. ხელფასი და მანქანაც, თუ მათი ჩანაწერი წაიშალა
   const pages = opened.filter((p) => (p.name === 'forecast' ? ahead !== 'early' : p.name === 'salary' ? salary : p.name === 'car' ? car : true));
   // კითხვა რეგულარულზე, რომელსაც ჯერ არ უპასუხეს: მის გარეშე თვის ბოლო უფრო იაფი ჩანს
@@ -159,11 +159,6 @@ export function DiaryScreen() {
     return () => clearTimeout(timer);
   }, []);
   const turn = useTurn(tab);
-  // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება; რამდენად ჩანს, გახსნილი გვერდის სქროლი წყვეტს
-  const listHide = useSharedValue(0);
-  const statsHide = useSharedValue(0);
-  const skyHide = useDerivedValue(() => listHide.get() + (statsHide.get() - listHide.get()) * turn.get());
-  const [skyFace, setSkyFace] = useState<Face | null>(null);
   /** უკვე გახსნილ ჩანართზე დაჭერა გვერდს თავში აბრუნებს, შიდა გვერდიდან კი სტატისტიკაზე */
   function pressTab(next: TabId) {
     if (next !== tab) return changeTab(next);
@@ -221,8 +216,12 @@ export function DiaryScreen() {
   const showSalary = salary !== null && month === today.slice(0, 7);
   const cards = pair || unknown.length > 1 || regular || showSalary || car ? (
     <>
-      {showSalary && <SalaryCard salary={salary} today={today} opening={opening} live={tab === 'list' && !open} onOpen={() => { openPage({ name: 'salary' }); changeTab('stats'); }} />}
-      {car && <CarCard car={car} opening={opening} live={tab === 'list' && !open} onOpen={() => { openPage({ name: 'car' }); changeTab('stats'); }} />}
+      {(showSalary || car) && (
+        <Tiles>
+          {showSalary && <SalaryCard salary={salary} today={today} opening={opening} live={tab === 'list' && !open} half={!!car} onOpen={() => { openPage({ name: 'salary' }); changeTab('stats'); }} />}
+          {car && <CarCard car={car} opening={opening} live={tab === 'list' && !open} half={showSalary ? (width - 32 - TILE.gap) / 2 : undefined} onOpen={() => { openPage({ name: 'car' }); changeTab('stats'); }} />}
+        </Tiles>
+      )}
       {pair ? <Rise key={pair.said.id} delay={0} y={14} scale={0.96}><TwinCard pair={pair} today={today} onApart={() => twins.keep(pair)} onMerge={() => twins.merge(pair)} /></Rise>
         : unknown.length > 1 && <UnknownCard count={unknown.length} total={unknownTotal} share={Math.round((unknownTotal / summary.out.total) * 100)} onSort={() => { hideToast(); setOpen({ name: 'unknown', list: unknown }); }} />}
       {regular && <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />}
@@ -236,7 +235,6 @@ export function DiaryScreen() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <Subscribed value={subscribed}>
       <View style={[styles.stage, { width, backgroundColor: t.bg }]}>
-        <Backdrop hide={skyHide} width={width} height={skyHeight(insets.top, stage.height)} face={tab === 'list' ? skyFace : null} opening={opening} />
         <TabPart of="list" tab={tab} turn={turn} shift={SHIFT}>
           <MonthView
             active={tab === 'list'}
@@ -251,8 +249,6 @@ export function DiaryScreen() {
             onOpen={edit}
             cards={cards}
             onTopic={(face) => { openPage({ name: 'topic', topic: { face }, month, fromDiary: true }); changeTab('stats'); }}
-            skyHide={listHide}
-            onFace={setSkyFace}
             onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
           />
         </TabPart>
@@ -272,7 +268,6 @@ export function DiaryScreen() {
                 bottom={insets.bottom}
                 height={stage.height}
                 width={width}
-                skyHide={statsHide}
                 onPage={openPage}
                 onMonth={(m) => { showMonth(m); setSpan('month'); }}
                 onMonths={() => setOpen({ name: 'months' })}
