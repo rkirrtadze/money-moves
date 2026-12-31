@@ -188,6 +188,10 @@ export function recurringMonth(list: Recurring[], today: string) {
   return out;
 }
 
+/** რჩევა, რომელიც ამ თვეში კიდევ ჩამოიჭრება და პასუხს ელოდება: ყველაზე დიდი */
+export const dueThisMonth = (suggestions: Recurring[], today: string): Recurring | null =>
+  suggestions.filter((r) => r.state !== 'lost' && r.next.slice(0, 7) <= today.slice(0, 7)).sort((a, b) => b.amount - a.amount)[0] ?? null;
+
 /** „თვეში სულ“ და „წელიწადში“ */
 export const perYear = (r: Pick<Recurring, 'amount' | 'period'>) => r.amount * { week: 52, month: 12, year: 1 }[r.period];
 

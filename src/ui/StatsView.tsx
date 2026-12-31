@@ -1,6 +1,6 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { addMonths, monthFrom, monthName, monthTitle, WEEKDAYS } from '../dates';
 import { money } from '../money';
@@ -27,7 +27,7 @@ const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 export type StatsRef = { /** თავში ასვლა */ top: () => void };
 
 /** რა გვერდი იხსნება სტატისტიკიდან */
-export type StatsPage = { name: 'topic'; topic: Topic; month: string } | { name: 'forecast' } | { name: 'changes' };
+export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** დღიურის სვეტიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'changes' };
 
 export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, skyHide, onPage, onMonth, onMonths, onOpen }: {
   ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';
@@ -39,6 +39,16 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
   const still = useReducedMotion();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => ({ top: () => list.current?.scrollTo({ y: 0, animated: !still }) }), [still]);
+  // წინა პერიოდი კიდევ ერთი წამით რჩება, რომ ახალში გადავიდეს და არ მოწყდეს
+  const [shown, setShown] = useState(span);
+  const [leaving, setLeaving] = useState<Period | null>(null);
+  const [first, setFirst] = useState(true);
+  if (shown !== span) { setShown(span); setLeaving(shown); setFirst(false); }
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(() => setLeaving(null), still ? 0 : SWAP_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, span, still]);
   const { month } = summary;
   useEffect(() => list.current?.scrollTo({ y: 0, animated: false }), [span, month]);
 
@@ -75,11 +85,15 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
         scrollsToTop={active}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: top + 66, paddingBottom: bottom + 130 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: top + HEAD, paddingBottom: bottom + 130 }}
       >
-        {span === 'month'
-          ? <MonthStats entries={entries} today={today} summary={summary} forecast={forecast} width={width} seen={seen} onPage={onPage} onMonth={onMonth} onMonths={onMonths} />
-          : <RangeStats key={span} kind={span} entries={entries} today={today} width={width} seen={seen} onTopic={topic} onMonth={onMonth} onOpen={onOpen} />}
+        {(leaving ? [span, leaving] : [span]).map((s) => (
+          <SpanPart key={s} on={s === span} still={first} top={top + HEAD}>
+            {s === 'month'
+              ? <MonthStats entries={entries} today={today} summary={summary} forecast={forecast} width={width} seen={seen} onPage={onPage} onMonth={onMonth} onMonths={onMonths} />
+              : <RangeStats kind={s} entries={entries} today={today} width={width} seen={seen} onTopic={topic} onMonth={onMonth} onOpen={onOpen} />}
+          </SpanPart>
+        ))}
       </Animated.ScrollView>
       <Animated.View style={[styles.veil, { height: top + 62, backgroundColor: t.bg }, veil]}>
         <View style={styles.veilSky}><Sky width={width} height={skyHeight(top, height)} face={null} opening={false} /></View>
@@ -88,6 +102,17 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
       </Animated.View>
     </View>
   );
+}
+
+/** ზედა ღილაკების ადგილი */
+const HEAD = 66;
+const SWAP_MS = 300;
+/** ერთი პერიოდის გვერდი: ახალი რბილად ჩნდება, ძველი კი მის ქვეშ იმავე ადგილზე ქრება */
+function SpanPart({ on, still, top, children }: { on: boolean; /** პირველად გახსნილი მოძრაობის გარეშე დგას */ still: boolean; top: number; children: ReactNode }) {
+  const p = useSharedValue(still ? 1 : 0);
+  useEffect(() => { p.set(withTiming(on ? 1 : 0, { duration: SWAP_MS, easing: Easing.out(Easing.quad) })); }, [p, on]);
+  const fading = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ translateY: 10 * (1 - p.get()) }] }));
+  return <Animated.View aria-hidden={!on} style={[!on && [styles.leaving, { top }], fading]}>{children}</Animated.View>;
 }
 
 function MonthStats({ entries, today, summary, forecast, width, seen, onPage, onMonth, onMonths }: {
@@ -114,7 +139,7 @@ function MonthStats({ entries, today, summary, forecast, width, seen, onPage, on
         <View style={[facts, { marginTop: 18 }]}>
           {isCurrent && (ahead
             ? <Door face="telecom" order={0} label="თვის ბოლოს" value={`≈ ${money(aboutEnd(ahead))}`} onPress={() => onPage({ name: 'forecast' })} />
-            : <Door face="telecom" order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ადრეა'} />)}
+            : <Door face="telecom" order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ცოტა ჩანაწერია'} />)}
           {out.prev > 0 && (
             <Door
               face="clothes"
@@ -178,10 +203,12 @@ function Door({ face, order, label, value, onPress }: { face: Face; order: numbe
       <Press onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={styles.doorIn}>
         <Tint face={face} radius={24} />
         <View style={styles.doorHead}>
-          <Txt size={13} numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, opacity: 0.8 }}>{label}</Txt>
+          <Txt size={13} numberOfLines={2} style={{ flex: 1, opacity: 0.8 }}>{label}</Txt>
           {onPress && <Icon name="chevron-right" size={16} />}
         </View>
-        <Txt size={20} weight="bold" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt>
+        {onPress
+          ? <Txt size={20} weight="bold" numberOfLines={1} adjustsFontSizeToFit>{value}</Txt>
+          : <Txt size={15} weight="bold" numberOfLines={2}>{value}</Txt>}
       </Press>
     </Rise>
   );
@@ -217,11 +244,12 @@ function Weekdays({ values, seen }: { values: number[]; seen: number }) {
 }
 
 const styles = StyleSheet.create({
+  leaving: { position: 'absolute', left: 16, right: 16, pointerEvents: 'none' },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
   veilSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32 },
   door: { flexGrow: 1, flexBasis: '45%' },
-  doorIn: { borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, minHeight: 74, justifyContent: 'center' },
+  doorIn: { flexGrow: 1, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, minHeight: 74, justifyContent: 'center' },
   doorHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   week: { flexDirection: 'row', gap: 7, height: 190 },
   weekday: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },

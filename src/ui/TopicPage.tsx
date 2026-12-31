@@ -17,9 +17,9 @@ const FEW = 3;
 const WEEKDAY = new RegExp(`^(${WEEKDAYS.join('|')}), `);
 
 /** ერთი კატეგორია ან სახელი: ექვსი თვე და არჩეული თვის ჩანაწერები. */
-export function TopicPage({ ref, topic, entries, month, today, stage, covered, onOpen, onClose }: {
+export function TopicPage({ ref, topic, entries, month, today, stage, covered, onOpen, onClose, onLeave }: {
   ref?: Ref<SidePageRef>; topic: Topic; entries: Expense[]; /** რომელი თვიდან გაიხსნა */ month: string; today: string; stage: Stage; covered: boolean;
-  onOpen: (e: Expense, parts: RowParts) => void; onClose: () => void;
+  onOpen: (e: Expense, parts: RowParts) => void; onClose: () => void; onLeave?: () => void;
 }) {
   const t = useTheme();
   const months = useMemo(() => topicMonths(entries, topic, month, today), [entries, topic, month, today]);
@@ -34,7 +34,7 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
   const change = comparison(now);
   const shown = all || items.length <= FEW + 1 ? items : items.slice(0, FEW);
   return (
-    <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} stage={stage} covered={covered} onClose={onClose}>
+    <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <Big amount={total} />
       <Txt size={14} color={t.softOnSky}>{change ? `${period}, ${change.text}` : period}</Txt>
       <Bars

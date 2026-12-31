@@ -1,6 +1,7 @@
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DiaryScreen } from './src/ui/DiaryScreen';
+import { ErrorScreen } from './src/ui/ErrorScreen';
 import { font } from './src/ui/theme';
 
 export default function App() {
@@ -13,7 +14,9 @@ export default function App() {
   if (!loaded && !error) return null;
   return (
     <SafeAreaProvider>
-      <DiaryScreen />
+      <ErrorScreen>
+        <DiaryScreen />
+      </ErrorScreen>
     </SafeAreaProvider>
   );
 }

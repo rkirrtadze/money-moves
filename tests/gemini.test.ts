@@ -27,8 +27,12 @@ test('დროებით შეცდომაზე თავიდან �
   assert.equal(calls.length, 2);
 });
 test('შეცდომები', async () => {
-  mock([429, {}], [503, {}], [429, {}]);
+  mock([503, {}], [503, {}], [429, {}]);
   await assert.rejects(transcribe('k', '', 'audio/m4a'), code('limit'));
+  // ამოწურულ მოდელს მეორედ აღარ ეკითხება
+  mock([429, {}], [429, {}]);
+  await assert.rejects(transcribe('k', '', 'audio/m4a'), code('limit'));
+  assert.notEqual(calls[0].url, calls[1].url);
   mock([400, { error: { details: [{ reason: 'API_KEY_INVALID' }] } }]);
   await assert.rejects(transcribe('k', '', 'audio/m4a'), code('bad-key'));
   assert.equal(calls.length, 1);

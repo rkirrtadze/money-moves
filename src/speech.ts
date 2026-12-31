@@ -48,8 +48,14 @@ export async function startSpeech(cb: SpeechCallbacks, key: string | null): Prom
     let file: File | null = null;
     try {
       if (send) cb.onProcessing();
-      await recorder.stop();
-      if (recorder.uri) file = new File(recorder.uri);
+      try {
+        await recorder.stop();
+        if (recorder.uri) file = new File(recorder.uri);
+      } finally {
+        // მიკროფონი ტექსტს არ ელოდება: ამასობაში ახალი ჩაწერა შეიძლება დაიწყოს
+        recorder.release();
+        setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      }
       if (!send) return;
       if (!file || Date.now() - startedAt < MIN_MS) return cb.onFinal('');
       cb.onFinal(await transcribe(key, await file.base64(), 'audio/m4a'));
@@ -57,8 +63,6 @@ export async function startSpeech(cb: SpeechCallbacks, key: string | null): Prom
       if (send) cb.onError(e instanceof GeminiError ? e.code : 'failed');
     } finally {
       try { file?.delete(); } catch { /* დროებითი ფაილია, სისტემა მაინც წაშლის */ }
-      recorder.release();
-      setAudioModeAsync({ allowsRecording: false }).catch(() => {});
     }
   };
   const stop = () => { finish(true); };

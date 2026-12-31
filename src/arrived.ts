@@ -31,7 +31,12 @@ export function readArrived(list: Arrived[], known: Iterable<string>, learned: R
       taken.add(id);
       result.items.push({ ...item, id });
     }
-    result.skipped.push(...skipped);
+    for (const s of skipped) {
+      if (!s.refund) { result.skipped.push(s); continue; }
+      const id = freeId(s.refund.id, taken);
+      taken.add(id);
+      result.skipped.push({ ...s, refund: { ...s.refund, id } });
+    }
   }
   return result;
 }

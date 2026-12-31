@@ -11,24 +11,26 @@ import { useExpenses } from '../hooks/useExpenses';
 import { useFlight } from '../hooks/useFlight';
 import { useRecurring } from '../hooks/useRecurring';
 import { useRates } from '../hooks/useRates';
+import { useTwins } from '../hooks/useTwins';
 import { useSmsInbox } from '../hooks/useSmsInbox';
-import { useSmsLink } from '../hooks/useSmsLink';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { loadKey } from '../key';
 import { faceOf, type Face } from '../faces';
-import { decisionFor, keyFor, type Period } from '../recurring';
-import { forecast } from '../stats';
+import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period } from '../recurring';
+import { aboutEnd, forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
+import { TwinCard, UnknownCard } from './AskCard';
 import { ChangesPage } from './ChangesPage';
-import { Dock } from './Dock';
+import { Dock, dockTop } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
 import { skyHeight } from './DiaryHead';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { ForecastPage } from './ForecastPage';
+import { Rise } from './motion';
 import { MonthsSheet } from './MonthsSheet';
 import { MonthView, type DiaryRef } from './MonthView';
 import { RecurringCard } from './RecurringCard';
@@ -46,6 +48,7 @@ import { useTheme } from './theme';
 import { Toast } from './Toast';
 import { TopBar } from './TopBar';
 import { TopicPage } from './TopicPage';
+import { UnknownReview } from './UnknownReview';
 import { rectOf, where } from './where';
 
 /** ფართო ეკრანზე (ბრაუზერი, iPad) აპი შუაში ტელეფონის სიგანით დგას */
@@ -60,6 +63,7 @@ type Open =
   | { name: 'settings'; page: SettingsPage | null }
   | { name: 'months' }
   | { name: 'recurring' }
+  | { name: 'unknown'; list: Expense[] }
   | { name: 'review' };
 
 export function DiaryScreen() {
@@ -73,8 +77,16 @@ export function DiaryScreen() {
   const store = useExpenses();
   const rates = useRates(store);
   const toast = useToast();
+  const { hide: hideToast } = toast;
   const recurring = useRecurring(store.expenses, today);
+  const twins = useTwins(store, toast, today);
   const [month, setMonth] = useState(today.slice(0, 7));
+  // ახალი თვე თავისით იხსნება, თუ მიმდინარე თვე იყო გახსნილი
+  const [day, setDay] = useState(today);
+  if (day !== today) {
+    setDay(today);
+    if (month === day.slice(0, 7)) setMonth(today.slice(0, 7));
+  }
   const [tab, setTab] = useState<TabId>('list');
   const [open, setOpen] = useState<Open | null>(null);
   const [apiKey, setApiKey] = useState(loadKey);
@@ -93,13 +105,12 @@ export function DiaryScreen() {
     onEdit: (expense) => setOpen({ name: 'edit', expense, from: null }),
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
-  useSmsLink(entries.addSms);
   const [lastSms, setLastSms] = useState(db.loadLastSms);
-  useSmsInbox((list) => {
+  useSmsInbox((list, files) => {
     const { at } = list[list.length - 1];
     db.saveLastSms(at);
     setLastSms(at);
-    entries.addArrived(list);
+    entries.addArrived(list, files);
   });
 
   const { waiting } = flight;
@@ -110,6 +121,14 @@ export function DiaryScreen() {
   const ahead = useMemo(() => forecast(store.expenses, recurring, today), [store.expenses, recurring, today]);
   // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო
   const pages = ahead === 'early' ? opened.filter((p) => p.name !== 'forecast') : opened;
+  // კითხვა რეგულარულზე, რომელსაც ჯერ არ უპასუხეს: მის გარეშე თვის ბოლო უფრო იაფი ჩანს
+  const asking = useMemo(() => {
+    const item = dueThisMonth(recurring.suggestions, today);
+    if (!item) return null;
+    const list = [...recurring.list, item];
+    const f = forecast(store.expenses, { list, month: recurringMonth(list, today) }, today);
+    return f === 'early' ? null : { item, end: aboutEnd(f) };
+  }, [store.expenses, recurring, today]);
   const expected = useMemo(() => waiting.filter((e) => e.date.startsWith(month)).map(faceOf), [waiting, month]);
 
   /** ცარიელი პასუხი ნიშნავს, რომ ჩაისვა; სხვა შემთხვევაში აბრუნებს, რა უთხრას მომხმარებელს */
@@ -159,7 +178,7 @@ export function DiaryScreen() {
   };
 
   const openAdd = (said = '', note = '') => {
-    toast.hide();
+    hideToast();
     setOpen({ name: 'add', said, note });
   };
   const voice = useVoice({
@@ -173,7 +192,7 @@ export function DiaryScreen() {
     onUnavailable: () => openAdd('', 'აქ ხმის ამოცნობა არ არის. დაწერე, ან კლავიატურის მიკროფონით თქვი.'),
   });
   const listen = () => {
-    toast.hide();
+    hideToast();
     voice.start();
   };
 
@@ -183,9 +202,18 @@ export function DiaryScreen() {
     setOpen({ name: 'edit', expense, from: row && face && name && amount ? { row, face, name, amount } : null });
   };
 
-  const recurringCard = useMemo(() => (month === today.slice(0, 7) && (recurring.suggestions.length || recurring.list.length)
-    ? <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />
-    : null), [month, today, recurring, setOpen]);
+  // ერთდროულად ერთი კითხვა: ჯერ ორჯერ ჩაწერილი, მერე კატეგორიის გარეშე დარჩენილები
+  const pair = flight.busy ? undefined : twins.list.find((p) => p.said.date.startsWith(month));
+  const unknown = summary.out.items.filter((e) => e.category === 'unknown');
+  const unknownTotal = unknown.reduce((n, e) => n + e.amount, 0);
+  const regular = month === today.slice(0, 7) && (recurring.suggestions.length > 0 || recurring.list.length > 0);
+  const cards = pair || unknown.length > 1 || regular ? (
+    <>
+      {pair ? <Rise key={pair.said.id} delay={0} y={14} scale={0.96}><TwinCard pair={pair} today={today} onApart={() => twins.keep(pair)} onMerge={() => twins.merge(pair)} /></Rise>
+        : unknown.length > 1 && <UnknownCard count={unknown.length} total={unknownTotal} share={Math.round((unknownTotal / summary.out.total) * 100)} onSort={() => { hideToast(); setOpen({ name: 'unknown', list: unknown }); }} />}
+      {regular && <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />}
+    </>
+  ) : null;
   const editing = open?.name === 'edit' ? decisionFor(open.expense, recurring.decided) : undefined;
 
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
@@ -206,7 +234,8 @@ export function DiaryScreen() {
             pill={pill}
             opening={opening}
             onOpen={edit}
-            recurring={recurringCard}
+            cards={cards}
+            onTopic={(face) => { openPage({ name: 'topic', topic: { face }, month, fromDiary: true }); changeTab('stats'); }}
             skyHide={listHide}
             onFace={setSkyFace}
             onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
@@ -260,10 +289,10 @@ export function DiaryScreen() {
                 ref: i === pages.length - 1 ? sidePage : undefined, stage, covered: i < pages.length - 1,
                 onClose: () => setPages((all) => all.filter((p) => p !== page)),
               };
-              if (page.name === 'topic') return <TopicPage key={i} {...common} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
+              if (page.name === 'topic') return <TopicPage key={i} {...common} onLeave={page.fromDiary ? () => changeTab('list') : undefined} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
               if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
               return ahead !== 'early' && (
-                <ForecastPage key={i} {...common} forecast={ahead} summary={summary} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
+                <ForecastPage key={i} {...common} forecast={ahead} summary={summary} today={today} asking={asking} onAnswer={(r, on) => recurring.decide({ key: r.key, on, period: r.period })} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
               );
             })}
           </TabPart>
@@ -279,7 +308,7 @@ export function DiaryScreen() {
           onHeard={(items, from) => { voice.close(); flight.run(items, from); }}
         />
 
-        {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} top={insets.top} onDone={toast.hide} />}
+        {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} bottom={dockTop(stage.bottom)} onDone={toast.hide} />}
 
         {open?.name === 'add' && (
           <EntrySheet
@@ -306,10 +335,12 @@ export function DiaryScreen() {
             rates={rates}
             today={today}
             period={editing?.period ?? null}
-            onSave={(e, period) => {
-              entries.save(open.expense, e);
-              if (period === (editing?.period ?? null)) return;
-              if (period) recurring.decide({ key: editing?.key ?? keyFor(e, store.current()), on: true, period });
+            onSave={(e, period, closed) => {
+              const turned = period !== (editing?.period ?? null);
+              const key = editing?.key ?? keyFor(e, store.current());
+              entries.save(open.expense, e, closed ? () => { if (turned) recurring.decide(editing ?? { key, on: false, period: period! }); } : undefined);
+              if (!turned) return;
+              if (period) recurring.decide({ key, on: true, period });
               else if (editing) recurring.decide({ ...editing, on: false });
             }}
             onDelete={entries.del}
@@ -325,6 +356,17 @@ export function DiaryScreen() {
             bottom={insets.bottom}
             onDecide={recurring.decide}
             onList={() => setOpen({ name: 'recurring' })}
+            onClose={closeOpen}
+          />
+        )}
+        {open?.name === 'unknown' && (
+          <UnknownReview
+            list={open.list}
+            entries={store.expenses}
+            today={today}
+            top={insets.top}
+            bottom={insets.bottom}
+            onPick={(e, category) => store.upsert([{ ...e, category }])}
             onClose={closeOpen}
           />
         )}

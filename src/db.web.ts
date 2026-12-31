@@ -10,7 +10,7 @@ const write = (key: string, value: unknown) => localStorage.setItem(key, JSON.st
 
 export const loadExpenses = (): Expense[] => read<Expense[]>('expenses', []);
 
-export function saveExpenses(list: Expense[]): void {
+export function saveExpenses(list: Expense[], _files: string[] = []): void {
   const byId = new Map(loadExpenses().map((e) => [e.id, e]));
   for (const e of list) byId.set(e.id, e);
   write('expenses', [...byId.values()]);
@@ -25,10 +25,20 @@ export const loadLearned = (): Learned => read<Learned>('learned', {});
 export const saveLearned = (name: string, category: Learned[string]): void =>
   write('learned', { ...loadLearned(), [name]: category });
 
+export const forgetLearned = (name: string): void => {
+  const { [name]: _, ...rest } = loadLearned();
+  write('learned', rest);
+};
+
 export const loadIgnored = (): string[] => read<string[]>('ignored', []);
 
 export const setIgnored = (id: string, on: boolean): void =>
   write('ignored', [...loadIgnored().filter((i) => i !== id), ...(on ? [id] : [])]);
+
+export const loadSmsFiles = (): string[] => [];
+
+export const loadApart = (): string[] => read<string[]>('apart', []);
+export const saveApart = (ids: string[]): void => write('apart', ids);
 
 export const loadOwnName = (): string => read('ownName', '');
 export const saveOwnName = (name: string): void => write('ownName', name);

@@ -18,9 +18,10 @@ export type Stage = { width: number; height: number; top: number; bottom: number
 export type SidePageRef = { /** გვერდი მარჯვნივ გადის და იხურება */ back: () => void };
 
 /** სტატისტიკის შიდა გვერდი: მარჯვნიდან შემოდის. უკან — ღილაკით, მარცხენა კიდიდან გასმით ან „სტატისტიკაზე“ დაჭერით. */
-export function SidePage({ ref, title, face, stage, covered, onClose, children }: {
+export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, children }: {
   ref?: Ref<SidePageRef>; title: string; /** კატეგორია ცას თავის ფერს აძლევს */ face: Face | null; stage: Stage;
-  /** ზემოდან სხვა გვერდი ადევს */ covered: boolean; onClose: () => void; children: ReactNode;
+  /** ზემოდან სხვა გვერდი ადევს */ covered: boolean; onClose: () => void;
+  /** დღიურიდან გახსნილი გვერდი „უკან“ დღიურს აბრუნებს და არა სტატისტიკას */ onLeave?: () => void; children: ReactNode;
 }) {
   const t = useTheme();
   const { width, top, bottom } = stage;
@@ -34,11 +35,17 @@ export function SidePage({ ref, title, face, stage, covered, onClose, children }
     x.set(withTiming(width, { duration: SLIDE_MS, easing: OUT }));
     setTimeout(onClose, still ? 0 : SLIDE_MS - 60);
   };
-  const latest = useRef(back);
-  useEffect(() => { latest.current = back; });
-  useImperativeHandle(ref, () => ({ back: () => latest.current() }), []);
+  const leave = () => {
+    if (!onLeave) return back();
+    if (closing.current) return;
+    closing.current = true;
+    onLeave();
+  };
+  const latest = useRef({ back, leave });
+  useEffect(() => { latest.current = { back, leave }; });
+  useImperativeHandle(ref, () => ({ back: () => latest.current.back() }), []);
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { latest.current(); return true; });
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { latest.current.leave(); return true; });
     return () => sub.remove();
   }, []);
   // ეკრანის მარცხენა კიდიდან გასმა, როგორც iPhone-ის სხვა აპებში
@@ -47,7 +54,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, children }
     activeOffsetX: 8,
     onUpdate: (e) => { if (!closing.current) x.set(Math.max(0, e.translationX)); },
     onDeactivate: (e) => {
-      if (e.translationX > width * 0.3 || e.velocityX > 700) back();
+      if (e.translationX > width * 0.3 || e.velocityX > 700) leave();
       else x.set(withTiming(0, { duration: 260, easing: OUT }));
     },
   });
@@ -75,7 +82,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, children }
       </Animated.View>
       <Fade color={t.bg} from="bottom" solid={0.22} style={{ bottom: 0, height: bottom + 120 }} />
       <View style={[styles.head, { top: top + 10 }]}>
-        <Press onPress={back} accessibilityRole="button" accessibilityLabel="უკან" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}><Icon name="chevron-left" /></Press>
+        <Press onPress={leave} accessibilityRole="button" accessibilityLabel="უკან" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}><Icon name="chevron-left" /></Press>
         {face && <FaceCircle face={face} size={44} icon={24} />}
         <Txt size={18} weight="bold" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
       </View>

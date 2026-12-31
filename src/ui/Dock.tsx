@@ -21,6 +21,10 @@ const MIC = 72;
 /** მიკროფონის ადგილი ზოლში, ღრიჭოიანად */
 const GAP = 92;
 
+/** ზოლის ქვედა კიდე და სად მთავრდება მიკროფონი: შეტყობინება მის თავზე ჯდება */
+const dockBottom = (inset: number) => Math.max(12, inset - 6);
+export const dockTop = (inset: number) => dockBottom(inset) + MIC + 24;
+
 /** ხმის გათიშვისას წყალი მიკროფონში ბრუნდება */
 const CLOSE_MS = 380;
 
@@ -36,7 +40,7 @@ export function Dock({ tab, turn, stage, live, voice, onTab, onMic, onHeard }: {
   const t = useTheme();
   const reduced = useReducedMotion();
   const { boxes, measure } = useBoxes(TABS.length);
-  const bottom = Math.max(12, stage.bottom - 6);
+  const bottom = dockBottom(stage.bottom);
   const width = stage.width - 24;
 
   const { phase } = voice;

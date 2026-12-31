@@ -1,5 +1,5 @@
 import type { Currency } from '../types.ts';
-import { addDays, fromISO, MONTHS, toISO, WEEKDAYS } from '../dates.ts';
+import { addDays, addMonths, daysIn, fromISO, MONTHS, toISO, WEEKDAYS } from '../dates.ts';
 import { categorize, nominative, type CategoryId } from './categories.ts';
 import { canJoin, openTwenty, wordToNumber } from './numbers.ts';
 
@@ -68,6 +68,18 @@ function weekdayDate(word: string, today: string): string | null {
   return addDays(today, -((fromISO(today).getDay() - idx + 7) % 7));
 }
 
+/** „2 თვის წინ“: იგივე რიცხვი, მოკლე თვეში ბოლო დღე */
+function monthsAgo(today: string, n: number): string {
+  const month = addMonths(today.slice(0, 7), -n);
+  return `${month}-${String(Math.min(Number(today.slice(8)), daysIn(month))).padStart(2, '0')}`;
+}
+
+/** „დღის წინ“, „კვირის წინ“, „თვის წინ“ */
+function ago(unit: string | undefined, word: string | undefined, n: number, today: string): string | null {
+  if (!/^(წინ|უკან)$/.test(word ?? '') || !Number.isInteger(n)) return null;
+  return unit === 'დღის' ? addDays(today, -n) : unit === 'კვირის' ? addDays(today, -7 * n) : unit === 'თვის' ? monthsAgo(today, n) : null;
+}
+
 function monthIndex(word: string): number {
   return MONTHS.findIndex((m) => {
     const stem = m.replace(/[იო]$/, '');
@@ -126,6 +138,16 @@ function lex(input: string, today: string): Token[] {
     if (/^დღეს(აც)?$/.test(w)) { out.push({ t: 'date', date: today }); i++; continue; }
     if (/^გუშინ(დელი)?$/.test(w)) { out.push({ t: 'date', date: addDays(today, -1) }); i++; continue; }
     if (/^გუშინწინ(დელი)?$/.test(w)) { out.push({ t: 'date', date: addDays(today, -2) }); i++; continue; }
+    // მომავალი დღე არ იწერება: ხარჯი დღევანდელია
+    if (/^(ხვალ|ზეგ)$/.test(w)) { i++; continue; }
+    // „გასულ კვირას“ ერთი კვირის წინაა, „გასულ პარასკევს“ კი უბრალოდ ბოლო პარასკევი
+    if (/^(გასულ|წინა)$/.test(w) && raw[i + 1]) {
+      const next = raw[i + 1];
+      const date = /^კვირა(ს|ში)$/.test(next) ? addDays(today, -7) : /^თვე(ს|ში)$/.test(next) ? monthsAgo(today, 1) : weekdayDate(next, today);
+      if (date) { out.push({ t: 'date', date }); i += 2; continue; }
+    }
+    const single = ago(w, raw[i + 1], 1, today);
+    if (single) { out.push({ t: 'date', date: single }); i += 2; continue; }
     const wd = weekdayDate(w, today);
     if (wd) { out.push({ t: 'date', date: wd }); i++; continue; }
 
@@ -133,9 +155,10 @@ function lex(input: string, today: string): Token[] {
     const num = readNumber(before ? i + 1 : i);
     if (num) {
       const after = raw[num.next];
-      // „3 დღის წინ“
-      if (/^დღის$/.test(after ?? '') && /^(წინ|უკან)$/.test(raw[num.next + 1] ?? '')) {
-        out.push({ t: 'date', date: addDays(today, -num.value) });
+      // „3 დღის წინ“, „ორი კვირის წინ“
+      const past = ago(after, raw[num.next + 1], num.value, today);
+      if (past) {
+        out.push({ t: 'date', date: past });
         i = num.next + 2;
         continue;
       }
@@ -232,7 +255,7 @@ function splitChunk(tokens: Token[]): Draft[] {
     // „2 ყავა 10 ლარი“: პირველი რიცხვი რაოდენობაა
     const q = groups.shift() as { value: number };
     const first = groups[0] as { words: string[] };
-    first.words.unshift(String(q.value / 100));
+    if (q.value !== 100) first.words.unshift(String(q.value / 100)); // „ერთი ყავა 6 ლარი“ უბრალოდ ყავაა
   }
   const drafts: Draft[] = [];
   if ('value' in groups[0]) {

@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeOutUp } from 'react-native-reanimated';
+import Animated, { FadeOutDown } from 'react-native-reanimated';
 import { Press, Rise } from './motion';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
 
 export type ToastData = { id: number; lines: string[]; actions?: { label: string; run: () => void }[] };
 
-/** შეტყობინება ზემოდან ჩამოდის და დაბალია, რომ თვის ჯამი არ დაფაროს. ერთი მოქმედება გვერდით ჯდება, ორი — ქვემოთ. */
-export function Toast({ data, top, onDone }: { data: ToastData; top: number; onDone: () => void }) {
+/** შეტყობინება ქვედა ზოლის თავზე ამოდის: ზედა ღილაკები თავისუფალია და ცერიც წვდება. ერთი მოქმედება გვერდით ჯდება, ორი — ქვემოთ. */
+export function Toast({ data, bottom, onDone }: { data: ToastData; bottom: number; onDone: () => void }) {
   const t = useTheme();
   const long = !!data.actions?.length;
   const inline = data.actions?.length === 1;
@@ -17,8 +17,8 @@ export function Toast({ data, top, onDone }: { data: ToastData; top: number; onD
     return () => clearTimeout(timer);
   }, [data.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Animated.View exiting={FadeOutUp.duration(220)} style={[styles.place, { top: top + 8 }]}>
-      <Rise delay={0} y={-64} scale={0.86} ms={520} spring style={[styles.box, inline && styles.inline, { backgroundColor: t.ink }]}>
+    <Animated.View exiting={FadeOutDown.duration(220)} style={[styles.place, { bottom }]}>
+      <Rise delay={0} y={56} scale={0.86} ms={520} spring style={[styles.box, inline && styles.inline, { backgroundColor: t.ink }]}>
         <View accessibilityLiveRegion="polite" style={inline ? { flex: 1, paddingVertical: 4 } : { paddingVertical: 10 }}>
           {data.lines.map((l, i) => <Txt key={i} numberOfLines={!inline ? undefined : i < data.lines.length - 1 ? 1 : 2} size={14} weight="medium" color={t.bg}>{l}</Txt>)}
         </View>

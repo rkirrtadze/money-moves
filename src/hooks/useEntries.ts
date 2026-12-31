@@ -1,16 +1,19 @@
-import * as Haptics from 'expo-haptics';
-import { Keyboard, Platform } from 'react-native';
+import { useRef } from 'react';
+import { Keyboard } from 'react-native';
 import { readArrived } from '../arrived';
 import { toISO } from '../dates';
 import * as db from '../db';
-import { askCategory } from '../gemini';
+import { askNames } from '../ask';
+import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, smsLines } from '../messages';
+import { addedLine, moreLike, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
+import { categoryLabel, nameKey } from '../parser/categories';
 import { readForm, type FormChoice } from '../parser/form';
 import { NO_NAME, parse, type Parsed } from '../parser/parse';
 import { isNameless, looksLikeBankSms, parseSms, type SmsResult } from '../parser/sms';
+import { refunded } from '../refund';
 import { isIncome } from '../summary';
 import type { Currency, Expense } from '../types';
 import type { ExpenseStore } from './useExpenses';
@@ -41,35 +44,60 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     rates.settle().then((fixed) => { for (const [before, after] of fixed) toast.replaceLine(addedLine(before), addedLine(after)); });
   };
 
-  /** უცნობ სიტყვას კატეგორიას Gemini ურჩევს. თუ ვერ შეძლო, ჩანაწერი „სხვაში“ რჩება. */
-  const askAI = async (e: Expense) => {
+  const asker = useRef(askNames());
+  /** უცნობ სახელებს კატეგორიას Gemini ურჩევს. რაზეც ვერ უპასუხა, „სხვაში“ რჩება. */
+  const askAI = (list: Expense[]) => {
     if (!apiKey) return;
-    const category = await askCategory(apiKey, e.name).catch(() => null);
-    if (!category || category === 'other') return;
-    // ამასობაში ჩანაწერი შეიძლება წაიშალა ან ხელით გასწორდა
-    const now = store.current().find((x) => x.id === e.id);
-    if (!now || now.category !== 'other' || now.name !== e.name) return;
-    store.upsert([{ ...now, category }]);
-    store.learn(e.name, category);
-    toast.replaceLine(addedLine(now), addedLine({ ...now, category }));
+    asker.current(apiKey, list, (same, category) => {
+      // ამასობაში ჩანაწერი შეიძლება წაიშალა ან ხელით გასწორდა
+      const now = store.current().filter((e) => e.category === 'other' && same.some((x) => x.id === e.id && x.name === e.name));
+      if (!now.length) return;
+      store.upsert(now.map((e) => ({ ...e, category })));
+      store.learn(now[0].name, category);
+      for (const e of now) toast.replaceLine(addedLine(e), addedLine({ ...e, category }));
+    });
   };
 
   const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored()]);
 
-  const recordSms = (fresh: SmsResult['items']): Expense[] => {
+  const recordSms = (fresh: SmsResult['items'], files?: string[]): Expense[] => {
     const created = Date.now();
     const list = fresh.map((p, i): Expense => ({
       id: p.id, name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i,
     }));
-    if (list.length) store.upsert(list);
+    if (list.length || files?.length) store.upsert(list, files);
     return list;
   };
 
-  const reportSms = (list: Expense[], fresh: SmsResult['items'], lines: string[]) => {
-    toast.show(lines, list.length ? [{ label: 'გაუქმება', run: () => store.remove(list) }] : undefined);
+  /** დაბრუნებული თანხა თავის ყიდვას აკლდება. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
+  const takeBack = (all: SmsResult['skipped']) => {
+    const known = new Set(db.loadIgnored());
+    const out = { skipped: [] as SmsResult['skipped'], lines: [] as string[], seen: 0, undo: [] as (() => void)[] };
+    for (const s of all) {
+      const { refund } = s;
+      if (refund && known.has(refund.id)) { out.seen++; continue; }
+      const hit = refund && refunded(store.current(), refund);
+      if (!hit) { out.skipped.push(s); continue; }
+      const { before, after } = hit;
+      const hidden = [refund.id, ...(!after && isSmsId(before.id) ? [before.id] : [])];
+      if (after) store.upsert([after]);
+      else store.remove([before]);
+      for (const id of hidden) db.setIgnored(id, true);
+      out.lines.push(refundLine(refund, before, after));
+      out.undo.unshift(() => {
+        store.upsert([before]);
+        for (const id of hidden) db.setIgnored(id, false);
+      });
+    }
+    return out;
+  };
+
+  const reportSms = (list: Expense[], fresh: SmsResult['items'], lines: string[], undo: (() => void)[]) => {
+    const back = () => { undo.forEach((run) => run()); store.remove(list); };
+    toast.show(lines, list.length || undo.length ? [{ label: 'გაუქმება', run: back }] : undefined);
     settle();
     // Gemini-ს მხოლოდ მაღაზიის სახელი ეგზავნება, SMS-ის ტექსტი — არასდროს
-    fresh.forEach((p, i) => { if (p.category === null) askAI(list[i]); });
+    askAI(list.filter((_, i) => fresh[i].category === null));
   };
 
   /** ჩასმული SMS-ები */
@@ -80,16 +108,18 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     const list = recordSms(fresh);
     if (list.length) onMonth(list.reduce((d, e) => (e.date > d ? e.date : d), '').slice(0, 7));
     Keyboard.dismiss();
-    reportSms(list, fresh, smsLines(list, items.length - fresh.length, skipped));
+    const back = takeBack(skipped);
+    reportSms(list, fresh, [...smsLines(list, items.length - fresh.length + back.seen, back.skipped), ...back.lines], back.undo);
     return list;
   };
 
   /** თავად მოსული SMS-ები: რასაც მომხმარებელი ახლა აკეთებს, იმას არ ვაწყვეტინებთ */
-  const addArrived = (arrived: Arrived[]) => {
+  const addArrived = (arrived: Arrived[], files?: string[]) => {
     const { items, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
-    const list = recordSms(items);
-    const lines = smsLines(list, 0, skipped, strange);
-    if (lines.length) reportSms(list, items, lines);
+    const list = recordSms(items, files);
+    const back = takeBack(skipped);
+    const lines = [...smsLines(list, 0, back.skipped, strange), ...back.lines];
+    if (lines.length) reportSms(list, items, lines, back.undo);
   };
 
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
@@ -100,7 +130,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     store.upsert(list);
     onAdded(list);
     onMonth(list[list.length - 1].date.slice(0, 7));
-    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    buzzDone();
     Keyboard.dismiss();
 
     const lines = smsLines(list, 0, []);
@@ -115,7 +145,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
       { label: 'გაუქმება', run: () => store.remove(list) },
     ]);
     settle();
-    items.forEach((p, i) => { if (p.category === null && p.name !== NO_NAME) askAI(list[i]); });
+    askAI(list.filter((_, i) => items[i].category === null && items[i].name !== NO_NAME));
     return list;
   };
 
@@ -134,18 +164,36 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     return record(items);
   };
 
-  const save = (before: Expense, after: Expense) => {
+  /** undo — ფანჯარა „შენახვის“ გარეშე დაიხურა: შეცვლილი ინახება, მაგრამ გაუქმებაც შეიძლება. undo იმას აბრუნებს, რაც აქ არ ინახება. */
+  const save = (before: Expense, after: Expense, undo?: () => void) => {
+    const known = store.learned[nameKey(after.name)];
     store.upsert([after]);
     settle();
     // ტიპის შეცვლა ამ ერთ ჩანაწერს ეხება: იმავე სახელზე ფული ორივე მიმართულებით შეიძლება მოძრაობდეს
     const sameKind = isIncome(after) === isIncome(before);
-    if (sameKind && after.category !== before.category && !isNameless(after.name)) store.learn(after.name, after.category);
+    const learning = sameKind && after.category !== before.category && !isNameless(after.name);
+    if (learning) store.learn(after.name, after.category);
     onMonth(after.date.slice(0, 7));
+
+    const others = learning ? store.current().filter((e) => e.id !== after.id && e.category === before.category && nameKey(e.name) === nameKey(after.name)) : [];
+    const changeAll = () => {
+      store.upsert(others.map((e) => ({ ...e, category: after.category })));
+      toast.show([`„${categoryLabel(after.category)}“ მიეცა კიდევ ${others.length} ჩანაწერს`], [{ label: 'გაუქმება', run: () => store.upsert(others) }]);
+    };
+    if (!undo && !others.length) return;
+    toast.show(
+      [...(undo ? [`შეინახა: ${after.name} ${money(after.amount)}`] : []), ...(others.length ? [moreLike(after, others.length)] : [])],
+      [
+        ...(undo ? [{ label: 'გაუქმება', run: () => { store.upsert([before]); if (learning) store.relearn(after.name, known); undo(); } }] : []),
+        ...(others.length ? [{ label: others.length > 1 ? 'კი, ყველა' : 'კი, ისიც', run: changeAll }] : []),
+      ],
+    );
   };
 
   const del = (e: Expense) => {
     const sms = isSmsId(e.id);
     store.remove([e]);
+    buzzTap();
     if (sms) db.setIgnored(e.id, true);
     const back = () => {
       store.upsert([e]);

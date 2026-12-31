@@ -15,7 +15,9 @@ export type SmsExpense = {
   /** გადარიცხვა: სახელი არ ჩანს, AI-ს აზრი არ აქვს */
   transfer: boolean;
 };
-export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string }[] };
+/** ობიექტის დაბრუნებული თანხა: თავის ყიდვას აკლდება */
+export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
+export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund }[] };
 
 export const TRANSFER_NAME = 'გადარიცხვა';
 export const INCOME_NAME = 'ჩარიცხვა';
@@ -195,18 +197,35 @@ const latinWords = (s: string) =>
 /** ერთი და იგივე სახელი ქართულად თუ ლათინურად, ნებისმიერი თანმიმდევრობით. */
 export const samePerson = (a: string, b: string): boolean => latinWords(b) !== '' && latinWords(a) === latinWords(b);
 
+/** „დაგიბრუნდათ“ ქეშბექია, ხშირად თვითონ ყიდვის შეტყობინებაში: მისგან ყიდვას არაფერი აკლდება */
+function readRefund(text: string, m: RegExpExecArray | null, today: string, idOf: (text: string) => string): { refund?: Refund } {
+  if (!m || /dagibrund|დაგიბრუნდ/i.test(text)) return {};
+  const unit = m[1] ?? m[4];
+  const currency = currencyOf(unit);
+  const amount = toTetri(m[2] ?? m[3]);
+  const name = findMerchant(text.slice(m.index + m[0].length));
+  if (!name || !(amount > 0) || (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit))) return {};
+  return { refund: { id: idOf(text), name, amount, ...(currency && { currency }), date: findDate(text, today) } };
+}
+
 export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
   // ჩარიცხვები, რომლებიც შეიძლება საკუთარი გადარიცხვის მეორე მხარე იყოს; id-ის გარეშე უკვე გამოტოვებულია
   const incomes: { amount: number; currency?: Currency; date: string; id?: string }[] = [];
   const texts = new Map<string, string>();
   const result: SmsResult = { items: [], skipped: [] };
   const seen: Record<string, number> = {};
+  const idOf = (text: string) => {
+    const h = hash(text);
+    seen[h] = (seen[h] ?? 0) + 1;
+    return `sms-${h}${seen[h] > 1 ? `-${seen[h]}` : ''}`;
+  };
   for (const text of splitMessages(input)) {
     const skip = (reason: SkipReason) => result.skipped.push({ reason, text });
     const auto = /shesrulda:\s*(.+?)\s+-\s+\d+\s+amount/i.exec(text); // საქართველოს ბანკის ავტომატური გადახდა
     const head = text.replace(TAIL, '');
     const reason = /dagibrund|დაგიბრუნდ/i.test(text) ? 'refund' : SKIP.find(([, re]) => re.test(head))?.[0];
     const m = MONEY.exec(text);
+    if (reason === 'refund') { result.skipped.push({ reason, text, ...readRefund(text, m, today, idOf) }); continue; }
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
     const unit = m[1] ?? m[4];
@@ -225,9 +244,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
       continue;
     }
     const name = income ? person || INCOME_NAME : transfer ? person || TRANSFER_NAME : (auto?.[1] ?? findMerchant(text.slice(m.index + m[0].length))) || CARD_NAME;
-    const h = hash(text);
-    seen[h] = (seen[h] ?? 0) + 1;
-    const id = `sms-${h}${seen[h] > 1 ? `-${seen[h]}` : ''}`;
+    const id = idOf(text);
     texts.set(id, text);
     if (income && !person) incomes.push({ amount, currency, date, id });
     result.items.push({
@@ -250,15 +267,4 @@ export function parseSms(input: string, today: string, learned: Record<string, C
   for (const id of own) result.skipped.push({ reason: 'own', text: texts.get(id)! });
   result.items = result.items.filter((e) => !own.has(e.id));
   return result;
-}
-
-/** ტექსტი ბმულიდან: moneymoves://sms?text=… ან Expo Go-ში exp://…/--/sms?text=… */
-export function smsFromUrl(url: string): string | null {
-  const m = /\/sms\/?\?(?:[^#]*&)?text=([^&#]*)/.exec(url);
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[1].replace(/\+/g, ' '));
-  } catch {
-    return null;
-  }
 }
