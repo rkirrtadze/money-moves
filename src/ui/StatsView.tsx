@@ -131,9 +131,9 @@ function MonthStats({ entries, today, summary, forecast, salary, width, seen, on
         onNext={isCurrent ? undefined : () => onMonth(addMonths(month, 1))}
       />
       <Hero key={month} summary={summary} end={isCurrent && ahead ? aboutEnd(ahead) : undefined} />
-      {out.items.length > 0 && (isCurrent || out.prev > 0) && (
+      {(out.items.length ? isCurrent || out.prev > 0 : isCurrent && salary) && (
         <View style={[facts, { marginTop: 16 }]}>
-          {isCurrent && (ahead
+          {isCurrent && out.items.length > 0 && (ahead
             ? <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={`≈ ${money(aboutEnd(ahead))}`} onPress={() => onPage({ name: 'forecast' })} />
             : <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `გამოჩნდება ${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ცოტა ჩანაწერია'} />)}
           {isCurrent && salary && <Door art={{ face: 'salary' }} color={C.green} order={1} label={salary.days > 0 ? 'ხელფასამდე დარჩა' : 'ხელფასიდან დარჩა'} value={money(salary.left)} onPress={onSalary} />}

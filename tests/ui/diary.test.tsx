@@ -201,6 +201,15 @@ test('სტატისტიკა: მიმდინარე თვეშ�
   await settle();
   expect(screen.queryByRole('header', { name: 'ხელფასი' })).toBeNull();
 
+  // თვის პირველ დღეს, როცა ხარჯი ჯერ არ არის, დარჩენილი მაინც ჩანს
+  await screen.unmount();
+  db.deleteExpenses(['d']);
+  await render(<DiaryScreen />);
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  expect(screen.getByText('ამ თვეში არაფერი დაგიხარჯავს.')).toBeTruthy();
+  expect(screen.getByLabelText(/^ხელფასამდე დარჩა, 2.000/)).toBeTruthy();
+  expect(screen.queryByLabelText(/^თვის ბოლოს/)).toBeNull();
+
   await fireEvent.press(screen.getByLabelText('წინა'));
   expect(screen.queryByLabelText(/^ხელფასამდე დარჩა/)).toBeNull();
   await fireEvent.press(screen.getByLabelText(/^წინა თვეზე მეტი, 25/));
