@@ -1,40 +1,36 @@
 import { StyleSheet, View } from 'react-native';
 import { SPENDING, type CategoryId } from '../parser/categories';
-import { FaceIcon } from './Face';
+import { Glyph } from './Glyph';
 import { Press, Rise } from './motion';
-import { useTheme } from './theme';
-import { Tint } from './Tint';
+import { C, FACE } from './theme';
 import { Txt } from './Txt';
 
-/** ხარჯის კატეგორიები დიდ ფილებად */
+/** ხარჯის კატეგორიები დიდ ფერად ფილებად */
 export function CategoryGrid({ order = SPENDING, selected, still, onPick }: {
-  order?: typeof SPENDING; selected?: CategoryId; /** ხატულები მოძრაობის გარეშე ჩნდება */ still?: boolean; onPick: (id: CategoryId) => void;
+  order?: typeof SPENDING; selected?: CategoryId; /** ფილები მოძრაობის გარეშე ჩნდება */ still?: boolean; onPick: (id: CategoryId) => void;
 }) {
-  const t = useTheme();
   return (
     <View accessibilityRole="radiogroup" style={styles.grid}>
       {order.map(({ id, label }, i) => (
-        <View key={id} style={styles.cell}>
+        <Rise key={id} delay={still ? null : 60 + i * 24} scale={0.8} ms={380} spring style={styles.cell}>
           <Press
             onPress={() => onPick(id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: id === selected }}
-            style={styles.tile}
+            style={[styles.tile, { backgroundColor: FACE[id], borderColor: id === selected ? C.ink : FACE[id] }]}
           >
-            <Tint face={id} radius={24} />
-            {id === selected && <View style={[styles.ring, { borderColor: t.ink }]} />}
-            <Rise delay={still ? null : 120 + i * 28} scale={0} spring><FaceIcon face={id} size={42} /></Rise>
-            <Txt size={13} weight="medium" style={{ textAlign: 'center' }}>{label}</Txt>
+            <Glyph face={id} size={36} />
+            <Txt size={13} weight="semibold" color={C.black} style={{ textAlign: 'center' }}>{label}</Txt>
           </Press>
-        </View>
+        </Rise>
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -5, marginTop: 3 },
-  cell: { width: '33.333%', padding: 5 },
-  ring: { ...StyleSheet.absoluteFill, borderRadius: 24, borderWidth: 2.5, pointerEvents: 'none' },
-  tile: { flexGrow: 1, minHeight: 104, borderRadius: 24, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 10, alignItems: 'center', gap: 6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -2, marginTop: 4 },
+  cell: { width: '33.333%', padding: 2 },
+  // არჩეულს თეთრი ჩარჩო აქვს; სხვას იმავე ფერის, რომ ზომა არ იცვლებოდეს
+  tile: { flexGrow: 1, minHeight: 98, borderRadius: 18, borderWidth: 3, paddingHorizontal: 3, paddingTop: 12, paddingBottom: 8, alignItems: 'center', justifyContent: 'space-between', gap: 6 },
 });

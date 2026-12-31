@@ -16,7 +16,7 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'beauty', label: 'თავის მოვლა' },
   { id: 'education', label: 'სწავლა' },
   { id: 'travel', label: 'მოგზაურობა' },
-  { id: 'fun', label: 'გართობა და გამოწერები' },
+  { id: 'fun', label: 'გართობა და გამოწერა' },
   { id: 'gifts', label: 'საჩუქრები' },
   { id: 'transfer', label: 'გადარიცხვა' },
   { id: 'other', label: 'სხვა' },

@@ -135,7 +135,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     Keyboard.dismiss();
 
     const lines = smsLines(list, 0, []);
-    if (leftover.length) lines.push(`თანხის გარეშე დარჩა: ${leftover.join(', ')}`);
+    if (leftover.length) lines.push(`თანხა აკლია და არ ჩავწერე: ${leftover.join(', ')}`);
     const unknown = items.findIndex((p) => p.category === null);
     const choose = () => {
       const e = store.current().find((x) => x.id === list[unknown].id);
@@ -179,7 +179,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     const others = learning ? store.current().filter((e) => e.id !== after.id && e.category === before.category && nameKey(e.name) === nameKey(after.name)) : [];
     const changeAll = () => {
       store.upsert(others.map((e) => ({ ...e, category: after.category })));
-      toast.show([`„${categoryLabel(after.category)}“ მიეცა კიდევ ${others.length} ჩანაწერს`], [{ label: 'გაუქმება', run: () => store.upsert(others) }]);
+      toast.show([`კატეგორია კიდევ ${others.length} ჩანაწერს შეეცვალა: ${categoryLabel(after.category)}`], [{ label: 'გაუქმება', run: () => store.upsert(others) }]);
     };
     if (!undo && !others.length) return;
     toast.show(

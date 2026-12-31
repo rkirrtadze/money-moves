@@ -3,9 +3,9 @@ import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Sty
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from './Icon';
-import { OUT, Press } from './motion';
-import { useTheme } from './theme';
+import { OUT } from './motion';
+import { Square } from './Square';
+import { C } from './theme';
 import { Txt } from './Txt';
 import type { Rect } from './where';
 
@@ -14,6 +14,7 @@ export const CLOSE_MS = 260;
 const GROW = Easing.bezier(0.25, 1, 0.4, 1);
 const GROW_MS = 500;
 const FOLD_MS = 340;
+const RADIUS = 28;
 /** თავის სიმაღლე: მის ქვეშ იწყება შიგთავსი */
 export const SHEET_HEAD = 68;
 export const sheetTop = (insetTop: number) => Math.max(28, insetTop + 8);
@@ -78,7 +79,6 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
   children: ReactNode;
 }) {
   const { up, grown, from, close } = sheet;
-  const t = useTheme();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const drag = useSharedValue(0);
@@ -106,28 +106,22 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
   const under = from ? Math.max(0, screen.height - from.y - from.height) : 0;
   const outer = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.get() * 24), transform: [{ translateY: drag.get() }, { translateY: `${(1 - up.get()) * 104}%` }, { translateY: above * (1 - grown.get()) }] }));
   const inner = useAnimatedStyle(() => ({
-    borderBottomLeftRadius: 32 * (1 - grown.get()), borderBottomRightRadius: 32 * (1 - grown.get()),
+    borderBottomLeftRadius: RADIUS * (1 - grown.get()), borderBottomRightRadius: RADIUS * (1 - grown.get()),
     transform: [{ translateY: -(above + under) * (1 - grown.get()) }],
   }));
   const content = useAnimatedStyle(() => ({ transform: [{ translateY: under * (1 - grown.get()) }] }));
   const appear = useAppear(sheet, 0.4);
-  const face = [styles.sheet, { backgroundColor: t.bg, paddingBottom: sheetBottom(insets.bottom) }];
+  const face = [styles.sheet, { paddingBottom: sheetBottom(insets.bottom) }];
   const body = (
     <>
       <GestureDetector gesture={pull}>
         <Animated.View collapsable={false} style={from && appear}>
-          <View style={[styles.grab, { backgroundColor: t.line }]} />
+          <View style={styles.grab} />
           <View style={styles.head}>
-            {onBack && (
-              <Press onPress={onBack} accessibilityRole="button" accessibilityLabel="უკან" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}>
-                <Icon name="chevron-left" />
-              </Press>
-            )}
+            {onBack && <Square mark="back" label="უკან" onPress={onBack} on={C.field} />}
             {typeof title === 'string' ? <Txt size={20} weight="bold" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Txt> : title}
             <View style={{ flex: 1 }} />
-            <Press onPress={() => close()} accessibilityRole="button" accessibilityLabel="დახურვა" style={[styles.round, { backgroundColor: t.raise, boxShadow: t.shadow }]}>
-              <Icon name="x" />
-            </Press>
+            <Square mark="close" label="დახურვა" onPress={() => close()} on={C.field} />
           </View>
         </Animated.View>
       </GestureDetector>
@@ -136,7 +130,7 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
   );
   return (
     <View style={styles.layer} accessibilityViewIsModal={!covered} aria-label={name}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }, scrim]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }, scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={() => close()} accessibilityLabel="ფანჯრის დახურვა" />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" style={[styles.fill, { paddingTop: padding }]}>
@@ -149,7 +143,7 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
         ) : (
           <Animated.View style={[face, full && { flex: 1 }, rising]}>
             {/* ამოსვლისას ფანჯარა ოდნავ მაღლა ახტება: ქვეშ ღრიჭო არ უნდა გამოჩნდეს */}
-            <View style={[styles.below, { backgroundColor: t.bg }]} />
+            <View style={styles.below} />
             {body}
           </Animated.View>
         )}
@@ -175,11 +169,10 @@ export function SheetScroll({ style, contentContainerStyle, ...rest }: ScrollVie
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: 'hidden' },
   fill: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
-  sheet: { borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 20, flexShrink: 1 },
+  sheet: { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, paddingHorizontal: 20, flexShrink: 1, backgroundColor: C.sheet },
   frame: { flex: 1, overflow: 'hidden' },
-  rounded: { borderTopLeftRadius: 32, borderTopRightRadius: 32 },
-  below: { position: 'absolute', left: 0, right: 0, top: '100%', height: 100 },
-  grab: { width: 38, height: 5, borderRadius: 3, alignSelf: 'center', marginTop: 8, marginBottom: 3 },
+  rounded: { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS },
+  below: { position: 'absolute', left: 0, right: 0, top: '100%', height: 100, backgroundColor: C.sheet },
+  grab: { width: 38, height: 5, borderRadius: 3, alignSelf: 'center', marginTop: 8, marginBottom: 3, backgroundColor: C.inner },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

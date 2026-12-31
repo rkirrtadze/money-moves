@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { daysIn, monthName } from '../dates';
 import { buzzTick } from '../haptics';
 import { money } from '../money';
 import type { Summary } from '../summary';
 import { curve, heightAt } from './curve';
-import { useTheme } from './theme';
+import { C } from './theme';
 import { Txt } from './Txt';
 
 const HEIGHT = 170;
@@ -17,7 +17,6 @@ const SMOOTH = Easing.out(Easing.cubic);
 
 /** დაგროვილი ხარჯი დღეების მიხედვით. თითის გასმა არჩეულ დღეს აჩვენებს; აშვებისას onDay(null). end — მოსალოდნელი ჯამი თვის ბოლოს. */
 export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: number; onDay?: (day: number | null) => void }) {
-  const t = useTheme();
   const [width, setWidth] = useState(0);
   const { month, line, prevLine, prevMonth, out: { total } } = summary;
   const prevTotal = prevLine[prevLine.length - 1];
@@ -86,45 +85,38 @@ export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: num
         <View style={{ height: HEIGHT }} collapsable={false}>
           {width > 0 && (
             <>
+              <Animated.View style={[styles.layer, window]}>
+                <Svg width={width} height={HEIGHT} fill="none"><Path d={`${path}V${HEIGHT}H${PAD}Z`} fill={C.plum} /></Svg>
+              </Animated.View>
               {prevTotal > 0 && (
                 <Svg width={width} height={HEIGHT} fill="none" style={styles.layer}>
-                  <Path d={curve(before, PAD, step)} stroke={t.dash} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="2 7" />
+                  <Path d={curve(before, PAD, step)} stroke={C.dim} strokeWidth={2.5} strokeLinecap="round" strokeDasharray="2 7" />
                 </Svg>
               )}
               {goal !== null && length > line.length && (
                 <Svg width={width} height={HEIGHT} fill="none" style={styles.layer}>
-                  <Path d={`M${PAD + last * step} ${now[last]}L${PAD + (length - 1) * step} ${goal}`} stroke={t.accent} strokeWidth={3} strokeLinecap="round" strokeDasharray="5 8" />
-                  <Circle cx={PAD + (length - 1) * step} cy={goal} r={6} fill={t.bg} stroke={t.accent} strokeWidth={3} />
+                  <Path d={`M${PAD + last * step} ${now[last]}L${PAD + (length - 1) * step} ${goal}`} stroke={C.purple} strokeWidth={3} strokeLinecap="round" strokeDasharray="5 8" />
+                  <Circle cx={PAD + (length - 1) * step} cy={goal} r={6} fill={C.bg} stroke={C.purple} strokeWidth={3} />
                 </Svg>
               )}
               <Animated.View style={[styles.layer, window]}>
-                <Svg width={width} height={HEIGHT} fill="none">
-                  <Defs>
-                    <LinearGradient id="month-fill" x1="0" y1="0" x2="0" y2="1">
-                      <Stop offset="0" stopColor={t.accent} stopOpacity={0.28} />
-                      <Stop offset="1" stopColor={t.accent} stopOpacity={0} />
-                    </LinearGradient>
-                  </Defs>
-                  <Path d={`${path}V${HEIGHT}H${PAD}Z`} fill="url(#month-fill)" />
-                  <Path d={path} stroke={t.accent} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-                </Svg>
+                <Svg width={width} height={HEIGHT} fill="none"><Path d={path} stroke={C.purple} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /></Svg>
               </Animated.View>
-              <Animated.View style={[styles.cursor, { backgroundColor: t.dash }, cursor]} />
+              <Animated.View style={[styles.cursor, { backgroundColor: C.dim }, cursor]} />
               <Animated.View style={[styles.dot, dot]}>
-                <View style={[styles.halo, { backgroundColor: t.accent }]} />
-                <View style={[styles.core, { backgroundColor: t.accent, borderColor: t.bg }]} />
+                <View style={[styles.core, { backgroundColor: C.purple, borderColor: C.bg }]} />
               </Animated.View>
             </>
           )}
         </View>
       </GestureDetector>
       <View style={styles.axis}>
-        {[1, 8, 15, 22, length].map((d) => <Txt key={d} size={12} color={t.softOnGlow}>{d}</Txt>)}
+        {[1, 8, 15, 22, length].map((d) => <Txt key={d} size={12} color={C.soft}>{d}</Txt>)}
       </View>
       <View style={styles.legend}>
-        <Key color={t.accent} label={monthName(month)} />
-        {goal !== null && length > line.length && <Key color={t.accent} dots={2} label="მოსალოდნელი" />}
-        {prevTotal > 0 && <Key color={t.dash} dots={3} label={monthName(prevMonth)} />}
+        <Key color={C.purple} label={monthName(month)} />
+        {goal !== null && length > line.length && <Key color={C.purple} dots={2} label="მოსალოდნელი" />}
+        {prevTotal > 0 && <Key color={C.dim} dots={3} label={monthName(prevMonth)} />}
       </View>
     </View>
   );
@@ -132,13 +124,12 @@ export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: num
 
 /** ნიმუში ისეთივეა, როგორიც ხაზი: მთლიანი ან რამდენიმე ნაწილად */
 function Key({ color, label, dots }: { color: string; label: string; dots?: 2 | 3 }) {
-  const t = useTheme();
   return (
     <View style={styles.key}>
       {dots
         ? <View style={styles.dashes}>{[0, 1, 2].slice(0, dots).map((i) => <View key={i} style={[styles.stroke, { width: dots === 2 ? 6 : 4, backgroundColor: color }]} />)}</View>
         : <View style={[styles.stroke, { backgroundColor: color }]} />}
-      <Txt size={13} color={t.softOnGlow}>{label}</Txt>
+      <Txt size={13} color={C.soft}>{label}</Txt>
     </View>
   );
 }
@@ -147,8 +138,7 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   cursor: { position: 'absolute', left: -0.75, top: 6, width: 1.5, height: HEIGHT - 6 },
   dot: { position: 'absolute', left: -16, top: -16, width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', width: 32, height: 32, borderRadius: 16, opacity: 0.18 },
-  core: { width: 19, height: 19, borderRadius: 9.5, borderWidth: 3 },
+  core: { width: 22, height: 22, borderRadius: 11, borderWidth: 4 },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 10 },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6 },

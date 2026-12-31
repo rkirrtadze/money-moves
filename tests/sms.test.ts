@@ -167,3 +167,12 @@ test('შუამავლის მერე ნამდვილი ობ�
   assert.deepEqual(read('KEEPZ.ME LLC'), [['KEEPZ.ME LLC', null]]);
   assert.deepEqual(read('GOOGLE*YOUTUBE'), [['GOOGLE*YOUTUBE', 'fun']]);
 });
+
+test('მომსახურების გადახდა: სახელში მხოლოდ კომპანია რჩება', () => {
+  const read = (body: string) => run(`გადახდა: GEL1.00\n${body}\n20.12.2026`);
+  for (const body of ['სერვისი: სელფი\nიდენტიფიკატორი: 500000000', 'სერვისი: სელფი, იდენტიფიკატორი: 500000000', 'სერვისი: სელფი იდენტიფიკატორი 500000000', 'ბარათი: ***2222\nსერვისი: სელფი\nაბონენტის ნომერი: 500000000'])
+    assert.deepEqual(read(body), ['სელფი|1|telecom|2026-12-20'], body);
+  assert.deepEqual(read('Servisi: Magti\nIdentifikatori: 500000000'), ['Magti|1|telecom|2026-12-20']);
+  assert.deepEqual(read('Service: Silknet\nIdentifier: 500000000'), ['Silknet|1|telecom|2026-12-20']);
+  assert.deepEqual(read('ავტოსერვისი'), ['ავტოსერვისი|1|car|2026-12-20']);
+});

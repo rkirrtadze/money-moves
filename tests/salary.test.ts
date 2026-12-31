@@ -97,7 +97,10 @@ test('SMS-იდან მხოლოდ გატანა იკითხე�
 
 test('პატარა ფილის სიტყვა მოკლეა და ყოველ მდგომარეობას თავისი აქვს', () => {
   const base = [pay('2026-11-10'), ...daily(11, 30, 50, '2026-11'), pay('2026-12-10')];
-  const word = (all: Expense[], today: string) => salaryWords(now(all, today)!, today).short.replace(/\u00A0/g, ' ');
+  const word = (all: Expense[], today: string) => {
+    const { value, note, tone } = salaryWords(now(all, today)!, today);
+    return { value, note: note.replace(/\u00A0/g, ' '), tone };
+  };
   const words = [
     word([...base, ...daily(10, 19, 50)], '2026-12-20'),
     word([...base, ...daily(10, 19, 50), entry('ტელევიზორი', 'home', '2026-12-19', 1900)], '2026-12-20'),
@@ -105,8 +108,9 @@ test('პატარა ფილის სიტყვა მოკლეა �
     word([pay('2026-10-10'), pay('2026-11-10')], '2026-12-10'),
     word([pay('2026-10-10'), pay('2026-11-10')], '2026-12-13'),
   ];
-  assert.equal(words[0], 'კიდევ 21 დღე');
-  assert.match(words[1], /^\d+ (დეკ|იან)-მდე გეყოფა$/);
-  assert.deepEqual(words.slice(2), ['ცარიელია', 'ხელფასი დღესაა', 'ხელფასი იგვიანებს']);
-  assert.ok(words.every((w) => w.length <= 19), words.join(', '));
+  assert.deepEqual(words[0], { value: '21 დღე', note: '119 ₾ დღეში', tone: 'ok' });
+  assert.match(words[1].note, /^\d+ (დეკ|იან)-მდე გეყოფა$/);
+  assert.deepEqual(words[2], { value: '21 დღე', note: 'ცარიელია', tone: 'none' });
+  assert.deepEqual(words.slice(3).map((w) => w.value), ['დღესაა', 'იგვიანებს']);
+  assert.ok(words.every((w) => w.note.length <= 19), words.map((w) => w.note).join(', '));
 });

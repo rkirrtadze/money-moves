@@ -90,6 +90,10 @@ export const saveLastSms = (at: number): void => saveSetting('lastSms', String(a
 export const loadCash = (): Cash[] => JSON.parse(loadSetting('cash') ?? '[]');
 export const saveCash = (list: Cash[]): void => saveSetting('cash', JSON.stringify(list));
 
+/** რამდენი დარჩენილი ნახა ბოლოს ხელფასის გვერდზე: მას შემდეგ დახარჯული იქ თვალწინ გადის ჯიბიდან */
+export const loadPocket = (): { since: string; left: number } | null => JSON.parse(loadSetting('pocket') ?? 'null');
+export const savePocket = (seen: { since: string; left: number }): void => saveSetting('pocket', JSON.stringify(seen));
+
 export const loadRates = (): Rates =>
   Object.fromEntries(db().getAllSync<{ date: string; rates: string }>('SELECT date, rates FROM day_rates').map((r) => [r.date, JSON.parse(r.rates) as Rates[string]]));
 

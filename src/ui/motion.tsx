@@ -80,7 +80,7 @@ export function Bounce({ beat, by = 1.6, style, children }: { beat: unknown; by?
 export type Box = { x: number; width: number };
 
 /** არჩეულის მონიშვნა: ერთი ღილაკიდან მეორეზე სრიალებს. null — არაფერია არჩეული. */
-export function Highlight({ box, color, radius = 20, inset = 4, shadow }: { box: Box | null; color: string; radius?: number; inset?: number; shadow?: string }) {
+export function Highlight({ box, color }: { box: Box | null; color: string }) {
   const x = useSharedValue(box?.x ?? 0);
   const width = useSharedValue(box?.width ?? 0);
   const shown = useSharedValue(box ? 1 : 0);
@@ -95,7 +95,7 @@ export function Highlight({ box, color, radius = 20, inset = 4, shadow }: { box:
     shown.set(withTiming(box ? 1 : 0, { duration: 200 }));
   }, [box?.x, box?.width]); // eslint-disable-line react-hooks/exhaustive-deps
   const sliding = useAnimatedStyle(() => ({ opacity: shown.get(), width: width.get(), transform: [{ translateX: x.get() }] }));
-  return <Animated.View style={[styles.slider, { top: inset, bottom: inset, borderRadius: radius, backgroundColor: color, boxShadow: shadow }, sliding]} />;
+  return <Animated.View style={[styles.slider, { backgroundColor: color }, sliding]} />;
 }
 
 /** ღილაკების ადგილები მონიშვნისთვის: `measure(i)` ღილაკის onLayout-ია. */
@@ -108,4 +108,4 @@ export function useBoxes(count: number) {
   return { boxes, measure };
 }
 
-const styles = StyleSheet.create({ slider: { position: 'absolute', left: 0, pointerEvents: 'none' } });
+const styles = StyleSheet.create({ slider: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 14, pointerEvents: 'none' } });

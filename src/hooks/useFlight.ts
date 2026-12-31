@@ -3,7 +3,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { faceOf, type Face } from '../faces';
 import { kindOf } from '../summary';
 import type { Expense } from '../types';
-import type { DiaryRef } from '../ui/MonthView';
+import type { DiaryRef } from '../ui/Home';
 import type { Point } from '../ui/where';
 
 export const AIR = 620;
@@ -14,8 +14,8 @@ const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 export type Flying = { id: number; face: Face; start: Point; end: Point };
 
 /**
- * ახალი ჩანაწერის ხატულა თავის სვეტში მიფრინავს.
- * ბაზაში ჩანაწერი მაშინვე ინახება; აქ მხოლოდ მისი გამოჩენა ყოვნდება, რომ ჯამი და სვეტი დაშვებისას შეიცვალოს.
+ * ახალი ჩანაწერის ნახატი ღიმილის რკალში, თავის ფერთან მიფრინავს.
+ * ბაზაში ჩანაწერი მაშინვე ინახება; აქ მხოლოდ მისი გამოჩენა ყოვნდება, რომ ჯამი და რკალი დაშვებისას შეიცვალოს.
  */
 export function useFlight(diary: RefObject<DiaryRef | null>) {
   const still = useReducedMotion();

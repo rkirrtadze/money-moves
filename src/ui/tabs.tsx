@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming, type DerivedValue } from 'react-native-reanimated';
-import type { Box } from './motion';
 
 // ჩანართებს შორის გადასვლა. ორივე გვერდი გახსნილი რჩება და ერთ რიცხვს მიჰყვება: 0 დღიურია, 1 სტატისტიკა.
 
@@ -37,23 +36,9 @@ export function TabPart({ of, tab, turn, shift = 0, late = 0.3, small, style, ch
   );
 }
 
-/** არჩეული ჩანართის ფონი: წინა კიდე ასწრებს, უკანა იგვიანებს, ამიტომ წყალივით იწელება. */
-export function TabPill({ from, to, turn, color }: { from: Box | null; to: Box | null; turn: Turn; color: string }) {
-  const [x0, w0, x1, w1] = [from?.x ?? 0, from?.width ?? 0, to?.x ?? 0, to?.width ?? 0];
-  const stretching = useAnimatedStyle(() => {
-    const p = turn.get();
-    const left = x0 + (x1 - x0) * Math.pow(p, 2.1);
-    const right = x0 + w0 + (x1 + w1 - x0 - w0) * (1 - Math.pow(1 - p, 2.1));
-    return { width: right - left, transform: [{ translateX: left }] };
-  });
-  if (!from || !to) return null;
-  return <Animated.View style={[styles.pill, { backgroundColor: color }, stretching]} />;
-}
-
 const styles = StyleSheet.create({
   part: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
   whole: { flex: 1 },
   on: { pointerEvents: 'box-none' },
   off: { pointerEvents: 'none' },
-  pill: { position: 'absolute', left: 0, top: 5, bottom: 5, borderRadius: 28, pointerEvents: 'none' },
 });
