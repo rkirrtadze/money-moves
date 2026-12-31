@@ -27,7 +27,7 @@ const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 export type StatsRef = { /** თავში ასვლა */ top: () => void };
 
 /** რა გვერდი იხსნება სტატისტიკიდან */
-export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** დღიურის სვეტიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'changes' };
+export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** დღიურის სვეტიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'salary' } | { name: 'changes' };
 
 export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, skyHide, onPage, onMonth, onMonths, onOpen }: {
   ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';

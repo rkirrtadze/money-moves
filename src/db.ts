@@ -1,7 +1,7 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { migrate } from './migrations';
 import type { Decision } from './recurring';
-import type { Currency, Expense, Learned, Rates } from './types';
+import type { Cash, Currency, Expense, Learned, Rates } from './types';
 
 // წაშლა რბილია (deleted_at), updated_at კი მომავალი სინქრონიზაციისთვის ინახება.
 // პირველ გამოყენებაზე იხსნება: შეცდომას ErrorScreen აჩვენებს და თავიდან ცდა ნამდვილად თავიდან იწყებს.
@@ -86,6 +86,9 @@ export const saveOwnName = (name: string): void => saveSetting('ownName', name);
 /** როდის მოვიდა ბოლო SMS Shortcuts-იდან, მილიწამებში; null — ჯერ არცერთი */
 export const loadLastSms = (): number | null => Number(loadSetting('lastSms')) || null;
 export const saveLastSms = (at: number): void => saveSetting('lastSms', String(at));
+
+export const loadCash = (): Cash[] => JSON.parse(loadSetting('cash') ?? '[]');
+export const saveCash = (list: Cash[]): void => saveSetting('cash', JSON.stringify(list));
 
 export const loadRates = (): Rates =>
   Object.fromEntries(db().getAllSync<{ date: string; rates: string }>('SELECT date, rates FROM day_rates').map((r) => [r.date, JSON.parse(r.rates) as Rates[string]]));

@@ -17,7 +17,9 @@ export type SmsExpense = {
 };
 /** ობიექტის დაბრუნებული თანხა: თავის ყიდვას აკლდება */
 export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
-export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund }[] };
+/** ბანკომატში გატანილი: ხარჯი ჯერ არ არის, მაგრამ ხელფასს აკლდება */
+export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'>;
+export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal }[] };
 
 export const TRANSFER_NAME = 'გადარიცხვა';
 export const INCOME_NAME = 'ჩარიცხვა';
@@ -35,6 +37,7 @@ const currencyOf = (unit: string): Currency | undefined => {
   const code = unit.toUpperCase();
   return isCurrency(code) ? code : ALIAS[unit] ?? ALIAS[code];
 };
+const isLari = (unit: string) => new RegExp(`^(?:${GEL})$`, 'i').test(unit);
 const CUR = `${GEL}|${FOREIGN}`;
 const MONEY = new RegExp(String.raw`(?<![\p{L}\d.,*])(?:(${CUR})\s?(${NUM})(?![\d*])|(${NUM})\s?(${CUR})(?!\p{L}))`, 'iu');
 const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2})-(\d{2}))(?!\d)/g;
@@ -51,14 +54,14 @@ const SKIP: [SkipReason | 'income', RegExp][] = [
   ['refund', /revers|refund|ukugat|უკუგატარ|დაბრუნება|dabruneba|dagibrund|დაგიბრუნდ/i],
   ['own', /conver|konvert|კონვერტ|transfer between|own account|საკუთარ ანგარიშ|sakutar angar/i],
   ['cash', /withdraw|cash (?:out|in\b|deposit)|shetana|შეტანა|\bATM\b|განაღდება|ganagdeba|ganaghdeba|bankomat|ბანკომატ/i],
-  ['income', /deposit|incoming|credit(?:ing|ed)|charicx|ჩარიცხ|dagericxat|დაგერიცხათ|\bsalary\b|payed out/i],
+  ['income', /deposit|incoming|credit(?:ing|ed)|charicx|ჩარიცხ|dagericxat|დაგერიცხათ|ჩაირიცხ|chairicx|გადმორიცხ|gadmoricx|payed out/i],
 ];
 // „თქვენ დაგერიცხებათ 5 PLUS“ და „You have received 0.07GEL“ ბონუსია და არა შემოსავალი.
 const TAIL =
   /\s*(?:balance|\bbal\b|nashti|ნაშთი|avail|avilable|remain|total\s*:|you will get|you(?:['’]ve| have)? received|in ertguli|თანხა ანგარიშზე|tanxa angarishze|დაგერიცხ|სულ\s*:|ჰეშბექი|hashback|tqven dagericx|ხელმისაწვდომი|xelmisa\w+|ჩაერთეთ|get ready|collect plus|plus-|\bID\s*:|creat|check your|details|join plus|thank you|gmadlobt|გმადლობ|angarishze|cashback|date\s*:|tarig?h?i\b|თარიღი|дата|sheamowm|https?:|account:\s*GE).*$/iu;
 
 const BANKISH =
-  /balance|nashti|ნაშთი\s*:|\bID\s*:\s*\w*\d|card operation|gasavlis operacia|service\/utility|transfer between|\*{1,4}\s?\d{4}|GE\d{2}(?:[A-Z]{2}\d|\*)|(?:purchase|payment|gadaxda|გადახდა|outgoing transaction|money transfer|card transaction|sabarate operacia|საბარათე ოპერაცია|deposit|reversal|withdrawal|ჩარიცხვა|charicxva|გადარიცხვა|გასავალი|განაღდება|ganagdeba)[^\d]{0,40}(?:GEL|\d)[\s\S]*(?:\d{2}[./-]\d{2}[./-]\d{2}|\d{4}-\d{2}-\d{2})|\d\s?GEL\s+(?:MC|VISA)\b/iu;
+  /balance|(?:დანიშნულება|danishnuleba|purpose)\s*:|nashti|ნაშთი\s*:|\bID\s*:\s*\w*\d|card operation|gasavlis operacia|service\/utility|transfer between|\*{1,4}\s?\d{4}|GE\d{2}(?:[A-Z]{2}\d|\*)|(?:purchase|payment|gadaxda|გადახდა|outgoing transaction|money transfer|card transaction|sabarate operacia|საბარათე ოპერაცია|deposit|reversal|withdrawal|ჩარიცხვა|charicxva|გადარიცხვა|გასავალი|განაღდება|ganagdeba|ხელფასი|(?:x|kh)elfasi|salar(?:y|ies))[^\d]{0,40}(?:GEL|\d)[\s\S]*(?:\d{2}[./-]\d{2}[./-]\d{2}|\d{4}-\d{2}-\d{2})|\d\s?GEL\s+(?:MC|VISA)\b/iu;
 
 // „····1111“ ბარათის ნომერია, ცალკე მდგომი „•“ კი ველების გამყოფი.
 const flat = (s: string) => s.replace(/[·•∙]{2,}\s?|…\s?(?=\d{4})/g, '****').replace(/[·•∙]/g, ' | ').replace(/[\s\u00A0]+/g, ' ').trim();
@@ -176,14 +179,21 @@ function hash(s: string): string {
 
 const TRANSFER = /outgoing|გასავალი\s*:|gasavali\s*:|money transfer|ანგარიშიდან გასავალი|angarishidan gasavali|გადარიცხვა|gadaricxva|თანხის ჩამოჭრა/i;
 
-const SALARY = /\bsalary\b|ხელფას|\bxelfas/i;
+/** ანგარიშზე შეტანილი ნაღდი გატანა არ არის */
+const PUT_IN = /deposit|\bcash in\b|shetana|შეტანა/i;
+
+/** ხელფასი ბანკის სიტყვებით ან დანიშნულებაში: ქართულად, ლათინური ასოებით ან ინგლისურად */
+const SALARY = /ხელფას|შრომის ანაზღაურებ|\b(?:sa)?(?:x|kh|h)el(?:f|ph|p)as|\bshromis anaz(?:g|gh|r)aureb|\bsalar(?:y|ies)\b|\bpayroll\b/i;
+const SALARY_NAME = 'ხელფასი';
+/** შენი გადახდილი ხელფასი, მაგალითად ძიძისთვის, შემოსავალი არ არის */
+const PAID_OUT = /outgoing|გასავალი|gasavali|purchase|გადახდა|gadaxda|ჩამოჭრა|გადარიცხვა|gadaricxva/i;
 
 const toTetri = (raw: string) =>
   Math.round(Number(/[ ,]\d{3}(?!\d)/.test(raw) ? raw.replace(/[ ,]/g, '') : raw.replace(',', '.')) * 100);
 
 /** გადარიცხვის მეორე მხარე: „მიმღები: …“, „გამომგზავნი: …“ ან სახელი ცალკე ხაზზე. */
 function personName(rest: string): string {
-  const s = rest.replace(DATE, ' | ').replace(TAIL, '').replace(/^[\s|:.,;-]+/, '')
+  const s = rest.replace(DATE, ' | ').replace(TAIL, '').replace(/\s*[,;|.]?\s*(?:დანიშნულება|danishnuleba|purpose)(?!\p{L}).*$/iu, '').replace(/^[\s|:.,;-]+/, '')
     .replace(/^(?:მიმღები|გამომგზავნი|mimgebi|gamomgzavni|recipient|sender|beneficiary|to|from)\s*:\s*/iu, '')
     .split('|')[0].replace(/\s+\d{1,2}:\d{2}(?::\d{2})?.*$/, '').trim();
   return /^\p{L}[\p{L}\s.'’-]+$/u.test(s) && !/^(?:ანგარიშ|angarish|account|card|ბარათ)/iu.test(s) ? s : '';
@@ -206,8 +216,17 @@ function readRefund(text: string, m: RegExpExecArray | null, today: string, idOf
   const currency = currencyOf(unit);
   const amount = toTetri(m[2] ?? m[3]);
   const name = findMerchant(text.slice(m.index + m[0].length));
-  if (!name || !(amount > 0) || (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit))) return {};
+  if (!name || !(amount > 0) || (!currency && !isLari(unit))) return {};
   return { refund: { id: idOf(text), name, amount, ...(currency && { currency }), date: findDate(text, today) } };
+}
+
+function readCash(text: string, m: RegExpExecArray | null, today: string, idOf: (text: string) => string): { cash?: Withdrawal } {
+  if (!m || PUT_IN.test(text)) return {};
+  const unit = m[1] ?? m[4];
+  const currency = currencyOf(unit);
+  const amount = toTetri(m[2] ?? m[3]);
+  if (!(amount > 0) || (!currency && !isLari(unit))) return {};
+  return { cash: { id: idOf(text), amount, ...(currency && { currency }), date: findDate(text, today) } };
 }
 
 export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
@@ -225,14 +244,18 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const skip = (reason: SkipReason) => result.skipped.push({ reason, text });
     const auto = /shesrulda:\s*(.+?)\s+-\s+\d+\s+amount/i.exec(text); // საქართველოს ბანკის ავტომატური გადახდა
     const head = text.replace(TAIL, '');
-    const reason = /dagibrund|დაგიბრუნდ/i.test(text) ? 'refund' : SKIP.find(([, re]) => re.test(head))?.[0];
+    const kind = /dagibrund|დაგიბრუნდ/i.test(text) ? 'refund' : SKIP.find(([, re]) => re.test(head))?.[0];
+    // დანიშნულება ზოგჯერ ნაშთის მერე წერია, ამიტომ ხელფასს მთელ ტექსტში ვეძებთ
+    const salary = SALARY.test(text) && (kind === 'income' || (!kind && !PAID_OUT.test(head)));
+    const reason = salary ? 'income' : kind;
     const m = MONEY.exec(text);
     if (reason === 'refund') { result.skipped.push({ reason, text, ...readRefund(text, m, today, idOf) }); continue; }
+    if (reason === 'cash') { result.skipped.push({ reason, text, ...readCash(text, m, today, idOf) }); continue; }
     if (reason && reason !== 'income') { skip(reason); continue; }
     if (!m) { skip('unknown'); continue; }
     const unit = m[1] ?? m[4];
     const currency = currencyOf(unit);
-    if (!currency && !new RegExp(`^(?:${GEL})$`, 'i').test(unit)) { skip('currency'); continue; }
+    if (!currency && !isLari(unit)) { skip('currency'); continue; }
     const amount = toTetri(m[2] ?? m[3]);
     if (!(amount > 0)) { skip('unknown'); continue; }
 
@@ -240,20 +263,20 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const date = findDate(text, today);
     const transfer = !income && TRANSFER.test(head);
     const person = transfer || income ? personName(text.slice(m.index + m[0].length)) : '';
-    if (person && samePerson(person, ownName)) {
+    if (person && !salary && samePerson(person, ownName)) {
       if (income) incomes.push({ amount, currency, date });
       skip('own');
       continue;
     }
-    const name = income ? person || INCOME_NAME : transfer ? person || TRANSFER_NAME : (auto?.[1] ?? findMerchant(text.slice(m.index + m[0].length))) || CARD_NAME;
+    const name = salary ? SALARY_NAME : income ? person || INCOME_NAME : transfer ? person || TRANSFER_NAME : (auto?.[1] ?? findMerchant(text.slice(m.index + m[0].length))) || CARD_NAME;
     const id = idOf(text);
     texts.set(id, text);
-    if (income && !person) incomes.push({ amount, currency, date, id });
+    if (income && !person && !salary) incomes.push({ amount, currency, date, id });
     result.items.push({
       id,
       name, amount, transfer,
       ...(currency && { currency }),
-      category: income ? (SALARY.test(head) ? 'income' : incomingCategory(name)) : transfer ? personCategory(name, learned) : isNameless(name) ? 'unknown' : merchantCategory(name, learned),
+      category: income ? incomingCategory(name) : transfer ? personCategory(name, learned) : isNameless(name) ? 'unknown' : merchantCategory(name, learned),
       date,
     });
   }

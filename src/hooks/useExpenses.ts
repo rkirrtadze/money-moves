@@ -1,12 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as db from '../db';
 import { nameKey } from '../parser/categories';
-import type { Expense, Learned } from '../types';
+import { addDays } from '../dates';
+import type { Cash, Expense, Learned } from '../types';
+
+const KEEP_CASH = 92;
 
 /** ჩანაწერები და ნასწავლი კატეგორიები: ჯერ ბაზაში იწერება, მერე ეკრანზე ჩანს. */
 export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>(db.loadExpenses);
   const [learned, setLearned] = useState<Learned>(db.loadLearned);
+  const [cash, setCash] = useState<Cash[]>(db.loadCash);
   // ასინქრონულ პასუხს (Gemini, ბუფერი) ყოველთვის უახლესი სია სჭირდება და არა ის, რაც გაშვებისას იყო
   const latest = useRef(expenses);
 
@@ -41,11 +45,20 @@ export function useExpenses() {
     setLearned((l) => Object.fromEntries(Object.entries(l).filter(([name]) => name !== key)));
   }, [learn]);
 
+  /** ბანკომატში გატანილი. ხელფასის პერიოდზე ძველი აღარ გვჭირდება; ერთი და იგივე SMS მეორედ არ ემატება */
+  const addCash = useCallback((list: Cash[], today: string) => {
+    if (!list.length) return;
+    const ids = new Set(list.map((c) => c.id));
+    const next = [...db.loadCash().filter((c) => !ids.has(c.id)), ...list].filter((c) => c.date >= addDays(today, -KEEP_CASH));
+    db.saveCash(next);
+    setCash(next);
+  }, []);
+
   const current = useCallback(() => latest.current, []);
 
   return useMemo(
-    () => ({ expenses, learned, current, upsert, remove, learn, relearn }),
-    [expenses, learned, current, upsert, remove, learn, relearn],
+    () => ({ expenses, learned, cash, addCash, current, upsert, remove, learn, relearn }),
+    [expenses, learned, cash, addCash, current, upsert, remove, learn, relearn],
   );
 }
 

@@ -69,8 +69,9 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     return list;
   };
 
-  /** დაბრუნებული თანხა თავის ყიდვას აკლდება. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
+  /** დაბრუნებული თანხა თავის ყიდვას აკლდება, გატანილი ნაღდი კი ხელფასს. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
   const takeBack = (all: SmsResult['skipped']) => {
+    store.addCash(all.flatMap(({ cash }) => (cash ? [{ id: cash.id, date: cash.date, amount: priced(cash).amount }] : [])), toISO(new Date()));
     const known = new Set(db.loadIgnored());
     const out = { skipped: [] as SmsResult['skipped'], lines: [] as string[], seen: 0, undo: [] as (() => void)[] };
     for (const s of all) {

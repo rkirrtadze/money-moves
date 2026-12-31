@@ -35,6 +35,8 @@ export const monthIn = (month: string) => `${monthName(month).replace(/ი$/, ''
 /** „იანვრიდან“ */
 export const monthFrom = (month: string) => monthOf(month).replace(/ს$/, 'დან');
 export const monthOn = (month: string) => `${monthName(month).replace(/ი$/, '')}ზე`;
+/** „დეკემბრამდე“ */
+export const monthTill = (month: string) => monthOf(month).replace(/ის$/, 'ა').replace(/ს$/, '') + 'მდე';
 export const daysIn = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
 export const monthTitle = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
 
