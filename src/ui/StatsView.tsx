@@ -5,6 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { addMonths, monthFrom, monthName, monthTitle, WEEKDAYS } from '../dates';
 import { money } from '../money';
 import type { Period } from '../recurring';
+import type { Salary } from '../salary';
 import { aboutEnd, FORECAST_FROM, monthStats, type Forecast, type Topic } from '../stats';
 import { comparison, type Summary } from '../summary';
 import type { Expense } from '../types';
@@ -12,7 +13,7 @@ import { Big } from './Big';
 import { Fade } from './Fade';
 import { Chip, Glyph, type Drawn } from './Glyph';
 import { MonthLine } from './MonthLine';
-import { Grow, Press, Rise } from './motion';
+import { Grow, Press, Rise, type ViewRef } from './motion';
 import { RangeStats } from './RangeStats';
 import type { RowParts } from './Row';
 import { Arrows, Categories, Fact, facts, Places, round, Section } from './StatsParts';
@@ -25,10 +26,10 @@ export type StatsRef = { /** თავში ასვლა */ top: () => void 
 /** რა გვერდი იხსნება სტატისტიკიდან */
 export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** მთავარი გვერდიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'changes' };
 
-export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, onPage, onMonth, onMonths, onOpen }: {
-  ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';
+export function StatsView({ ref, active, span, entries, today, summary, forecast, salary, top, bottom, height, width, onPage, onSalary, onMonth, onMonths, onOpen }: {
+  ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early'; salary: Salary | null;
   top: number; bottom: number; height: number; width: number;
-  onPage: (page: StatsPage) => void; /** თვეზე გადასვლა: ისრით ან წლის სვეტიდან */ onMonth: (month: string) => void; /** თვის არჩევის ფანჯარა */ onMonths: () => void;
+  onPage: (page: StatsPage) => void; /** ხელფასის გვერდი: ჯიბე ამ ნახატიდან მოფრინავს */ onSalary: (icon: ViewRef | null) => void; /** თვეზე გადასვლა: ისრით ან წლის სვეტიდან */ onMonth: (month: string) => void; /** თვის არჩევის ფანჯარა */ onMonths: () => void;
   onOpen: (e: Expense, parts: RowParts) => void;
 }) {
   const still = useReducedMotion();
@@ -86,7 +87,7 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
         {(leaving ? [span, leaving] : [span]).map((s) => (
           <SpanPart key={s} on={s === span} still={first} top={top + HEAD}>
             {s === 'month'
-              ? <MonthStats entries={entries} today={today} summary={summary} forecast={forecast} width={width} seen={seen} onPage={onPage} onMonth={onMonth} onMonths={onMonths} />
+              ? <MonthStats entries={entries} today={today} summary={summary} forecast={forecast} salary={salary} width={width} seen={seen} onPage={onPage} onSalary={onSalary} onMonth={onMonth} onMonths={onMonths} />
               : <RangeStats kind={s} entries={entries} today={today} width={width} seen={seen} onTopic={topic} onMonth={onMonth} onOpen={onOpen} />}
           </SpanPart>
         ))}
@@ -111,9 +112,9 @@ function SpanPart({ on, still, top, children }: { on: boolean; /** პირვ�
   return <Animated.View aria-hidden={!on} style={[!on && [styles.leaving, { top }], fading]}>{children}</Animated.View>;
 }
 
-function MonthStats({ entries, today, summary, forecast, width, seen, onPage, onMonth, onMonths }: {
-  entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early'; width: number; seen: number;
-  onPage: (page: StatsPage) => void; onMonth: (month: string) => void; onMonths: () => void;
+function MonthStats({ entries, today, summary, forecast, salary, width, seen, onPage, onSalary, onMonth, onMonths }: {
+  entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early'; salary: Salary | null; width: number; seen: number;
+  onPage: (page: StatsPage) => void; onSalary: (icon: ViewRef | null) => void; onMonth: (month: string) => void; onMonths: () => void;
 }) {
   const { month, prevMonth, isCurrent, perDay, out } = summary;
   const s = useMemo(() => monthStats(out.items, month, today), [out.items, month, today]);
@@ -135,15 +136,9 @@ function MonthStats({ entries, today, summary, forecast, width, seen, onPage, on
           {isCurrent && (ahead
             ? <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={`≈ ${money(aboutEnd(ahead))}`} onPress={() => onPage({ name: 'forecast' })} />
             : <Door art={{ mark: 'ok' }} color={C.cyan} order={0} label="თვის ბოლოს" value={Number(today.slice(8)) < FORECAST_FROM ? `გამოჩნდება ${FORECAST_FROM} ${monthFrom(month)}` : 'ჯერ ცოტა ჩანაწერია'} />)}
-          {out.prev > 0 && (
-            <Door
-              art={{ mark: 'repeat' }} color={C.pink}
-              order={1}
-              label={diff > 0 ? 'წინა თვეზე მეტი' : diff === 0 ? 'წინა თვესთან სხვაობა' : isCurrent ? 'წინა თვის ჯამამდე დარჩა' : 'წინა თვეზე ნაკლები'}
-              value={round(Math.abs(diff))}
-              onPress={() => onPage({ name: 'changes' })}
-            />
-          )}
+          {isCurrent && salary && <Door art={{ face: 'salary' }} color={C.green} order={1} label={salary.days > 0 ? 'ხელფასამდე დარჩა' : 'ხელფასიდან დარჩა'} value={money(salary.left)} onPress={onSalary} />}
+          {/* ვიდრე თვე გრძელდება, შედარება ნაადრევია */}
+          {!isCurrent && <Door art={{ mark: 'repeat' }} color={C.pink} order={0} label={diff > 0 ? 'წინა თვეზე მეტი' : diff < 0 ? 'წინა თვეზე ნაკლები' : 'წინა თვესთან სხვაობა'} value={round(Math.abs(diff))} onPress={() => onPage({ name: 'changes' })} />}
         </View>
       )}
       {out.items.length ? (
@@ -191,13 +186,14 @@ function Hero({ summary, end }: { summary: Summary; end?: number }) {
 }
 
 /** ფერადი ფილა, რომელიც თავის გვერდს ხსნის */
-function Door({ art, color, order, label, value, onPress }: { art: Drawn; color: string; order: number; label: string; value: string; /** undefined — გვერდი ჯერ არ არის */ onPress?: () => void }) {
+function Door({ art, color, order, label, value, onPress }: { art: Drawn; color: string; order: number; label: string; value: string; /** undefined — გვერდი ჯერ არ არის */ onPress?: (icon: ViewRef | null) => void }) {
+  const icon = useRef<ViewRef>(null);
   return (
     <Rise delay={200 + order * 60} scale={0.8} ms={480} spring style={styles.door}>
-      <Press onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={[styles.doorIn, { backgroundColor: onPress ? color : C.card }]}>
+      <Press onPress={onPress && (() => onPress(icon.current))} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={[styles.doorIn, { backgroundColor: onPress ? color : C.card }]}>
         <View style={styles.doorHead}>
           <Txt size={13} weight="medium" color={onPress ? C.black : C.soft} numberOfLines={2} style={{ flex: 1 }}>{label}</Txt>
-          {onPress && <Glyph {...art} size={20} />}
+          {onPress && <View ref={icon} collapsable={false}><Glyph {...art} size={20} /></View>}
         </View>
         {onPress
           ? <Txt size={20} weight="bold" color={C.black} numberOfLines={1} adjustsFontSizeToFit>{value}</Txt>

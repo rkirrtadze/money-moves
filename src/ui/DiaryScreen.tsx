@@ -252,18 +252,20 @@ export function DiaryScreen() {
             {/* გახსნილი შიდა გვერდი ქრობისას ქვეშ სტატისტიკას არ უნდა აჩენდეს */}
             <View style={{ flex: 1, opacity: pages.length && tab === 'list' ? 0 : 1 }} aria-hidden={pages.length > 0}>
               <StatsView
-                active={tab === 'stats' && !pages.length}
+                active={tab === 'stats' && !pages.length && !space}
                 ref={stats}
                 span={span}
                 entries={store.expenses}
                 today={today}
                 summary={summary}
                 forecast={ahead}
+                salary={salary}
                 top={insets.top}
                 bottom={insets.bottom}
                 height={stage.height}
                 width={width}
                 onPage={openPage}
+                onSalary={(icon) => setSpace({ name: 'salary', from: rectOf(icon, stage.left) })}
                 onMonth={(m) => { showMonth(m); setSpan('month'); }}
                 onMonths={() => setOpen({ name: 'months' })}
                 onOpen={edit}

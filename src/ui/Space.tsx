@@ -17,7 +17,7 @@ type Move = { frame: RefObject<ViewRef | null>; /** 0 ბარათზეა, 
 const Moving = createContext<Move | null>(null);
 
 /**
- * ხელფასის ან მანქანის სივრცე: მთელ ეკრანზე იხსნება. ნახატი დღიურის ბარათიდან თავის ადგილზე მოფრინავს და დახურვისას უკან ბრუნდება.
+ * ხელფასის ან მანქანის სივრცე: მთელ ეკრანზე იხსნება. ნახატი ბარათიდან თავის ადგილზე მოფრინავს და დახურვისას უკან ბრუნდება.
  * from — სად დგას ნახატი ბარათზე; null, თუ ვერ გაიზომა.
  */
 export function Space({ title, from, stage, onClose, children }: { title: string; from: Rect | null; stage: Stage; onClose: () => void; children: ReactNode }) {

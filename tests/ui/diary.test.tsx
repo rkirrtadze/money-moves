@@ -150,7 +150,7 @@ test('სტატისტიკიდან კატეგორიის გ
   expect(screen.queryByLabelText('უკან')).toBeNull();
 });
 
-test('სტატისტიკა: პროგნოზი, რა შეიცვალა, კვირა და წელი', async () => {
+test('სტატისტიკა: პროგნოზი, კვირა და წელი', async () => {
   // ყოველ დღე 10 ლარი 1 ნოემბრიდან 24 დეკემბრამდე, დეკემბერში კი ერთი საჩუქარიც
   const days = Array.from({ length: 54 }, (_, i) => ({ id: `d${i}`, name: 'ლანჩი', amount: 1000, category: 'cafe' as const, date: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), createdAt: i }));
   db.saveExpenses([...days, { id: 'g', name: 'თაიგული', amount: 2500, category: 'gifts', date: '2026-12-22', createdAt: 99 }]);
@@ -167,20 +167,9 @@ test('სტატისტიკა: პროგნოზი, რა შეი
   await stats();
   await settle();
 
-  await fireEvent.press(screen.getByLabelText(/^წინა თვის ჯამამდე დარჩა, 35/));
-  await settle();
-  expect(screen.getByText('უკვე მეტია')).toBeTruthy();
-  expect(screen.getByText('ნოემბერში არ დაგიხარჯავს')).toBeTruthy();
-  // კატეგორია ამ გვერდის თავზე იხსნება, უკან კი ერთი ნაბიჯით ბრუნდება
-  await fireEvent.press(screen.getByText('ნოემბერში არ დაგიხარჯავს'));
-  await settle();
-  expect(screen.getByRole('header', { name: 'საჩუქრები' })).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('უკან'));
-  await settle();
-  expect(screen.getByRole('header', { name: 'რა შეიცვალა' })).toBeTruthy();
-  await stats();
-  await settle();
-  expect(screen.queryByLabelText('უკან')).toBeNull();
+  // სანამ თვე გრძელდება, წინა თვესთან შედარება არ ჩანს; ხელფასი კი ჯერ არ მოსულა
+  expect(screen.queryByLabelText(/^წინა თვეზე/)).toBeNull();
+  expect(screen.queryByLabelText(/^ხელფასამდე დარჩა/)).toBeNull();
 
   await fireEvent.press(screen.getByRole('radio', { name: 'კვირა' }));
   expect(screen.getByText('21–27 დეკემბერი')).toBeTruthy();
@@ -193,6 +182,40 @@ test('სტატისტიკა: პროგნოზი, რა შეი
   await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 300/));
   await fireEvent.press(screen.getByText('გახსენი ნოემბერი'));
   expect(screen.getByLabelText('ნოემბერი, თვის არჩევა')).toBeTruthy();
+});
+
+test('სტატისტიკა: მიმდინარე თვეში ხელფასიდან დარჩენილი ჩანს, დამთავრებულში კი წინა თვესთან შედარება', async () => {
+  const one = (id: string, date: string, amount: number, category: 'cafe' | 'gifts' | 'income', name: string) => ({ id, name, amount, category, date, createdAt: 1 });
+  db.saveExpenses([
+    one('o', '2026-10-05', 3000, 'cafe', 'ლანჩი'), one('n', '2026-11-05', 3000, 'cafe', 'ლანჩი'), one('g', '2026-11-22', 2500, 'gifts', 'თაიგული'),
+    one('sms-pay', '2026-12-10', 200000, 'income', 'ხელფასი'), one('d', '2026-12-20', 5000, 'cafe', 'ლანჩი'),
+  ]);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  expect(screen.queryByLabelText(/^წინა თვეზე/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^ხელფასამდე დარჩა, 1.950/));
+  await settle();
+  expect(screen.getByRole('header', { name: 'ხელფასი' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.queryByRole('header', { name: 'ხელფასი' })).toBeNull();
+
+  await fireEvent.press(screen.getByLabelText('წინა'));
+  expect(screen.queryByLabelText(/^ხელფასამდე დარჩა/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^წინა თვეზე მეტი, 25/));
+  await settle();
+  expect(screen.getByText('მეტი დახარჯე')).toBeTruthy();
+  // კატეგორია ამ გვერდის თავზე იხსნება, უკან კი ერთი ნაბიჯით ბრუნდება
+  await fireEvent.press(screen.getByText('ოქტომბერში არ დაგიხარჯავს'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'საჩუქრები' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'რა შეიცვალა' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
 });
 
 test('თვის არჩევა', async () => {
