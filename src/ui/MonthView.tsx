@@ -1,15 +1,17 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { scrollTo, useAnimatedRef, useAnimatedScrollHandler, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, isIncomeFace, type Face } from '../faces';
 import { money } from '../money';
 import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
 import type { Expense } from '../types';
-import { COLUMN, type Column, type ColumnsRef } from './Columns';
-import { DiaryHead, headSize, skyHeight, snapHead } from './DiaryHead';
+import { Beams } from './Beams';
+import type { Column, ColumnsRef } from './Columns';
+import { DiaryHead, headSize, snapHead } from './DiaryHead';
 import { FaceIcon } from './Face';
 import { Icon } from './Icon';
+import { COLUMN, columnLights, pageLights, REST } from './lights';
 import { Press, Rise, type ViewRef } from './motion';
 import { Popover } from './Popover';
 import { Row, type RowParts } from './Row';
@@ -49,10 +51,6 @@ type Props = {
   onTopic: (face: Face) => void;
   /** სანამ დღიური ცარიელია და SMS ჯერ არ მოსულა: დაყენების გვერდი */
   onSmsSetup?: () => void;
-  /** რამდენად დამალულია ცა სქროლით, 0–1 */
-  skyHide: SharedValue<number>;
-  /** რომელი კატეგორიის ფერს იღებს ცა */
-  onFace: (face: Face | null) => void;
 };
 
 type Entry = { key: string; gone: boolean } & ({ day: string; total: number } | { expense: Expense } | { card: ReactElement });
@@ -61,7 +59,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, cards, onTopic, onSmsSetup, skyHide, onFace }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, cards, onTopic, onSmsSetup }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -78,7 +76,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     const mine = isIncomeFace(face) === (kind === 'in');
     if (mine && !columns.some((c) => c.face === face)) columns.push({ face, total: 0, prev: 0 });
   }
-  const size = headSize(stage.top, stage.height, columns.length > 0, summary.list.length > 0);
+  const size = headSize(stage.top, stage.height, columns.length > 0);
 
   // გახსნისას, სხვა თვეში და ფილტრის შეცვლისას რიგები მიყოლებით ამოდის; მერე გადასქროლილი უძრავია
   const [rise, setRise] = useState({ first: true, filter: false, on: opening });
@@ -133,6 +131,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
   }, [list, gone, filter, kind, cards]);
 
   const scroll = useSharedValue(0);
+  const slide = useSharedValue(0);
   const flat = useAnimatedRef<FlatList<Item>>();
   const strip = useRef<ColumnsRef>(null);
   const incomeBadge = useRef<ViewRef>(null);
@@ -144,16 +143,12 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
     if (to !== null) scrollTo(flat, 0, to, !still);
   };
   const onScroll = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scroll.set(e.contentOffset.y);
-      skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / size.range)));
-    },
+    onScroll: (e) => { scroll.set(e.contentOffset.y); },
     // სწრაფი გასმის მერე სია ჯერ კიდევ მოძრაობს: მაშინ გაჩერებას ველოდებით
     onEndDrag: (e) => { if (Math.abs(e.velocity?.y ?? 0) < 0.05) settle(e.contentOffset.y); },
     onMomentumEnd: (e) => settle(e.contentOffset.y),
   });
   const face = filter?.face ?? null;
-  useEffect(() => { onFace(face); }, [face, onFace]);
 
   useEffect(() => { strip.current?.home(); }, [month]);
 
@@ -185,6 +180,20 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
 
   return (
     <View style={{ flex: 1 }}>
+      <Beams
+        lights={columns.length ? columnLights(columns, size.columns) : pageLights(REST, stage.width)}
+        base={headSize(stage.top, stage.height, true).full - COLUMN.bottom}
+        width={stage.width}
+        picked={face}
+        landed={landed}
+        opening={opening}
+        active={active}
+        soft={columns.length ? 1 : 0.5}
+        scroll={scroll}
+        range={size.range}
+        slide={slide}
+        ceiling={stage.top + 146}
+      />
       <Animated.FlatList
         ref={flat}
         data={items}
@@ -208,9 +217,8 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
             width={stage.width}
             pill={pill}
             scroll={scroll}
-            sky={skyHeight(stage.top, stage.height)}
+            slide={slide}
             opening={opening}
-            active={active}
             selected={face}
             landed={landed}
             strip={strip}
@@ -227,7 +235,7 @@ export function MonthView({ ref, today, summary, expected, landed, active, stage
             <View style={styles.empty}>
               <FaceIcon face="other" size={56} />
               <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
-              <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
+              <Txt color={t.soft} style={{ textAlign: 'center' }}>{'დააჭირე მიკროფონს და თქვი, მაგალითად:\n„გუშინ ბენზინი სამოცი ლარი“.\nან „+“-ით დაწერე.'}</Txt>
               {onSmsSetup && (
                 <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
                   <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>

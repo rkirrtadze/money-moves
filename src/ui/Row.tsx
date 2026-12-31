@@ -26,10 +26,13 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
     <Press ref={part('row')} onPress={() => onOpen(e, parts.current)} to={0.98} accessibilityRole="button" accessibilityHint="გასწორება ან წაშლა" style={styles.row}>
       <View ref={part('face')} collapsable={false}>{subscribed ? <EntryCircle entry={e} /> : <FaceCircle face={face} />}</View>
       <View style={{ flex: 1 }}>
-        <Txt size={13} color={t.soft} numberOfLines={1}>
-          {note ? note : face === 'unknown' ? <Txt size={13} weight="medium" color={t.accentInk}>აირჩიე კატეგორია</Txt> : categoryLabel(e.category)}
-          {isSmsId(e.id) ? ' · SMS' : ''}
-        </Txt>
+        <View style={styles.note}>
+          <Txt size={13} weight={face === 'unknown' && !note ? 'medium' : undefined} color={face === 'unknown' && !note ? t.accentInk : t.soft} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {note ?? (face === 'unknown' ? 'აირჩიე კატეგორია' : categoryLabel(e.category))}
+          </Txt>
+          {/* გრძელი სახელი მოიჭრება, ნიშანი კი მთლიანად ჩანს */}
+          {isSmsId(e.id) && <Txt size={13} color={t.soft} style={{ flexShrink: 0 }}>{'\u00A0·\u00A0SMS'}</Txt>}
+        </View>
         <View ref={part('name')} collapsable={false}><Txt size={17} weight="semibold" numberOfLines={1}>{e.name}</Txt></View>
       </View>
       <View ref={part('amount')} collapsable={false} style={[styles.amount, { backgroundColor: income ? t.incomeBg : t.fill }, e.foreign && styles.two]}>
@@ -42,6 +45,7 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 8 },
+  note: { flexDirection: 'row' },
   amount: { minHeight: 34, borderRadius: 17, paddingHorizontal: 12, justifyContent: 'center' },
   foreign: { textAlign: 'right', lineHeight: 14 },
   two: { paddingVertical: 5 },

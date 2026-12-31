@@ -48,21 +48,21 @@ export function ChangesPage({ ref, summary, stage, covered, onTopic, onClose }: 
           <View style={[styles.track, filling && { backgroundColor: t.fill }]}>
             <Grow axis="x" play delay={200 + i * 50} style={[styles.bar, { width: `${filling && !c.total ? 0 : Math.max(3, part * 100)}%`, backgroundColor: barColor(c.face) }]} />
           </View>
-          <Txt size={13} color={t.soft}>{filling ? `${money(c.total)}, ${before} სულ ${money(c.prev)}` : why(c)}</Txt>
+          <Txt size={13} color={t.softOnGlow}>{filling ? `${money(c.total)}, ${before} სულ ${money(c.prev)}` : why(c)}</Txt>
         </View>
-        <Icon name="chevron-right" size={18} color={t.soft} />
+        <Icon name="chevron-right" size={18} color={t.softOnGlow} />
       </Press>
     );
   };
   return (
-    <SidePage ref={ref} title="რა შეიცვალა" face={null} stage={stage} covered={covered} onClose={onClose}>
+    <SidePage ref={ref} title="რა შეიცვალა" glow={out.faces.filter((f) => f.total > 0).map((f) => f.face)} stage={stage} covered={covered} onClose={onClose}>
       <Big amount={Math.abs(diff)} sign={isCurrent && diff < 0 ? '' : diff > 0 ? '+' : diff < 0 ? '−' : ''} />
-      <Txt size={14} color={t.softOnSky}>{note}</Txt>
+      <Txt size={14} color={t.softOnGlow}>{note}</Txt>
       {more.length > 0 && <Head text={isCurrent ? 'უკვე მეტია' : 'მეტი დაიხარჯა'} />}
       {more.map(line)}
       {less.length > 0 && <Head text={isCurrent ? 'ჯერ ნაკლებია' : 'ნაკლები დაიხარჯა'} />}
       {less.map(line)}
-      {!more.length && !less.length && <Txt color={t.soft} style={{ marginTop: 26, textAlign: 'center' }}>ყველა კატეგორიაში თითქმის იმდენივეა.</Txt>}
+      {!more.length && !less.length && <Txt color={t.softOnGlow} style={{ marginTop: 26, textAlign: 'center' }}>ყველა კატეგორიაში თითქმის იმდენივეა.</Txt>}
     </SidePage>
   );
 }

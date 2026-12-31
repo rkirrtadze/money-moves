@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { CategoryId } from '../src/parser/categories.ts';
 import { parseSms } from '../src/parser/sms.ts';
 import { suggest } from '../src/recurring.ts';
-import { nextPayday, paydays, salaryNow } from '../src/salary.ts';
+import { nextPayday, paydays, salaryNow, salaryWords } from '../src/salary.ts';
 import type { Cash, Expense } from '../src/types.ts';
 
 // მონაცემები გამოგონილია.
@@ -93,4 +93,20 @@ test('SMS-იდან მხოლოდ გატანა იკითხე�
   const cash = (t: string) => parseSms(t, '2026-12-14').skipped.map((s) => s.cash && [s.cash.amount, s.cash.date]);
   assert.deepEqual(cash('SOLO: Withdrawal: GEL 100.00 Card: **** 2222 Remaining balance: GEL 44.35 14.12.2026'), [[10000, '2026-12-14']]);
   assert.deepEqual(cash('Cash deposit: GEL 100.00 Card: **** 2222 14.12.2026'), [undefined]);
+});
+
+test('პატარა ფილის სიტყვა მოკლეა და ყოველ მდგომარეობას თავისი აქვს', () => {
+  const base = [pay('2026-11-10'), ...daily(11, 30, 50, '2026-11'), pay('2026-12-10')];
+  const word = (all: Expense[], today: string) => salaryWords(now(all, today)!, today).short.replace(/\u00A0/g, ' ');
+  const words = [
+    word([...base, ...daily(10, 19, 50)], '2026-12-20'),
+    word([...base, ...daily(10, 19, 50), entry('ტელევიზორი', 'home', '2026-12-19', 1900)], '2026-12-20'),
+    word([...base, entry('ავეჯი', 'home', '2026-12-19', 3400)], '2026-12-20'),
+    word([pay('2026-10-10'), pay('2026-11-10')], '2026-12-10'),
+    word([pay('2026-10-10'), pay('2026-11-10')], '2026-12-13'),
+  ];
+  assert.equal(words[0], 'კიდევ 21 დღე');
+  assert.match(words[1], /^\d+ (დეკ|იან)-მდე გეყოფა$/);
+  assert.deepEqual(words.slice(2), ['ცარიელია', 'ხელფასი დღესაა', 'ხელფასი იგვიანებს']);
+  assert.ok(words.every((w) => w.length <= 19), words.join(', '));
 });

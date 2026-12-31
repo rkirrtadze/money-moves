@@ -6,10 +6,14 @@ import { fullMoney } from '../money';
 import { SPENDING, type CategoryId } from '../parser/categories';
 import type { Expense } from '../types';
 import { CategoryGrid } from './CategoryGrid';
+import { Fade } from './Fade';
 import { Icon } from './Icon';
 import { Press, Rise } from './motion';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
+
+/** ქვემოთ სია ღილაკამდე რბილად ქრება: ჩანს, რომ კიდევ გრძელდება */
+const FADE = 28;
 
 /** კატეგორიის გარეშე დარჩენილები სათითაოდ: ფილაზე დაჭერა ინახავს და შემდეგზე გადადის. */
 export function UnknownReview({ list, entries, today, top, bottom, onPick, onClose }: {
@@ -58,9 +62,12 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
             <Txt size={17} weight="medium" numberOfLines={1}>{item.name}</Txt>
             <Txt size={14} color={t.soft}>{dayTitle(item.date, today)}</Txt>
           </Rise>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-            <CategoryGrid order={order} selected={picked[item.id]} onPick={pick} />
-          </ScrollView>
+          <View style={{ flex: 1 }}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: FADE }}>
+              <CategoryGrid order={order} selected={picked[item.id]} onPick={pick} />
+            </ScrollView>
+            <Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: FADE }} />
+          </View>
           <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(16, bottom) }}>
             <Press onPress={() => next()} accessibilityRole="button" style={[styles.action, { backgroundColor: t.fill }]}><Txt size={16} weight="semibold">არ მახსოვს, შემდეგი</Txt></Press>
           </View>

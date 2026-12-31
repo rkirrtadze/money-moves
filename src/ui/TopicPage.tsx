@@ -36,7 +36,7 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
   return (
     <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <Big amount={total} />
-      <Txt size={14} color={t.softOnSky}>{change ? `${period}, ${change.text}` : period}</Txt>
+      <Txt size={14} color={t.softOnGlow}>{change ? `${period}, ${change.text}` : period}</Txt>
       <Bars
         items={months.map((m) => ({ key: m.month, label: monthName(m.month).slice(0, 3), full: monthTitle(m.month), total: m.total }))}
         on={picked}

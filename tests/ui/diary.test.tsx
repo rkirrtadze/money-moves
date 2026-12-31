@@ -352,6 +352,8 @@ test('სახელში ნახსენები თანხა ცა�
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6.50');
   expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('6.50');
   await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6 და ტაქსი 8');
+  expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('14');
+  await fireEvent.changeText(screen.getByLabelText(NAME), 'ყავა 6 და ტაქსი 8 დოლარი');
   expect(screen.getByLabelText(AMOUNT).props.placeholder).toBe('0');
 });
 
@@ -498,4 +500,31 @@ test('ხელფასის SMS-ის მერე ბარათი თა
   await settle();
   expect(screen.queryByText('ხელფასი მოვიდა!')).toBeNull();
   db.saveCash([]);
+});
+
+test('მანქანის ხარჯი ბარათად ჩანს, გვერდზე კი გაჩერებებად', async () => {
+  await type('ყავა 5');
+  expect(screen.queryByLabelText(/^მანქანა, დეკემბერი/)).toBeNull();
+  db.saveExpenses([{ id: 'c1', name: 'TEGETA MOTORS', amount: 12000, category: 'car', date: '2026-12-13', createdAt: 1 }]);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  await settle();
+  await type('ბენზინი 60');
+  await fireEvent.press(screen.getByLabelText(/^მანქანა, დეკემბერი, 180.₾\. ბოლოს: ბენზინი, 60/));
+  await settle();
+  const road = screen.getByLabelText('თვის გზა');
+  expect(screen.getByLabelText(/^დეკემბერში დახარჯე 180/)).toBeTruthy();
+  expect(road.props.accessibilityValue.text).toMatch(/^დღეს, ბენზინი, 60/);
+  await fireEvent(road, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+  await settle();
+  expect(screen.getByLabelText(/^13 დეკემბრამდე დახარჯე 120/)).toBeTruthy();
+  expect(screen.getByLabelText('თვის გზა').props.accessibilityValue.text).toMatch(/^13 დეკემბერი, TEGETA MOTORS/);
+  // ღია გვერდზე მოსულ SMS-თან მანქანა თავისით მიდის
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'Purchase: GEL 25.00\nCard:***2222\nCAR WASH\n24.12.2026', at: Date.now() }], []));
+  await settle();
+  expect(screen.getByLabelText(/^დეკემბერში დახარჯე 205/)).toBeTruthy();
+  expect(screen.getByLabelText('თვის გზა').props.accessibilityValue.text).toMatch(/^დღეს, CAR WASH, 25/);
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.queryByLabelText('თვის გზა')).toBeNull();
 });

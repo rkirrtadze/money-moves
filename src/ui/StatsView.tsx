@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
-import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { addMonths, monthFrom, monthName, monthTitle, WEEKDAYS } from '../dates';
 import { money } from '../money';
@@ -9,15 +9,16 @@ import type { Period } from '../recurring';
 import { aboutEnd, FORECAST_FROM, monthStats, type Forecast, type Topic } from '../stats';
 import { comparison, type Summary } from '../summary';
 import type { Expense } from '../types';
-import { skyHeight } from './DiaryHead';
+import { Beams } from './Beams';
+import { headSize } from './DiaryHead';
 import { FaceIcon } from './Face';
 import { Fade } from './Fade';
 import { Icon } from './Icon';
+import { COLUMN, columnLights, pageLights, REST } from './lights';
 import { MonthLine } from './MonthLine';
 import { Grow, Press, Rise } from './motion';
 import { RangeStats } from './RangeStats';
 import type { RowParts } from './Row';
-import { Sky } from './Sky';
 import { Arrows, Big, Categories, Fact, facts, Places, round, Section } from './StatsParts';
 import { useTheme } from './theme';
 import { Tint } from './Tint';
@@ -27,11 +28,11 @@ const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 export type StatsRef = { /** თავში ასვლა */ top: () => void };
 
 /** რა გვერდი იხსნება სტატისტიკიდან */
-export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** დღიურის სვეტიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'salary' } | { name: 'changes' };
+export type StatsPage = { name: 'topic'; topic: Topic; month: string; /** დღიურის სვეტიდან გაიხსნა */ fromDiary?: boolean } | { name: 'forecast' } | { name: 'salary' } | { name: 'car' } | { name: 'changes' };
 
-export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, skyHide, onPage, onMonth, onMonths, onOpen }: {
+export function StatsView({ ref, active, span, entries, today, summary, forecast, top, bottom, height, width, onPage, onMonth, onMonths, onOpen }: {
   ref: Ref<StatsRef>; /** ეს ჩანართია გახსნილი */ active: boolean; span: Period; entries: Expense[]; today: string; summary: Summary; forecast: Forecast | 'early';
-  top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
+  top: number; bottom: number; height: number; width: number;
   onPage: (page: StatsPage) => void; /** თვეზე გადასვლა: ისრით ან წლის სვეტიდან */ onMonth: (month: string) => void; /** თვის არჩევის ფანჯარა */ onMonths: () => void;
   onOpen: (e: Expense, parts: RowParts) => void;
 }) {
@@ -60,12 +61,27 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
     if (reach.current - seen > 40) setSeen(reach.current);
   };
 
+  const scroll = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
-    skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60)));
+    scroll.set(e.contentOffset.y);
     scheduleOnRN(show, e.contentOffset.y);
   });
-  // ზედა ღილაკების უკან შავი ზოლი არ არის: ასქროლილ შიგთავსს იგივე ცა ფარავს
-  const veil = useAnimatedStyle(() => ({ opacity: skyHide.get() }));
+  // ასქროლილ შიგთავსს ზედა ღილაკების უკან ფონის ფერი ფარავს
+  const veil = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, scroll.get() / GLOW_FADE)) }));
+  // ფერები იმავე ადგილებზე დგას, სადაც დღიურის სვეტები: ჩანართის შეცვლისას ნათება ადგილზე რჩება
+  const size = headSize(top, height, true);
+  const faces = summary.out.faces.filter((f) => f.total > 0);
+  const glow = (
+    <Beams
+      lights={faces.length ? columnLights(faces, size.columns) : pageLights(REST, width)}
+      base={size.full - COLUMN.bottom}
+      width={width}
+      active={active}
+      soft={0.5}
+      scroll={scroll}
+      range={GLOW_FADE}
+    />
+  );
 
   if (!entries.length) {
     return (
@@ -79,6 +95,7 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
   const topic = (x: Topic, month: string) => onPage({ name: 'topic', topic: x, month });
   return (
     <View style={{ flex: 1 }}>
+      {glow}
       <Animated.ScrollView
         ref={list}
         onScroll={onScroll}
@@ -96,8 +113,6 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
         ))}
       </Animated.ScrollView>
       <Animated.View style={[styles.veil, { height: top + 62, backgroundColor: t.bg }, veil]}>
-        <View style={styles.veilSky}><Sky width={width} height={skyHeight(top, height)} face={null} opening={false} /></View>
-        <Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: '60%' }} />
         <Fade color={t.bg} from="top" solid={0} style={{ top: '100%', height: 16 }} />
       </Animated.View>
     </View>
@@ -107,6 +122,8 @@ export function StatsView({ ref, active, span, entries, today, summary, forecast
 /** ზედა ღილაკების ადგილი */
 const HEAD = 66;
 const SWAP_MS = 300;
+/** რამდენ წერტილ სქროლზე ქრება ნათება */
+const GLOW_FADE = 90;
 /** ერთი პერიოდის გვერდი: ახალი რბილად ჩნდება, ძველი კი მის ქვეშ იმავე ადგილზე ქრება */
 function SpanPart({ on, still, top, children }: { on: boolean; /** პირველად გახსნილი მოძრაობის გარეშე დგას */ still: boolean; top: number; children: ReactNode }) {
   const p = useSharedValue(still ? 1 : 0);
@@ -189,7 +206,7 @@ function Hero({ summary, end }: { summary: Summary; end?: number }) {
     <>
       <View style={{ alignItems: 'center' }}>
         <Big amount={day === null ? out.total : line[day - 1]} />
-        <Txt size={14} color={t.softOnSky}>{note}</Txt>
+        <Txt size={14} color={t.softOnGlow}>{note}</Txt>
       </View>
       {out.items.length > 0 && <MonthLine summary={summary} end={end} onDay={setDay} />}
     </>
@@ -246,7 +263,6 @@ function Weekdays({ values, seen }: { values: number[]; seen: number }) {
 const styles = StyleSheet.create({
   leaving: { position: 'absolute', left: 16, right: 16, pointerEvents: 'none' },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
-  veilSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32 },
   door: { flexGrow: 1, flexBasis: '45%' },
   doorIn: { flexGrow: 1, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 16, minHeight: 74, justifyContent: 'center' },

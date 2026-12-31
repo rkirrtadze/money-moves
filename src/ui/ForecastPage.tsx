@@ -28,9 +28,9 @@ export function ForecastPage({ ref, forecast: f, summary, today, asking, stage, 
     : f.perDay > 0 ? <>{monthTo(prevMonth)} რომ არ გადააჭარბო, დღეში <Txt weight="bold">{round(f.perDay)}</Txt> გრჩება.</>
     : <>რეგულარულ გადახდებთან ერთად {monthTo(prevMonth)} გადააჭარბებ.</>;
   return (
-    <SidePage ref={ref} title="თვის ბოლოს" face={null} stage={stage} covered={covered} onClose={onClose}>
+    <SidePage ref={ref} title="თვის ბოლოს" glow={summary.out.faces.filter((f) => f.total > 0).map((f) => f.face)} stage={stage} covered={covered} onClose={onClose}>
       <Big amount={aboutEnd(f)} sign="≈ " />
-      <Txt size={14} color={t.softOnSky}>{f.prev ? `${monthIn(prevMonth)} სულ ${money(f.prev)}` : 'ამდენით დამთავრდება თვე, თუ ასე გააგრძელე'}</Txt>
+      <Txt size={14} color={t.softOnGlow}>{f.prev ? `${monthIn(prevMonth)} სულ ${money(f.prev)}` : 'ამდენით დამთავრდება თვე, თუ ასე გააგრძელე'}</Txt>
       <MonthLine summary={summary} end={aboutEnd(f)} />
       {asking ? (
         <View key={asking.item.key} style={[styles.tip, { backgroundColor: t.accentBg }]}>

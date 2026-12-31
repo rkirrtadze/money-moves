@@ -119,25 +119,26 @@ export function MonthLine({ summary, end, onDay }: { summary: Summary; end?: num
         </View>
       </GestureDetector>
       <View style={styles.axis}>
-        {[1, 8, 15, 22, length].map((d) => <Txt key={d} size={12} color={t.soft}>{d}</Txt>)}
+        {[1, 8, 15, 22, length].map((d) => <Txt key={d} size={12} color={t.softOnGlow}>{d}</Txt>)}
       </View>
       <View style={styles.legend}>
         <Key color={t.accent} label={monthName(month)} />
-        {goal !== null && length > line.length && <Key color={t.accent} dashed label="მოსალოდნელი" />}
-        {prevTotal > 0 && <Key color={t.dash} label={`${monthName(prevMonth)}, სულ ${money(prevTotal)}`} />}
+        {goal !== null && length > line.length && <Key color={t.accent} dots={2} label="მოსალოდნელი" />}
+        {prevTotal > 0 && <Key color={t.dash} dots={3} label={monthName(prevMonth)} />}
       </View>
     </View>
   );
 }
 
-function Key({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
+/** ნიმუში ისეთივეა, როგორიც ხაზი: მთლიანი ან რამდენიმე ნაწილად */
+function Key({ color, label, dots }: { color: string; label: string; dots?: 2 | 3 }) {
   const t = useTheme();
   return (
     <View style={styles.key}>
-      {dashed
-        ? <View style={styles.dashes}>{[0, 1].map((i) => <View key={i} style={[styles.stroke, { width: 6, backgroundColor: color }]} />)}</View>
+      {dots
+        ? <View style={styles.dashes}>{[0, 1, 2].slice(0, dots).map((i) => <View key={i} style={[styles.stroke, { width: dots === 2 ? 6 : 4, backgroundColor: color }]} />)}</View>
         : <View style={[styles.stroke, { backgroundColor: color }]} />}
-      <Txt size={13} color={t.soft}>{label}</Txt>
+      <Txt size={13} color={t.softOnGlow}>{label}</Txt>
     </View>
   );
 }

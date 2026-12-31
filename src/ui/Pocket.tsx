@@ -1,23 +1,19 @@
 import { useEffect, useId, useRef } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
 import { buzzTap } from '../haptics';
+import { Eye, useEyes } from './Eye';
+import { kick, spring } from './motion';
 import { browPath, FIELD, mouthPath, NOTES, pose, shape, type Mood } from './pocketShape';
 import { Txt } from './Txt';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const THREAD = '#FFC56B';
 const DARK = '#17171A';
-/** სიმტკიცე და მილევა: რამდენად ზამბარიანია თითოეული ნაწილი */
-const spring = (stiffness: number, damping: number) => ({ stiffness, damping, mass: 1 });
 const FAT = [120, 9] as const;
 const HOP = [170, 11] as const;
 const GAP = [200, 14] as const;
-const LOOK = [200, 13] as const;
-/** ბიძგი და უკან დაბრუნება. ზამბარას უძრავი წერტილიდან მხოლოდ სიჩქარით ვერ დაძრავ, ამიტომ ჯერ სწრაფად იწევა */
-const kick = (by: number, to: number, how: readonly [number, number]) =>
-  withSequence(withTiming(to + by, { duration: 95, easing: Easing.out(Easing.quad) }), withSpring(to, spring(...how)));
 
 /**
  * ცოცხალი ჯიბე: რაც მეტი დარჩა, მით მსუქანია და მეტი კუპიურა უჩანს.
@@ -41,10 +37,10 @@ export function Pocket({ left, amount, since, mood, width, small, live, opening 
   const hop = useSharedValue(jump ? 0.9 : 0);
   const mouth = useSharedValue(toMouth);
   const worry = useSharedValue(toWorry);
-  const lookX = useSharedValue(0);
-  const lookY = useSharedValue(1);
-  const lid = useSharedValue(1);
   const breath = useSharedValue(0);
+
+  const moving = live && !still;
+  const { look, eyes } = useEyes(moving);
 
   // ახალი ხარჯი, ახალი ხელფასი ან უბრალოდ სხვა რიცხვი
   const last = useRef<{ left: number; since: string } | null>(null);
@@ -60,28 +56,9 @@ export function Pocket({ left, amount, since, mood, width, small, live, opening 
     if (!paid && !spent) return;
     hop.set(kick(paid ? 0.5 : 0.22, 0, HOP));
     gap.set(kick(paid ? 0.5 : 0.4, 0, GAP));
-    lookX.set(withSpring(0, spring(...LOOK)));
-    lookY.set(withSpring(-9, spring(...LOOK)));
+    look(0, -9);
   }, [left, since, toFat, toMouth, toWorry]); // eslint-disable-line react-hooks/exhaustive-deps -- მხოლოდ რიცხვის შეცვლისას
 
-  // დახამხამება და მზერა
-  const moving = live && !still;
-  useEffect(() => {
-    if (!moving) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const next = () => {
-      timer = setTimeout(() => {
-        lid.set(withSequence(withTiming(0.08, { duration: 80 }), withTiming(1, { duration: 90 })));
-        if (Math.random() < 0.6) {
-          lookX.set(withSpring(Math.random() * 12 - 6, spring(...LOOK)));
-          lookY.set(withSpring(Math.random() * 6 - 2, spring(...LOOK)));
-        }
-        next();
-      }, 2000 + Math.random() * 2600);
-    };
-    next();
-    return () => clearTimeout(timer);
-  }, [moving]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!moving || small) return;
     breath.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.sin) }), -1, true));
@@ -100,8 +77,7 @@ export function Pocket({ left, amount, since, mood, width, small, live, opening 
     const [x, y] = [locationX / width - 0.5, locationY / (FIELD.height * k) - 0.55];
     const far = Math.hypot(x, y) || 1;
     const by = Math.min(1, far * 3) / far;
-    lookX.set(withSpring(x * 9 * by, spring(...LOOK)));
-    lookY.set(withSpring(y * 11 * by, spring(...LOOK)));
+    look(x * 9 * by, y * 11 * by);
   };
 
   const drawn = useDerivedValue(() => shape(fat.get(), gap.get()));
@@ -146,7 +122,7 @@ export function Pocket({ left, amount, since, mood, width, small, live, opening 
           <AnimatedPath animatedProps={brows} fill="none" stroke={DARK} strokeWidth={5.5} strokeLinecap="round" />
           <AnimatedPath animatedProps={lips} fill="#7A1F33" stroke={DARK} strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
-        {[116, 184].map((x) => <Eye key={x} x={x} k={k} lid={lid} lookX={lookX} lookY={lookY} />)}
+        {[116, 184].map((x) => <Eye key={x} x={x} y={182} rx={21} ry={25} pupil={11} k={k} eyes={eyes} />)}
         {toWorry > 0 && !small && <Sweat k={k} moving={moving} />}
       </Animated.View>
     </View>
@@ -183,19 +159,6 @@ function Note({ i, k, fat, out, delay, since, plain, opening }: { i: number; k: 
   );
 }
 
-function Eye({ x, k, lid, lookX, lookY }: { x: number; k: number; lid: SharedValue<number>; lookX: SharedValue<number>; lookY: SharedValue<number> }) {
-  const blinking = useAnimatedStyle(() => ({ transform: [{ scaleY: lid.get() }] }));
-  const looking = useAnimatedStyle(() => ({ transform: [{ translateX: lookX.get() * k }, { translateY: lookY.get() * k }] }));
-  return (
-    <Animated.View style={[styles.eye, { left: (x - 21) * k, top: 157 * k, width: 42 * k, height: 50 * k }, blinking]}>
-      <Svg style={styles.field} width={42 * k} height={50 * k} viewBox="0 0 42 50"><Ellipse cx={21} cy={25} rx={21} ry={25} fill="#FFFFFF" /></Svg>
-      <Animated.View style={[{ width: 22 * k, height: 22 * k, borderRadius: 11 * k, backgroundColor: DARK }, looking]}>
-        <View style={[styles.glint, { left: 11 * k, top: 3 * k, width: 8 * k, height: 8 * k, borderRadius: 4 * k }]} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
 function Sweat({ k, moving }: { k: number; moving: boolean }) {
   const fall = useSharedValue(0.4);
   useEffect(() => {
@@ -220,6 +183,4 @@ const styles = StyleSheet.create({
   note: { position: 'absolute', left: 0, top: 0, alignItems: 'center' },
   ring: { position: 'absolute', borderColor: 'rgba(255,255,255,0.75)' },
   coin: { backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center' },
-  eye: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  glint: { position: 'absolute', backgroundColor: '#FFFFFF' },
 });

@@ -177,7 +177,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
         {shown.map((e, i) => (
           <View key={e.id} accessible style={styles.column}>
             <Grow axis="y" play delay={80 + i * 60} style={[styles.pillar, { height: 52 + (size(e) / max) * 100, backgroundColor: i === shown.length - 1 ? barColor(face) : t.fill }]}>
-              <Txt tight size={14} weight="bold" numberOfLines={1} adjustsFontSizeToFit color={i === shown.length - 1 ? '#17171A' : t.ink}>{inOwn(item, size(e))}</Txt>
+              <Txt tight size={14} weight="bold" numberOfLines={1} adjustsFontSizeToFit color={i === shown.length - 1 ? '#17171A' : t.ink}>{item.last.foreign ? inOwn(item, size(e)) : formatAmount(size(e))}</Txt>
             </Grow>
             <Txt tight size={12} color={t.soft}>{Number(e.date.slice(8))} {monthName(e.date.slice(0, 7)).slice(0, 3)}</Txt>
           </View>

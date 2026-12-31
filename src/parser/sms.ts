@@ -114,6 +114,9 @@ const LABEL = /^(?:from\s+account|card|barat\p{L}*|ბარათ\p{L}*|account
 
 const NAMED = /(?:merchant|obiekti|ობიექტი|object|service|site)\s*:\s*(.+)$/iu;
 
+/** გადახდის შუამავალი: ნამდვილი ობიექტი ვარსკვლავის მერე წერია („KEEPZ.ME LLC*GRINVOSH“) */
+const AGENT = /^keepz(?:\.\w+)?(?:\s+llc)?\s*\*\s*(?=\p{L})/iu;
+
 function findMerchant(rest: string): string {
   // თუ ბანკი ობიექტს ცალკე ასახელებს, მას ვენდობით
   const named = NAMED.exec(rest)?.[1].replace(/\s+from account.*$/i, '');
@@ -127,13 +130,13 @@ function findMerchant(rest: string): string {
   s = s.split('|')[0].split('>')[0].replace(/["„“”]/g, '');
   s = s.replace(/\s+(?:#|N)\s?\d+.*$/i, '').replace(/(\p{L}.*?)\s+\d{2,}\s*$/u, '$1'); // ფილიალის ნომერი
   s = s.replace(/\s+(?:TBILISI|BATUMI|KUTAISI|RUSTAVI|GORI|TELAVI|ZUGDIDI)?\s*(?:GE|GEO)$/i, '');
-  return s.replace(/[\s,.;:*-]+$/, '').trim();
+  return s.replace(AGENT, '').replace(/[\s,.;:*-]+$/, '').trim();
 }
 
 /** ბარათის ტერმინალზე ნაწერი სახელები. */
 const MERCHANTS: [CategoryId, RegExp][] = [
   ['cafe', /wolt|glovo|bolt ?food|mc ?donald|dunkin|wendy|\bkfc\b|starbucks|burger|pizza|coffee|\bcafe\b|\bkafe\b|restaura?n|\bbar\b|bakery|sushi|shaurma|khinkal|entree|subway/],
-  ['fuel', /wissol|visol|socar|\bgulf\b|lukoil|rompetrol|\bportal\b|petrol|connect fuel/],
+  ['fuel', /wissol|visol|socar|\bgulf\b|lukoil|rompetrol|\bportal\b|petrol|connect fuel|greenway/],
   ['travel', /booking\.com|airbnb|agoda|expedia|trip\.com|skyscanner|hotel|hostel|sastumro|guest ?house|resort|radisson|marriott|hilton|\btravel|airway|airline|ryanair|wizz|pegasus|flydubai/],
   ['transport', /bolt|yandex|maxim|taxi|tbctpbus|metro\b|\bttc\b|parking|railway|jetshr|scooter|qarimobility|(?:^|\W)bus(?:_|\b)/],
   ['market', /nikora|carrefour|\bspar\b|ori ?nabiji|2 ?nabiji|magnit|agrohub|europroduct|goodwill|fresco|libre|\bmarket|supermark|smart ?\b|ioli|dona\b|zgapari|clean house|\bpet ?shop|\bzoo ?(?:shop|market)/],
@@ -145,7 +148,7 @@ const MERCHANTS: [CategoryId, RegExp][] = [
   ['fun', /netflix|spotify|steam|apple\.com|itunes|google|youtube|playstation|cinema|cavea|openai|chatgpt|claude|anthropic|prime video|amazon prime|biblusi|\bgym\b|fitness|tkt\.ge|biletebi/],
   ['clothes', /\bzara\b|lc ?waikiki|\bh ?& ?m\b|bershka|pull ?& ?bear|adidas|nike|reserved|defacto|shein|shoes/],
   ['home', /ikea|jysk|domino\b|gorgia|zoommer|\balta\b|elite ?electr|megatechnica|nova\b/],
-  ['car', /avto|\bauto|automotive|car ?wash|tegeta|insurance/],
+  ['car', /avto|\bauto|automotive|car ?wash|gr(?:i|ee)n ?(?:vosh|wash)|samre(?:c|ts)(?:x|kh)ao|tegeta|vianor|castrol|vulkani[sz]|saburav|insurance|\bgpi\b|aldagi|tekdat|tech(?:nical)? ?inspection|police\.ge|jarima/],
   ['beauty', /beauty|barber|\bsalon|\bhair|\bnails?\b|manicur|manikiur|cosmet|kosmet|sephora|\bspa\b|par(?:f|ph)um|perfum|occitane|yves rocher/],
   // აქ ყველაფერი იყიდება: კატეგორიას სახელი ვერ იტყვის
   ['other', /amazon|\btemu\b|aliexpress|\bebay\b/],
