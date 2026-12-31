@@ -2,21 +2,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { formatAmount } from '../money';
-import { useTheme } from './theme';
+import { C } from './theme';
 import { Txt } from './Txt';
 
 const ROLL = Easing.bezier(0.2, 0.9, 0.25, 1);
 /** ცარიელი უჯრა იმ თანრიგისთვის, რომელიც წინა რიცხვს არ ჰქონდა */
 const STRIP = [' ', ...'0123456789'];
 
-/** თვის თანხა: როცა იცვლება, ციფრები ტრიალდება. ადგილს ყოველთვის ნამდვილი ტექსტი იკავებს, მბრუნავი ციფრები მის ზემოთაა. */
-export function Total({ amount, opening, size }: {
-  amount: number;
-  /** აპის გახსნა: ნულიდან ითვლის */
-  opening: boolean;
-  size: number;
+/** მსხვილი თანხა: როცა იცვლება, ციფრები ტრიალდება. ადგილს ყოველთვის ნამდვილი ტექსტი იკავებს. */
+export function Total({ amount, opening = false, size, color = C.ink, width }: {
+  amount: number; /** ნულიდან ითვლის */ opening?: boolean; size: number; color?: string;
+  /** ამაზე განიერი არ უნდა იყოს: დიდი თანხა პატარავდება */ width?: number;
 }) {
-  const t = useTheme();
   const still = useReducedMotion();
   const [whole, cents] = formatAmount(amount).split('.');
   const [last, setLast] = useState({ whole, amount });
@@ -31,22 +28,24 @@ export function Total({ amount, opening, size }: {
     return () => clearTimeout(timer);
   }, [roll, whole]);
 
-  const line = Math.round(size * 1.12);
-  const style = { lineHeight: line, letterSpacing: -size * 0.025 };
+  // ციფრი 0.7 em-ია, თეთრი და ₾ კი ნახევარი ზომის
+  const fit = width ? Math.min(size, width / (whole.length * 0.69 + (cents ? 1.6 : 0.65))) : size;
+  const line = Math.round(fit * 1.12);
+  const style = { lineHeight: line, letterSpacing: -fit * 0.02 };
   const from = (roll ?? '').padStart(whole.length);
+  const rolling = roll !== null && !still;
+  const cell = { size: fit, weight: 'black' as const, color, allowFontScaling: false };
   return (
     <View style={styles.row}>
       <View>
-        <Txt size={size} weight="bold" allowFontScaling={false} style={style}>
-          <Text style={roll !== null && !still && { color: 'transparent' }}>{whole}</Text>
-        </Txt>
-        {roll !== null && !still && (
+        <Txt {...cell} style={style}><Text style={rolling && { color: 'transparent' }}>{whole}</Text></Txt>
+        {rolling && (
           <View key={`${roll}-${whole}`} style={styles.digits} aria-hidden>
             {[...whole].map((c, i) => {
-              const cell = { size, weight: 'bold' as const, allowFontScaling: false };
               if (!/\d/.test(c)) return <Txt key={i} {...cell} style={style}>{c}</Txt>;
+              const before = from.at(i - whole.length) ?? '';
               return (
-                <Digit key={i} from={/\d/.test(from.at(i - whole.length) ?? '') ? Number(from.at(i - whole.length)) : -1} to={Number(c)} ms={700 + i * 110} line={line}>
+                <Digit key={i} from={/\d/.test(before) ? Number(before) : -1} to={Number(c)} ms={700 + i * 110} line={line}>
                   {STRIP.map((d) => <Txt key={d} {...cell} style={[style, { height: line }]}>{d}</Txt>)}
                 </Digit>
               );
@@ -54,7 +53,7 @@ export function Total({ amount, opening, size }: {
           </View>
         )}
       </View>
-      <Txt size={size / 2} color={t.softOnGlow} allowFontScaling={false} style={{ marginBottom: size * 0.07 }}>{cents ? `.${cents}` : ''}{'\u00A0'}₾</Txt>
+      <Txt size={fit / 2} weight="semibold" color={color} allowFontScaling={false} style={{ marginBottom: fit * 0.07 }}>{cents ? `.${cents}` : ''}{'\u00A0'}₾</Txt>
     </View>
   );
 }

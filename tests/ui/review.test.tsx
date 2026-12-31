@@ -4,7 +4,6 @@ import * as db from '../../src/db';
 import { takeArrived } from '../../src/inbox';
 import { startSpeech } from '../../src/speech';
 import type { Expense } from '../../src/types';
-import { snapHead } from '../../src/ui/DiaryHead';
 import { DiaryScreen } from '../../src/ui/DiaryScreen';
 
 const wait = (ms = 6000) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
@@ -152,8 +151,4 @@ test('ხმა პაუზაზე თავისით მთავრდ�
   expect(stop).not.toHaveBeenCalled();
   await wait(1000);
   expect(stop).toHaveBeenCalledTimes(1);
-});
-
-test('თავი ნახევრად დაკეცილი არ რჩება', () => {
-  expect([0, 0.4, 40, 100, 199.5, 200, 900].map((y) => snapHead(y, 200))).toEqual([null, null, 0, 200, null, null, null]);
 });

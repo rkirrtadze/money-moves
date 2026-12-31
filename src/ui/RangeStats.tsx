@@ -4,9 +4,10 @@ import { monthName } from '../dates';
 import { rangeStats, topPlaces, type Topic } from '../stats';
 import { compare, side } from '../summary';
 import type { Expense } from '../types';
+import { Big } from './Big';
 import { Row, type RowParts } from './Row';
-import { Arrows, Bars, Big, Categories, More, Places } from './StatsParts';
-import { useTheme } from './theme';
+import { Arrows, Bars, Categories, More, Places } from './StatsParts';
+import { C, CARD } from './theme';
 import { Txt } from './Txt';
 
 /** სტატისტიკა კვირით ან წლით. სვეტი დღეა ან თვე: დაჭერით გვერდი მხოლოდ მას აჩვენებს, დღეზე კი პირდაპირ ჩანაწერებს. */
@@ -15,7 +16,6 @@ export function RangeStats({ kind, entries, today, width, seen, onTopic, onMonth
   /** კატეგორიის გვერდი თვეს აჩვენებს: რომელს */ onTopic: (topic: Topic, month: string) => void;
   onMonth: (month: string) => void; onOpen: (e: Expense, parts: RowParts) => void;
 }) {
-  const t = useTheme();
   const [back, setBack] = useState(0);
   const [on, setOn] = useState<string | null>(null);
   const s = useMemo(() => rangeStats(entries, kind, back, today), [entries, kind, back, today]);
@@ -34,17 +34,17 @@ export function RangeStats({ kind, entries, today, width, seen, onTopic, onMonth
       <Arrows title={s.title} onBack={s.older ? () => move(1) : undefined} onNext={back ? () => move(-1) : undefined} />
       <View style={{ alignItems: 'center' }}>
         <Big amount={bar ? bar.total : s.total} />
-        <Txt size={14} color={t.softOnGlow}>{bar ? bar.full : change?.text ?? (week ? 'სულ კვირაში' : 'სულ წელს')}</Txt>
+        <Txt size={14} color={C.soft}>{bar ? bar.full : change?.text ?? (week ? 'სულ კვირაში' : 'სულ წელს')}</Txt>
       </View>
       <Bars key={s.title} items={s.bars} on={on} height={130} onPick={(key) => setOn(on === key ? null : key)} />
       {bar && !week && items.length > 0 && <More text={`გახსენი ${monthName(bar.key)}`} onPress={() => onMonth(bar.key)} />}
       {bar && week && items.length > 0 && (
-        <View style={{ marginTop: 14 }}>
+        <View style={{ ...CARD, marginTop: 14, paddingHorizontal: 14, paddingVertical: 4 }}>
           {items.map((e) => <Row key={e.id} expense={e} onOpen={onOpen} />)}
         </View>
       )}
       {bar && week && items.length ? null : items.length ? (
-        <>
+        <View style={{ marginTop: 10 }}>
           <Categories
             faces={faces}
             before={!bar && s.prev ? (week ? 'წინა კვირაში' : 'წინა წელს') : undefined}
@@ -53,8 +53,8 @@ export function RangeStats({ kind, entries, today, width, seen, onTopic, onMonth
             onTopic={topic}
           />
           <Places places={places} width={width} seen={seen} onTopic={topic} />
-        </>
-      ) : <Txt color={t.soft} style={{ marginTop: 26, textAlign: 'center' }}>ხარჯი არ არის.</Txt>}
+        </View>
+      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ხარჯი არ არის.</Txt>}
     </>
   );
 }

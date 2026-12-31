@@ -49,6 +49,9 @@ export const saveLastSms = (at: number): void => write('lastSms', at);
 export const loadCash = (): Cash[] => read<Cash[]>('cash', []);
 export const saveCash = (list: Cash[]): void => write('cash', list);
 
+export const loadPocket = (): { since: string; left: number } | null => read<{ since: string; left: number } | null>('pocket', null);
+export const savePocket = (seen: { since: string; left: number }): void => write('pocket', seen);
+
 export const loadRates = (): Rates => read<Rates>('dayRates', {});
 export const saveRates = (date: string, day: Rates[string]): void => write('dayRates', { ...loadRates(), [date]: day });
 

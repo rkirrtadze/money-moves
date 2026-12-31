@@ -4,7 +4,7 @@ import { isSmsId } from './id.ts';
 import { money } from './money.ts';
 import { nameKey } from './parser/categories.ts';
 import { isNameless } from './parser/sms.ts';
-import { after, daysBetween, median, onDate, plusMonths, type Recurring } from './recurring.ts';
+import { after, daysBetween, median, plusMonths, type Recurring } from './recurring.ts';
 import { usualPace } from './stats.ts';
 import { isIncome } from './summary.ts';
 import type { Cash, Expense } from './types.ts';
@@ -122,24 +122,24 @@ export function salaryNow(all: Expense[], cash: Cash[], regular: Recurring[], to
 
 const tillDate = (date: string) => `${Number(date.slice(8))} ${monthTill(date.slice(0, 7))}`;
 
-/** რას ამბობს: brief ბარათზეა, short პატარა ფილაზე, days თანხის ქვეშ, title და note კი ჯიბის სიტყვებია */
-export function salaryWords(s: Salary, today: string): { brief: string; short: string; days: string; title: string; note: string } {
-  const { mood, days, next, until, perDay, ahead } = s;
-  const waiting = days === 0 ? 'ხელფასი დღეს უნდა მოვიდეს' : `ხელფასი ${-days} დღით იგვიანებს`;
-  const line = days > 0 ? `შემდეგ ხელფასამდე ${days} დღეა` : waiting;
+/** რას ამბობს: title, value და note პატარა ბარათზეა, line და status გვერდზე, brief კი ეკრანის წამკითხველისთვის */
+export function salaryWords(s: Salary, today: string): {
+  title: string; value: string; note: string; line: string; status: string; tone: 'ok' | 'warn' | 'none'; brief: string;
+} {
+  const { mood, days, until, perDay, left, since } = s;
+  const when = days > 0 ? { title: 'ხელფასამდე', value: `${days} დღე`, line: `ხელფასამდე ${days} დღეა` }
+    : days === 0 ? { title: 'ხელფასი', value: 'დღესაა', line: 'ხელფასი დღეს უნდა მოვიდეს' }
+      : { title: 'ხელფასი', value: 'იგვიანებს', line: `ხელფასი ${-days} დღით იგვიანებს` };
   const more = days > 0 ? `ხელფასი ${days}\u00A0დღეშია` : days === 0 ? 'ხელფასი დღესაა' : 'ხელფასი იგვიანებს';
-  if (mood === 'empty') return { brief: `ცარიელია, ${more}`, short: 'ცარიელია', days: line, title: 'ცარიელი ვარ', note: 'ხელფასი რომ მოვა, შევივსები.' };
-  if (mood === 'late') return { brief: days === 0 ? 'ხელფასი დღეს უნდა მოვიდეს' : 'ხელფასი იგვიანებს', short: days === 0 ? 'ხელფასი დღესაა' : 'ხელფასი იგვიანებს', days: line, title: days === 0 ? 'ხელფასს დღეს ველოდები' : `ხელფასს ${onDate(next)} ველოდი`, note: 'რომ მოვა, თვითონ შევივსები.' };
+  if (mood === 'empty') return { ...when, note: 'ცარიელია', status: 'ფული აღარ დარჩა', tone: 'none', brief: `ცარიელია, ${more}` };
+  if (mood === 'late') return { ...when, note: `დარჩა ${money(left)}`, status: `კიდევ ${money(left)} გაქვს`, tone: 'warn', brief: days === 0 ? 'ხელფასი დღეს უნდა მოვიდეს' : 'ხელფასი იგვიანებს' };
   if (mood === 'ok') {
-    return {
-      brief: `ხელფასამდე გეყოფა, კიდევ ${days}\u00A0დღე`, short: `კიდევ ${days}\u00A0დღე`, days: line,
-      ...(s.since === today ? { title: 'ხელფასი მოვიდა!', note: `დღეში ${money(perDay)}-მდე გვეყოფა.` } : { title: 'ხელფასამდე გვეყოფა', note: `დღეში ${money(perDay)}-მდე დახარჯე.` }),
-    };
+    return { ...when, note: `${money(perDay)} დღეში`, status: since === today ? 'ხელფასი მოვიდა!' : 'გეყოფა', tone: 'ok', brief: `ხელფასამდე გეყოფა, კიდევ ${days}\u00A0დღე` };
   }
-  if (!perDay) return { brief: `არ გეყოფა, ${more}`, short: 'არ გეყოფა', days: line, title: 'ხელფასამდე არ გვეყოფა', note: ahead ? `რეგულარულზე კიდევ ${money(ahead)} ჩამოიჭრება.` : 'თითქმის ცარიელი ვარ.' };
+  if (!perDay) return { ...when, note: 'არ გეყოფა', status: 'ხელფასამდე არ გეყოფა', tone: 'warn', brief: `არ გეყოფა, ${more}` };
+  if (until === today) return { ...when, note: 'მხოლოდ დღეს გეყოფა', status: 'მხოლოდ დღეს გეყოფა', tone: 'warn', brief: 'მხოლოდ დღეს გეყოფა' };
   return {
-    brief: until === today ? 'მხოლოდ დღეს გეყოფა' : `მხოლოდ ${tillDate(until)} გეყოფა, ${more}`,
-    short: until === today ? 'მხოლოდ დღეს გეყოფა' : `${Number(until.slice(8))}\u00A0${monthName(until.slice(0, 7)).slice(0, 3)}-მდე გეყოფა`, days: line,
-    title: until === today ? 'მხოლოდ დღეს გვეყოფა' : `მხოლოდ ${tillDate(until)} გვეყოფა`, note: `ხელფასამდე რომ გაგვყვეს,\nდღეში ${money(perDay)} დახარჯე.`,
+    ...when, note: `${Number(until.slice(8))}\u00A0${monthName(until.slice(0, 7)).slice(0, 3)}-მდე გეყოფა`,
+    status: `${tillDate(until)} გეყოფა`, tone: 'warn', brief: `მხოლოდ ${tillDate(until)} გეყოფა, ${more}`,
   };
 }

@@ -2,14 +2,13 @@ import { useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { addDays, dayTitle, monthName } from '../dates';
 import { Press } from './motion';
-import { useTheme } from './theme';
+import { C } from './theme';
 import { Txt } from './Txt';
 
 const DAYS = 31;
 
 /** ბოლო დღეები, დღევანდელიდან უკან. ძველი ჩანაწერი თავის დღეებს შორის ჩანს. */
 export function Dates({ value, today, onChange }: { value: string; today: string; onChange: (date: string) => void }) {
-  const t = useTheme();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const start = useRef(value);
   const placed = useRef(false);
@@ -41,9 +40,9 @@ export function Dates({ value, today, onChange }: { value: string; today: string
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             accessibilityLabel={dayTitle(d, today)}
-            style={[styles.day, { backgroundColor: on ? t.ink : t.fill }]}
+            style={[styles.day, { backgroundColor: on ? C.ink : C.field }]}
           >
-            <Txt size={14} weight="medium" color={on ? t.bg : t.ink}>{label(d)}</Txt>
+            <Txt size={14} weight="medium" color={on ? C.black : C.ink}>{label(d)}</Txt>
           </Press>
         );
       })}
@@ -53,6 +52,6 @@ export function Dates({ value, today, onChange }: { value: string; today: string
 
 const styles = StyleSheet.create({
   row: { flexGrow: 0, marginTop: 14, marginHorizontal: -20 },
-  content: { gap: 8, paddingHorizontal: 20 },
-  day: { height: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
+  content: { gap: 4, paddingHorizontal: 20 },
+  day: { height: 44, borderRadius: 14, paddingHorizontal: 14, justifyContent: 'center' },
 });

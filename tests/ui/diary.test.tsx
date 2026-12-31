@@ -289,9 +289,8 @@ test('შემოსავალი ჯამს არ ცვლის, სი
   expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
   expect(screen.queryByText('ყავა')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
-  expect(screen.queryByText('ხელფასი')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
+  expect(screen.getByText('ყავა')).toBeTruthy();
 
   await fireEvent.press(screen.getByText('ხელფასი'));
   await fireEvent.press(screen.getByRole('radio', { name: 'ხარჯი' }));
