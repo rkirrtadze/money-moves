@@ -6,7 +6,7 @@ import { shortLabel } from '../labels';
 import { money } from '../money';
 import type { Smile as SmileData } from '../smile';
 import { comparison, type Kind, type Side, type Summary } from '../summary';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { Press, type ViewRef } from './motion';
 import { Eyes, Smile, spans, type Slice } from './Smile';
 import { depthOf, pointAt, type Frame } from './smileShape';
@@ -81,7 +81,7 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
         {picked ? (
           <Press onPress={() => onTopic(picked.face)} accessibilityRole="button" accessibilityLabel={`${faceLabel(picked.face)}, 6 თვე და ჩანაწერები`} style={styles.link}>
             <Txt size={14} weight="medium" color={C.soft} numberOfLines={1}>{comparison({ total: picked.total, prev: picked.prev, isCurrent, prevMonth })?.text ?? `${monthIn(prevMonth)} არ დაგიხარჯავს`}</Txt>
-            <Icon name="chevron-right" size={16} color={C.soft} />
+            <Glyph mark="next" size={13} color={C.soft} />
           </Press>
         ) : incoming ? (
           <Press onPress={onAll} accessibilityRole="button" style={styles.link}><Sum name="ხარჯი" amount={out.total} color={C.ink} /></Press>

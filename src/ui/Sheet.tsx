@@ -4,7 +4,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OUT } from './motion';
-import { Round } from './Round';
+import { Square } from './Square';
 import { C } from './theme';
 import { Txt } from './Txt';
 import type { Rect } from './where';
@@ -118,10 +118,10 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
         <Animated.View collapsable={false} style={from && appear}>
           <View style={styles.grab} />
           <View style={styles.head}>
-            {onBack && <Round icon="chevron-left" label="უკან" onPress={onBack} on={C.field} />}
+            {onBack && <Square mark="back" label="უკან" onPress={onBack} on={C.field} />}
             {typeof title === 'string' ? <Txt size={20} weight="bold" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Txt> : title}
             <View style={{ flex: 1 }} />
-            <Round icon="x" label="დახურვა" onPress={() => close()} on={C.field} />
+            <Square mark="close" label="დახურვა" onPress={() => close()} on={C.field} />
           </View>
         </Animated.View>
       </GestureDetector>

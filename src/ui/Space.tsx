@@ -3,7 +3,7 @@ import { BackHandler, StyleSheet, View, type StyleProp, type ViewStyle } from 'r
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Fade } from './Fade';
-import { Round } from './Round';
+import { Square } from './Square';
 import { Rise, type ViewRef } from './motion';
 import { C } from './theme';
 import { Txt } from './Txt';
@@ -74,7 +74,7 @@ export function Space({ title, from, stage, onClose, children }: { title: string
       <Animated.View style={[styles.head, { height: stage.top + 62, paddingTop: stage.top + 10 }, fading]}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: C.bg }]} />
         <Fade color={C.bg} from="top" solid={0} style={{ top: '100%', height: 14 }} />
-        <Round icon="chevron-left" label="უკან" onPress={back} />
+        <Square mark="back" label="უკან" onPress={back} />
         <Txt size={17} weight="semibold" accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Txt>
         <View style={{ width: 44 }} />
       </Animated.View>
@@ -109,7 +109,7 @@ export function Part({ order, style, children }: { order: number; style?: StyleP
 
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, zIndex: 9 },
-  head: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'flex-start' },
+  head: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-start' },
   title: { flex: 1, textAlign: 'center', lineHeight: 44 },
   hero: { zIndex: 2, pointerEvents: 'box-none' },
   edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },

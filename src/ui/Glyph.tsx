@@ -44,16 +44,28 @@ const KINDS: Record<CarKind, Drawing> = {
   insurance: { line: 'M50 9L85 21V48C85 70 70 84 50 92C30 84 15 70 15 48V21ZM33 50L46 62L68 38' },
   other: CAR,
 };
+const X = 'M24 24L76 76M76 24L24 76';
 const MARKS = {
   ok: { line: 'M20 52L42 74L82 30', width: 14 },
   warn: { line: 'M50 16V56', fill: dot(50, 80, 8), width: 15 },
-  none: { line: 'M28 28L72 72M72 28L28 72', width: 14 },
+  none: { line: X, width: 14 },
   plus: { line: 'M50 18V82M18 50H82', width: 14 },
-  minus: { line: 'M18 50H82', width: 14 },
   repeat: { line: 'M16 44A34 34 0 0 1 78 30M82 12V34H60M84 56A34 34 0 0 1 22 70M18 88V66H40' },
+  // ღილაკები
+  close: { line: X, width: 14 },
+  back: { line: 'M64 16L30 50L64 84', width: 15 },
+  next: { line: 'M36 16L70 50L36 84', width: 15 },
+  down: { line: 'M16 36L50 70L84 36', width: 15 },
+  settings: { fill: 'M42 18L43 6L57 6L58 18L67 22L76 14L86 24L78 33L82 42L94 43L94 57L82 58L78 67L86 76L76 86L67 78L58 82L57 94L43 94L42 82L33 78L24 86L14 76L22 67L18 58L6 57L6 43L18 42L22 33L14 24L24 14L33 22Z' + dot(50, 50, 13) },
+  mic: { line: 'M50 7A14 14 0 0 1 64 21V49A14 14 0 0 1 36 49V21A14 14 0 0 1 50 7ZM20 41V50A30 30 0 0 0 80 50V41M50 80V96' },
+  sms: { line: 'M10 14H90V70H46L26 88V70H10ZM30 42H70' },
+  trash: { line: 'M8 26H92M34 26V10H66V26M20 26L26 91H74L80 26M42 43V74M58 43V74', width: 9 },
+  list: { line: 'M36 20H92M36 50H92M36 80H92', fill: 'M8 12H24V28H8ZM8 42H24V58H8ZM8 72H24V88H8Z', width: 12 },
+  bars: { fill: 'M8 52H30V90H8ZM39 30H61V90H39ZM70 10H92V90H70Z' },
 } satisfies Record<string, Drawing>;
+export type Mark = keyof typeof MARKS;
 
-export type Drawn = { face: Face; kind?: undefined; mark?: undefined } | { kind: CarKind; face?: undefined; mark?: undefined } | { mark: keyof typeof MARKS; face?: undefined; kind?: undefined };
+export type Drawn = { face: Face; kind?: undefined; mark?: undefined } | { kind: CarKind; face?: undefined; mark?: undefined } | { mark: Mark; face?: undefined; kind?: undefined };
 const drawingOf = (d: Drawn): Drawing => (d.face ? FACES[d.face] : d.kind ? KINDS[d.kind] : MARKS[d.mark]);
 export const colorOf = (d: Drawn) => (d.face ? FACE[d.face] : d.kind ? KIND[d.kind] : C.purple);
 

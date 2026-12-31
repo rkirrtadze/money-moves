@@ -8,7 +8,7 @@ import type { Expense } from '../types';
 import { EntryChip } from './Face';
 import { Chip, Glyph } from './Glyph';
 import { Press, Rise } from './motion';
-import { Round } from './Round';
+import { Square } from './Square';
 import { C, FACE } from './theme';
 import { Txt } from './Txt';
 
@@ -42,7 +42,7 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
       <View style={[styles.head, { paddingTop: top + 10 }]}>
         <View style={{ width: 44 }} />
         {item && <Txt weight="semibold">{at + 1} / {all.length}</Txt>}
-        <Round icon="x" label="დახურვა" onPress={onClose} />
+        <Square mark="close" label="დახურვა" onPress={onClose} />
       </View>
       {item && face ? (
         <>

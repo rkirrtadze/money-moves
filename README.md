@@ -308,4 +308,3 @@ Check the microphone permission, the internet connection and the key in **პა
 ## Credits
 
 - **AFChunky** font: [Rubik](https://github.com/googlefonts/rubik) and [FiraGO](https://github.com/bBoxType/FiraGO) merged into one file, SIL Open Font License 1.1 ([licences](assets/fonts/)).
-- **Line icons**: [Lucide](https://lucide.dev), ISC.

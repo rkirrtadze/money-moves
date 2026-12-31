@@ -9,7 +9,7 @@ import { CategoryGrid } from './CategoryGrid';
 import { Fade } from './Fade';
 import { Chip } from './Glyph';
 import { Press, Rise } from './motion';
-import { Round } from './Round';
+import { Square } from './Square';
 import { C } from './theme';
 import { Txt } from './Txt';
 
@@ -49,10 +49,10 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
     <View style={styles.layer} accessibilityViewIsModal aria-label="ჩანაწერების დალაგება">
       <View style={[styles.head, { paddingTop: top + 10 }]}>
         {at > 0 && item
-          ? <Round icon="chevron-left" label="წინა ჩანაწერი" onPress={() => setAt(at - 1)} />
+          ? <Square mark="back" label="წინა ჩანაწერი" onPress={() => setAt(at - 1)} />
           : <View style={{ width: 44 }} />}
         {item && <Txt weight="semibold">{at + 1} / {all.length}</Txt>}
-        <Round icon="x" label="დახურვა" onPress={onClose} />
+        <Square mark="close" label="დახურვა" onPress={onClose} />
       </View>
       {item ? (
         <>

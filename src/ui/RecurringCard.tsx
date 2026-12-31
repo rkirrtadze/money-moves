@@ -4,7 +4,7 @@ import { money } from '../money';
 import { monthIn } from '../dates';
 import { Go } from './AskCard';
 import { EntryChip } from './Face';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { Press } from './motion';
 import { C } from './theme';
 import { Txt } from './Txt';
@@ -27,7 +27,7 @@ export function RecurringCard({ recurring, today, onReview, onOpen }: { recurrin
         <Txt weight="semibold">{asking ? `${suggestions.length} გადახდა მეორდება` : month.lost.length ? `${month.lost[0].last.name}: აღარ იხდი?` : month.ahead ? `კიდევ ჩამოიჭრება ${money(month.ahead)}` : `${monthIn(today)} ყველაფერი გადახდილია`}</Txt>
         <Txt size={13} color={C.soft} numberOfLines={1}>{asking ? 'რეგულარულია?' : `${list.length} რეგულარული გადახდა`}</Txt>
       </View>
-      {asking ? <Go>ნახვა</Go> : <Icon name="chevron-right" size={18} color={C.soft} />}
+      {asking ? <Go>ნახვა</Go> : <Glyph mark="next" size={14} color={C.soft} />}
     </Press>
   );
 }

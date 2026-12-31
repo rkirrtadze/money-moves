@@ -4,10 +4,9 @@ import { faceLabel } from '../faces';
 import { money } from '../money';
 import type { Topic, topPlaces } from '../stats';
 import type { Side } from '../summary';
-import { Chip } from './Glyph';
-import { Icon } from './Icon';
+import { Chip, Glyph } from './Glyph';
 import { Grow, Press } from './motion';
-import { Round } from './Round';
+import { Square } from './Square';
 import { C, CARD, FACE } from './theme';
 import { Txt } from './Txt';
 
@@ -22,11 +21,11 @@ export function Arrows({ title, onTitle, onBack, onNext }: {
   const text = <Txt size={17} weight="bold" accessibilityRole={onTitle ? undefined : 'header'} numberOfLines={1}>{title}</Txt>;
   return (
     <View style={styles.arrows}>
-      {onBack ? <Round icon="chevron-left" size={20} label="წინა" onPress={onBack} /> : <View style={styles.none} />}
+      {onBack ? <Square mark="back" label="წინა" onPress={onBack} /> : <View style={styles.none} />}
       {onTitle
-        ? <Press onPress={onTitle} accessibilityRole="button" accessibilityLabel={`${title}, თვის არჩევა`} style={styles.title}>{text}<Icon name="chevron-down" size={18} /></Press>
+        ? <Press onPress={onTitle} accessibilityRole="button" accessibilityLabel={`${title}, თვის არჩევა`} style={styles.title}>{text}<Glyph mark="down" size={14} color={C.ink} /></Press>
         : <View style={styles.title}>{text}</View>}
-      {onNext ? <Round icon="chevron-right" size={20} label="შემდეგი" onPress={onNext} /> : <View style={styles.none} />}
+      {onNext ? <Square mark="next" label="შემდეგი" onPress={onNext} /> : <View style={styles.none} />}
     </View>
   );
 }
@@ -90,7 +89,7 @@ export function Categories({ faces, note, before, seen, onTopic }: {
             <Grow axis="x" play={play} delay={i * 50} style={[styles.now, { width: `${Math.max(3, (f.total / max) * 100)}%`, backgroundColor: FACE[f.face] }]} />
             {!!before && f.prev > 0 && <Grow axis="x" play={play} delay={60 + i * 50} style={[styles.prev, { width: `${(f.prev / max) * 100}%` }]} />}
           </View>
-          <Icon name="chevron-right" size={18} color={C.soft} />
+          <Glyph mark="next" size={14} color={C.soft} />
         </Press>
       ))}
     </Section>
@@ -108,7 +107,7 @@ export function Places({ places, width, seen, onTopic }: { places: ReturnType<ty
             <Txt size={16} weight="semibold" numberOfLines={1}>{p.name}</Txt>
           </View>
           <Txt size={16} weight="semibold">{money(p.total)}</Txt>
-          {width >= 375 && <Icon name="chevron-right" size={18} color={C.soft} />}
+          {width >= 375 && <Glyph mark="next" size={14} color={C.soft} />}
         </Press>
       ))}
     </Section>

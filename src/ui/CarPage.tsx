@@ -8,7 +8,7 @@ import { Chip } from './Glyph';
 import { FlagLine } from './Line';
 import { Rise } from './motion';
 import { Road } from './Road';
-import { Round } from './Round';
+import { Square } from './Square';
 import { Part, Space, type Stage } from './Space';
 import { Strip } from './Strip';
 import { C, KIND } from './theme';
@@ -56,7 +56,7 @@ export function CarPage({ car, today, from, stage, onClose }: { car: CarMonth; t
       </View>
       <Part order={1} style={styles.nav}>
         <View style={styles.row}>
-          {last > 0 && <Round icon="chevron-left" label="წინა ხარჯი" off={at === 0} onPress={() => go(at - 1)} />}
+          {last > 0 && <Square mark="back" label="წინა ხარჯი" off={at === 0} onPress={() => go(at - 1)} />}
           <View accessible style={styles.now}>
             <Rise key={expense.id} delay={0} scale={0.8} ms={300} spring><Chip kind={kind} /></Rise>
             <View style={{ flex: 1 }}>
@@ -65,7 +65,7 @@ export function CarPage({ car, today, from, stage, onClose }: { car: CarMonth; t
             </View>
             <Txt size={18} weight="bold">{money(expense.amount)}</Txt>
           </View>
-          {last > 0 && <Round icon="chevron-right" label="შემდეგი ხარჯი" off={at === last} onPress={() => go(at + 1)} />}
+          {last > 0 && <Square mark="next" label="შემდეგი ხარჯი" off={at === last} onPress={() => go(at + 1)} />}
         </View>
       </Part>
       {last > 0 && (

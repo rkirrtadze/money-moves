@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
   flag: { position: 'absolute', left: 0, top: 0 },
   ends: { position: 'absolute', left: 20, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
-  label: { height: 20, borderRadius: 10, paddingHorizontal: 7, justifyContent: 'center' },
+  label: { height: 20, borderRadius: 7, paddingHorizontal: 7, justifyContent: 'center' },
   eyes: { flexDirection: 'row', justifyContent: 'center', pointerEvents: 'none' },
   eye: { width: 30, height: 40, borderRadius: 15, backgroundColor: C.ink, overflow: 'hidden' },
   pupil: { position: 'absolute', left: 8, top: 12, width: 14, height: 18, borderRadius: 7, backgroundColor: C.black },

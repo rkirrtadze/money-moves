@@ -6,8 +6,7 @@ import { money } from '../money';
 import { changes, type Topic } from '../stats';
 import type { Summary } from '../summary';
 import { Big } from './Big';
-import { Chip } from './Glyph';
-import { Icon } from './Icon';
+import { Chip, Glyph } from './Glyph';
 import { Grow, Press } from './motion';
 import { SidePage, type SidePageRef, type Stage } from './SidePage';
 import { C, CARD, FACE } from './theme';
@@ -49,7 +48,7 @@ export function ChangesPage({ ref, summary, stage, covered, onTopic, onClose }: 
           </View>
           <Txt size={13} color={C.soft}>{filling ? `${money(c.total)}, ${before} სულ ${money(c.prev)}` : why(c)}</Txt>
         </View>
-        <Icon name="chevron-right" size={18} color={C.soft} />
+        <Glyph mark="next" size={14} color={C.soft} />
       </Press>
     );
   };

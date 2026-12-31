@@ -12,7 +12,6 @@ import type { Currency, Expense, Learned } from '../types';
 import { CategoryPicker } from './CategoryPicker';
 import { Dates } from './Dates';
 import { Chip, Glyph } from './Glyph';
-import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet, SHEET_HEAD, SheetScroll, sheetTop, useAppear, useSheet } from './Sheet';
@@ -225,7 +224,7 @@ export function EntrySheet(props: Props) {
                   </Animated.View>
                   <Animated.View style={[styles.categoryName, appear]}>
                     <Txt weight="semibold" color={C.black}>{face === 'unknown' || (face === 'other' && !category) ? 'აირჩიე კატეგორია' : faceLabel(face)}</Txt>
-                    {!income && <Icon name="chevron-right" size={18} color={C.black} />}
+                    {!income && <Glyph mark="next" size={14} color={C.black} />}
                   </Animated.View>
                 </Press>
               </Rise>
@@ -243,16 +242,16 @@ export function EntrySheet(props: Props) {
           <Animated.View style={[styles.actions, appear]}>
             {expense ? (
               <Press onPress={() => { settled.current = true; props.onDelete(expense); sheet.close(true); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: C.field }]}>
-                <Icon name="trash" color={C.red} />
+                <Glyph mark="trash" size={22} color={C.red} />
               </Press>
             ) : (
               <Press onPress={paste} accessibilityRole="button" accessibilityLabel="SMS-ის ჩასმა" style={[styles.action, { flex: 1, backgroundColor: C.field }]}>
-                <Icon name="clipboard-paste" size={20} />
+                <Glyph mark="sms" size={20} color={C.ink} />
                 <Txt size={16} weight="semibold">SMS</Txt>
               </Press>
             )}
             <Press onPress={submit} accessibilityRole="button" style={[styles.action, { flex: 2, backgroundColor: C.purple }]}>
-              <Icon name="check" size={20} color={C.black} />
+              <Glyph mark="ok" size={20} color={C.black} />
               <Txt size={16} weight="semibold" color={C.black}>{expense ? 'შენახვა' : 'დამატება'}</Txt>
             </Press>
           </Animated.View>

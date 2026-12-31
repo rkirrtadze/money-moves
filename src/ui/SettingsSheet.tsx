@@ -7,8 +7,7 @@ import { checkKey, GeminiError } from '../gemini';
 import { appIdentity, installShortcut } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
 import { shortDate } from '../recurring';
-import { Icon } from './Icon';
-import type { IconName } from './iconPaths';
+import { Chip, Glyph, type Mark } from './Glyph';
 import { Press, Rise } from './motion';
 import { Sheet, SheetScroll, useSheet } from './Sheet';
 import { C, font } from './theme';
@@ -67,8 +66,8 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
         <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={page ? [styles.page, styles.inner] : styles.menu}>
           {page === null && (
             <>
-              <Option color={C.purple} icon="mic" title={TITLES.voice} note="თქვი და ჩაიწერება" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
-              <Option color={C.cyan} icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
+              <Option color={C.purple} mark="mic" title={TITLES.voice} note="თქვი და ჩაიწერება" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
+              <Option color={C.cyan} mark="sms" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
@@ -153,7 +152,7 @@ function More({ label, children }: { label: string; children: ReactNode }) {
     <>
       <Press onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.more}>
         <Txt weight="medium" color={C.soft}>{label}</Txt>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" size={18} color={C.soft} /></View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Glyph mark="down" size={14} color={C.soft} /></View>
       </Press>
       {open && children}
     </>
@@ -189,7 +188,7 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
       {last ? (
         <>
           <View style={styles.works}>
-            <View style={[styles.sign, { backgroundColor: C.green }]}><Icon name="check" size={26} color={C.black} width={3.4} /></View>
+            <Chip mark="ok" color={C.green} size={48} />
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">მუშაობს</Txt>
               <Note>ბოლო SMS: {when(last, today)}</Note>
@@ -218,23 +217,23 @@ function Note({ children }: { children: ReactNode }) {
 
 /** მწვანე ნიშანი: შემობრუნებით ხტება ადგილზე */
 const Tick = ({ delay }: { delay: number }) => (
-  <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring style={[styles.tick, { backgroundColor: C.green }]}><Icon name="check" size={18} color={C.black} width={3.4} /></Rise>
+  <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring><Chip mark="ok" color={C.green} size={28} glyph={19} /></Rise>
 );
 
-function Option({ color, icon, title, note, done, delay, onPress }: {
-  color: string; icon: IconName; title: string; note: string;
+function Option({ color, mark, title, note, done, delay, onPress }: {
+  color: string; mark: Mark; title: string; note: string;
   /** უკვე მუშაობს */
   done: boolean; /** როდის გამოჩნდეს ნიშანი */ delay: number; onPress: () => void;
 }) {
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityValue={{ text: done ? 'ჩართულია' : 'არ არის ჩართული' }} style={styles.option}>
-      <View style={[styles.sign, { backgroundColor: color }]}><Icon name={icon} size={24} color={C.black} width={2.6} /></View>
+      <Chip mark={mark} color={color} size={48} />
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
       </View>
-      {done ? <Tick delay={delay} /> : <View style={[styles.tick, styles.todo]} />}
-      <Icon name="chevron-right" size={18} color={C.soft} />
+      {done ? <Tick delay={delay} /> : <View style={styles.todo} />}
+      <Glyph mark="next" size={14} color={C.soft} />
     </Press>
   );
 }
@@ -275,9 +274,7 @@ const styles = StyleSheet.create({
   // შიდა გვერდი ტექსტით იწყება და თავის ღილაკებს არ უნდა ეკვროდეს
   inner: { paddingTop: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.field },
-  sign: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  tick: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  todo: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.dim },
+  todo: { width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.dim },
   works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: C.field },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   field: { height: 56, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },

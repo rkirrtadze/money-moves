@@ -7,7 +7,7 @@ import { aboutEnd, type Forecast } from '../stats';
 import type { Summary } from '../summary';
 import { Ask } from './AskCard';
 import { Big } from './Big';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { MonthLine } from './MonthLine';
 import { Press } from './motion';
 import { SidePage, type SidePageRef, type Stage } from './SidePage';
@@ -64,7 +64,7 @@ function Line({ label, note, amount, first, onPress }: { label: ReactNode; note?
         {!!note && <Txt size={13} color={C.soft}>{note}</Txt>}
       </View>
       <Txt size={17} weight="bold">{amount}</Txt>
-      {onPress && <Icon name="chevron-right" size={18} color={C.soft} />}
+      {onPress && <Glyph mark="next" size={14} color={C.soft} />}
     </>
   );
   const style = [styles.line, !first && { borderTopWidth: 1, borderTopColor: C.inner }];

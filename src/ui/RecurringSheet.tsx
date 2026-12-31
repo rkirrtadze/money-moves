@@ -8,7 +8,7 @@ import { foreignMoney, formatAmount, money } from '../money';
 import { onDate, perYear, rule, whenNext, type Recurring } from '../recurring';
 import { Big } from './Big';
 import { EntryChip } from './Face';
-import { Icon } from './Icon';
+import { Glyph } from './Glyph';
 import { Grow, Press, Rise } from './motion';
 import { Sheet, SheetScroll, useSheet } from './Sheet';
 import { PeriodSwitch } from './Switch';
@@ -126,7 +126,7 @@ function Line({ item, paid, note, amount, onPress }: { item: Recurring; paid?: b
     <Press onPress={onPress} to={0.98} accessibilityRole="button" style={styles.line}>
       <View>
         <EntryChip entry={item.last} />
-        {paid && <View style={styles.mark} aria-label="გადახდილია"><Icon name="check" size={12} width={4} color={C.black} /></View>}
+        {paid && <View style={styles.mark} aria-label="გადახდილია"><Glyph mark="ok" size={14} color={C.black} /></View>}
       </View>
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold" numberOfLines={1}>{item.last.name}</Txt>

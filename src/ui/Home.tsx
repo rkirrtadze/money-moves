@@ -9,9 +9,8 @@ import type { Salary } from '../salary';
 import { groupByDay, isIncome, kindOf, newestFirst, type Kind, type Summary } from '../summary';
 import type { Expense } from '../types';
 import { Fade } from './Fade';
-import { Chip } from './Glyph';
+import { Chip, Glyph } from './Glyph';
 import { HomeHead, landing } from './HomeHead';
-import { Icon } from './Icon';
 import { Press, Rise, type ViewRef } from './motion';
 import { Row, type RowParts } from './Row';
 import { RowIn, RowOut } from './RowMotion';
@@ -187,7 +186,7 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
                     <Txt size={16} weight="semibold">ბანკის SMS-ები თავისით ჩაიწერება</Txt>
                     <Txt size={14} color={C.soft}>საკმარისია, ერთხელ დააყენო</Txt>
                   </View>
-                  <Icon name="chevron-right" size={18} color={C.soft} />
+                  <Glyph mark="next" size={14} color={C.soft} />
                 </Press>
               )}
             </View>
@@ -208,7 +207,7 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
       />
       <Animated.View style={[styles.bar, { height: stage.top + 62 }, covering]} aria-hidden>
         <Fade color={C.bg} from="top" solid={0} style={{ top: '100%', height: 20 }} />
-        <Txt tight size={16} weight="bold" numberOfLines={1} style={[styles.mini, { top: stage.top + 10 }]}>{money(total)}</Txt>
+        <Txt tight size={16} weight="bold" numberOfLines={1} adjustsFontSizeToFit style={[styles.mini, { top: stage.top + 10 }]}>{money(total)}</Txt>
       </Animated.View>
     </View>
   );
@@ -223,5 +222,5 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32, paddingTop: 28 },
   bar: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: C.bg, pointerEvents: 'none' },
   /** პარამეტრებისა და „+“-ის მარცხნივ */
-  mini: { position: 'absolute', right: 124, lineHeight: 44 },
+  mini: { position: 'absolute', left: 168, right: 118, textAlign: 'right', lineHeight: 44 },
 });

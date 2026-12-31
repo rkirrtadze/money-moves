@@ -6,7 +6,7 @@ import type { Face } from '../faces';
 import { Fade } from './Fade';
 import { Chip } from './Glyph';
 import { OUT } from './motion';
-import { Round } from './Round';
+import { Square } from './Square';
 import { C } from './theme';
 import { Txt } from './Txt';
 
@@ -77,7 +77,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, c
       </Animated.View>
       <Fade color={C.bg} from="bottom" solid={0.22} style={{ bottom: 0, height: bottom + 120 }} />
       <View style={[styles.head, { top: top + 10 }]}>
-        <Round icon="chevron-left" label="უკან" onPress={leave} />
+        <Square mark="back" label="უკან" onPress={leave} />
         {face && <Chip face={face} />}
         <Txt size={18} weight="bold" accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title}</Txt>
       </View>
@@ -89,7 +89,7 @@ export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, c
 const styles = StyleSheet.create({
   // ქვედა ზოლი ამ გვერდის თავზე რჩება
   layer: { ...StyleSheet.absoluteFill, zIndex: 6, overflow: 'hidden', backgroundColor: C.bg },
-  head: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  head: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: C.bg, pointerEvents: 'none' },
   edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },
 });

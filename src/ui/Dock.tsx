@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import type { VoiceState } from '../hooks/useVoice';
 import type { Expense } from '../types';
-import { Icon } from './Icon';
-import type { IconName } from './iconPaths';
+import { Glyph, type Mark } from './Glyph';
 import { Press, Rise } from './motion';
 import type { TabId, Turn } from './tabs';
 import { C } from './theme';
@@ -12,9 +11,9 @@ import { Txt } from './Txt';
 import { Bars, Clock, Heard, Problem, useLoudness } from './VoiceBar';
 import type { Point } from './where';
 
-const TABS: { id: TabId; icon: IconName; label: string }[] = [
-  { id: 'list', icon: 'list', label: 'დღიური' },
-  { id: 'stats', icon: 'chart-column', label: 'სტატისტიკა' },
+const TABS: { id: TabId; mark: Mark; label: string }[] = [
+  { id: 'list', mark: 'list', label: 'დღიური' },
+  { id: 'stats', mark: 'bars', label: 'სტატისტიკა' },
 ];
 const BAR = 66;
 const MIC = 72;
@@ -73,7 +72,7 @@ export function Dock({ tab, turn, stage, voice, onTab, onMic, onHeard }: {
           {on && (
             <Animated.View exiting={FadeOut.duration(140)} style={styles.sides}>
               <Rise delay={120} style={styles.side}>
-                <Press onPress={cancel} to={0.9} accessibilityRole="button" accessibilityLabel="გაუქმება" style={styles.off}><Icon name="x" size={24} color={C.black} width={2.6} /></Press>
+                <Press onPress={cancel} to={0.9} accessibilityRole="button" accessibilityLabel="გაუქმება" style={styles.off}><Glyph mark="close" size={24} color={C.black} /></Press>
                 <Bars loud={loud} on={name === 'listening'} from={0} />
               </Rise>
               <Rise delay={120} style={[styles.side, { justifyContent: 'flex-end', paddingRight: 20 }]}>
@@ -91,14 +90,14 @@ export function Dock({ tab, turn, stage, voice, onTab, onMic, onHeard }: {
         <View style={styles.middle}>
           <Pulse on={busy}>
             <Press onPress={onMic} disabled={hidden} aria-hidden={hidden} to={0.93} accessibilityRole="button" accessibilityLabel={name === 'problem' ? 'კიდევ სცადე' : 'ხმით ჩაწერა'} style={styles.mic}>
-              <Icon name="mic" size={32} color={C.black} width={2.4} />
+              <Glyph mark="mic" size={32} color={C.black} />
             </Press>
           </Pulse>
           {name === 'listening' && (
             <Animated.View exiting={FadeOut.duration(140)} style={styles.over}>
               <Rise delay={0} scale={0.6} ms={360} spring>
                 <Press onPress={voice.finish} to={0.93} accessibilityRole="button" accessibilityLabel="ჩაწერის დასრულება" style={[styles.mic, { backgroundColor: C.ink }]}>
-                  <Icon name="check" size={34} color={C.black} width={3.4} />
+                  <Glyph mark="ok" size={36} color={C.black} />
                 </Press>
               </Rise>
             </Animated.View>
@@ -118,7 +117,7 @@ export function Dock({ tab, turn, stage, voice, onTab, onMic, onHeard }: {
 function Face({ tab, color }: { tab: (typeof TABS)[number]; color: string }) {
   return (
     <>
-      <Icon name={tab.icon} size={23} color={color} />
+      <Glyph mark={tab.mark} size={22} color={color} />
       <Txt tight size={12} weight="semibold" color={color} numberOfLines={1}>{tab.label}</Txt>
     </>
   );
