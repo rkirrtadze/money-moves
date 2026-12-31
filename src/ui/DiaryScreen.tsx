@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as db from '../db';
 import { useClipboard } from '../hooks/useClipboard';
@@ -16,12 +17,13 @@ import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { loadKey } from '../key';
-import { faceOf } from '../faces';
+import { faceOf, type Face } from '../faces';
 import { decisionFor, keyFor } from '../recurring';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { Dock, type TabId } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
+import { skyHeight } from './DiaryHead';
 import { Fade } from './Fade';
 import { Flight } from './Flight';
 import { MonthsSheet } from './MonthsSheet';
@@ -33,6 +35,7 @@ import { RecurringSheet } from './RecurringSheet';
 import type { RowParts } from './Row';
 import { SettingsSheet, type SettingsPage } from './SettingsSheet';
 import { CLOSE_MS } from './Sheet';
+import { Backdrop } from './Sky';
 import { StatsView } from './StatsView';
 import { useTheme } from './theme';
 import { Toast } from './Toast';
@@ -109,10 +112,15 @@ export function DiaryScreen() {
     return () => clearTimeout(timer);
   }, []);
   const [swapped, setSwapped] = useState(false);
+  // ცა გვერდების უკანაა და გადასვლისას ადგილზე რჩება
+  const skyHide = useSharedValue(0);
+  const [skyFace, setSkyFace] = useState<Face | null>(null);
   function changeTab(next: TabId) {
     if (next === tab) return;
     setOpening(false);
     setSwapped(true);
+    setSkyFace(null);
+    skyHide.set(withTiming(0, { duration: 260 }));
     setTab(next);
   }
 
@@ -147,7 +155,7 @@ export function DiaryScreen() {
 
   const recurringCard = useMemo(() => (month === today.slice(0, 7) && (recurring.suggestions.length || recurring.list.length)
     ? <RecurringCard recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onOpen={() => setOpen({ name: 'recurring' })} />
-    : null), [month, today, recurring]);
+    : null), [month, today, recurring, setOpen]);
   const editing = open?.name === 'edit' ? decisionFor(open.expense, recurring.decided) : undefined;
 
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
@@ -155,6 +163,7 @@ export function DiaryScreen() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: t.bg }}>
       <View style={[styles.stage, { width, backgroundColor: t.bg }]}>
+        <Backdrop hide={skyHide} width={width} height={skyHeight(insets.top, stage.height)} face={skyFace} opening={opening} />
         <Rise key={tab} delay={swapped ? 0 : null} x={tab === 'stats' ? 44 : -44} ms={380} style={{ flex: 1 }}>
           {tab === 'list' ? (
             <MonthView
@@ -168,14 +177,15 @@ export function DiaryScreen() {
               opening={opening}
               onOpen={edit}
               recurring={recurringCard}
+              skyHide={skyHide}
+              onFace={setSkyFace}
               onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
             />
           ) : (
-            <StatsView today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} />
+            <StatsView today={today} summary={summary} top={insets.top} bottom={insets.bottom} height={stage.height} width={width} skyHide={skyHide} />
           )}
         </Rise>
 
-        {tab === 'stats' && <Fade color={t.bg} from="top" solid={0.66} style={[styles.above, { top: 0, height: insets.top + 78 }]} />}
         <Fade color={t.bg} from="bottom" solid={0.22} style={[styles.above, { bottom: 0, height: insets.bottom + 120 }]} />
         <TopBar
           month={month}

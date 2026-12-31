@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import type { Face } from '../faces';
 import { useSkyTime } from '../hooks/useSkyTime';
 import { Fade } from './Fade';
@@ -13,6 +13,12 @@ const SPOTS = [
   { left: -0.08, top: -0.85, x: 0.13, y: -0.52 },
   { left: 0.38, top: -0.38, x: 0.45, y: -0.13 },
 ];
+
+/** ცა მთელი ეკრანის უკან. სქროლისას ქრება (hide: 0–1); სიას რომ ჩამოსწევ, ადგილზე რჩება და ზემოთ ცარიელი ადგილი არ ჩანს. */
+export function Backdrop({ hide, ...sky }: { hide: SharedValue<number>; width: number; height: number; face: Face | null; opening: boolean }) {
+  const fading = useAnimatedStyle(() => ({ opacity: 1 - hide.get() }));
+  return <Animated.View style={[styles.backdrop, fading]}><Sky {...sky} /></Animated.View>;
+}
 
 /** ნათება თანხის უკან. დღის დროს მიჰყვება, არჩეული კატეგორია კი მას თავის ფერს აძლევს. height — სადამდე ქრება. */
 export function Sky({ width, height, face, opening }: { width: number; height: number; face: Face | null; opening: boolean }) {
@@ -33,4 +39,7 @@ export function Sky({ width, height, face, opening }: { width: number; height: n
   );
 }
 
-const styles = StyleSheet.create({ sky: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden', pointerEvents: 'none' } });
+const styles = StyleSheet.create({
+  backdrop: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  sky: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden', pointerEvents: 'none' },
+});

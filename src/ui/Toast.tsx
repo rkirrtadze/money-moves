@@ -7,7 +7,7 @@ import { Txt } from './Txt';
 
 export type ToastData = { id: number; lines: string[]; actions?: { label: string; run: () => void }[] };
 
-/** შეტყობინება ზემოდან ჩამოდის. ერთი მოქმედება გვერდით ჯდება, ორი — ქვემოთ. */
+/** შეტყობინება ზემოდან ჩამოდის და დაბალია, რომ თვის ჯამი არ დაფაროს. ერთი მოქმედება გვერდით ჯდება, ორი — ქვემოთ. */
 export function Toast({ data, top, onDone }: { data: ToastData; top: number; onDone: () => void }) {
   const t = useTheme();
   const long = !!data.actions?.length;
@@ -19,8 +19,8 @@ export function Toast({ data, top, onDone }: { data: ToastData; top: number; onD
   return (
     <Animated.View exiting={FadeOutUp.duration(220)} style={[styles.place, { top: top + 8 }]}>
       <Rise delay={0} y={-64} scale={0.86} ms={520} spring style={[styles.box, inline && styles.inline, { backgroundColor: t.ink }]}>
-        <View accessibilityLiveRegion="polite" style={[{ paddingVertical: 10 }, inline && { flex: 1 }]}>
-          {data.lines.map((l, i) => <Txt key={i} size={14} weight="medium" color={t.bg}>{l}</Txt>)}
+        <View accessibilityLiveRegion="polite" style={inline ? { flex: 1, paddingVertical: 4 } : { paddingVertical: 10 }}>
+          {data.lines.map((l, i) => <Txt key={i} numberOfLines={!inline ? undefined : i < data.lines.length - 1 ? 1 : 2} size={14} weight="medium" color={t.bg}>{l}</Txt>)}
         </View>
         {long && (
           <View style={styles.actions}>

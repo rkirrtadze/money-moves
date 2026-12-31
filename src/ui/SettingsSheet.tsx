@@ -1,6 +1,6 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
 import { clock, dayTitle, monthName, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
@@ -10,7 +10,7 @@ import { deleteKey, saveKey } from '../key';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 import { Press, Rise } from './motion';
-import { Sheet, useSheet } from './Sheet';
+import { Sheet, SheetScroll, useSheet } from './Sheet';
 import { font, useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
@@ -19,8 +19,9 @@ export type SettingsPage = 'voice' | 'sms' | 'backup';
 const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
 
 const AFTER_BUTTON = [
+  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Automation*. *Confirm Before Run* გამორთული უნდა იყოს.',
+  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული უნდა იყოს.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
@@ -28,8 +29,8 @@ const AFTER_BUTTON = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე GEL.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Automation* ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*. ხელით აწყობილი მხოლოდ ლარიან SMS-ებს გადმოსცემს.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
@@ -66,8 +67,8 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, today, 
   const [page, setPage] = useState(start);
   return (
     <Sheet title={page ? TITLES[page] : 'პარამეტრები'} name="პარამეტრები" sheet={sheet} full={page === 'voice' || page === 'sms'} onBack={page ? () => setPage(null) : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 1 }}>
-        <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={styles.page}>
+      <SheetScroll style={{ flexGrow: 0, flexShrink: 1 }}>
+        <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={[styles.page, page && styles.inner]}>
           {page === null && (
             <>
               <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
@@ -92,7 +93,7 @@ export function SettingsSheet({ start, apiKey, month, count, monthCount, today, 
             </>
           )}
         </Rise>
-      </ScrollView>
+      </SheetScroll>
     </Sheet>
   );
 }
@@ -285,7 +286,9 @@ function Field({ wrong, ...rest }: ComponentProps<typeof TextInput> & { wrong?: 
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 14, paddingBottom: 12 },
+  page: { gap: 14 },
+  // შიდა გვერდი ტექსტით იწყება და თავის ღილაკებს არ უნდა ეკვროდეს
+  inner: { paddingTop: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
   circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },

@@ -30,9 +30,23 @@ const INPUT = [
   'WFRichTextContentItem', 'WFSafariWebPageContentItem', 'WFStringContentItem', 'WFURLContentItem',
 ];
 
+const CODES = ['GEL', ...CURRENCIES].join('|');
+/** თანხა ვალუტით, „GEL20.00“ ან „20.00 USD“: რიცხვის გარეშე „try“ და „all“ ჩვეულებრივი სიტყვებია */
+export const MONEY_PATTERN = String.raw`(?i)(?<!\p{L})(?:${CODES})\s?\d|\d\s?(?:${CODES})(?!\p{L})`;
+
+const MATCH = '3F7C52A8-9D14-4E6B-A2C7-61B80D5E93F4';
+const IF = 'C81D06B5-47AF-4B29-8E53-F2096A7DC41E';
+
+/** SMS-ის ტექსტი */
+const SMS: Plist = {
+  WFSerializationType: 'WFTextTokenString',
+  Value: { string: '\uFFFC', attachmentsByRange: { '{0, 1}': { Type: 'ExtensionInput' } } },
+};
+
 /**
- * მზა Shortcut: როცა SMS-ში რომელიმე ვალუტის კოდია, ტექსტი „SMS-ის ჩაწერას“ გადაეცემა.
- * ტრიგერი ერთია, ამიტომ ერთი გადამრთველი აქვს და SMS-ს ერთხელ გადასცემს. ზედმეტს SaveSmsIntent.swift თავად გამოტოვებს.
+ * მზა Shortcut: Match Text ტექსტში ვალუტიან თანხას ეძებს და SMS „SMS-ის ჩაწერას“ მხოლოდ მაშინ გადაეცემა, თუ იპოვა.
+ * კოდებსა და პირად მიმოწერას აპი ვერ ხედავს: ისინი Shortcut-ში ჩერდება.
+ * ტრიგერის ფილტრი ცარიელი ვერ იქნება და iPhone მხოლოდ ერთ „Message contains“-ს იღებს, ამიტომ იქ წერტილია და ვალუტებს მოქმედება ამოწმებს.
  */
 export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
   return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0">${toXml({
@@ -54,28 +68,43 @@ export function buildShortcut({ bundleId, teamId }: AppIdentity): string {
           WFSerializationType: 'WFContentPredicateTableTemplate',
           Value: {
             WFContentPredicateBoundedDate: false,
-            // 0 — Any: ერთი დამთხვევაც საკმარისია, 1 — All
-            WFActionParameterFilterPrefix: 0,
-            WFActionParameterFilterTemplates: ['GEL', ...CURRENCIES].map((code, i) => (
-              { Operator: 1, Property: 'Message', Removable: i > 0, Values: { Text: code } })),
+            WFActionParameterFilterPrefix: 1,
+            WFActionParameterFilterTemplates: [{ Operator: 1, Property: 'Message', Removable: false, Values: { Text: '.' } }],
           },
         },
       },
     }],
-    WFWorkflowActions: [{
-      WFWorkflowActionIdentifier: `${bundleId}.SaveSmsIntent`,
-      WFWorkflowActionParameters: {
-        UUID: 'A4E1B7C3-52D6-4F0E-8E19-7B6F2C9D1A40',
-        ShowWhenRun: false,
-        AppIntentDescriptor: { AppIntentIdentifier: 'SaveSmsIntent', BundleIdentifier: bundleId, Name: 'MoneyMoves', TeamIdentifier: teamId },
-        text: {
-          WFSerializationType: 'WFTextTokenString',
-          Value: {
-            string: '\uFFFC',
-            attachmentsByRange: { '{0, 1}': { Type: 'ExtensionInput' } },
+    WFWorkflowActions: [
+      {
+        WFWorkflowActionIdentifier: 'is.workflow.actions.text.match',
+        WFWorkflowActionParameters: { UUID: MATCH, WFMatchTextPattern: MONEY_PATTERN, WFMatchTextCaseSensitive: false, text: SMS },
+      },
+      {
+        WFWorkflowActionIdentifier: 'is.workflow.actions.conditional',
+        WFWorkflowActionParameters: {
+          GroupingIdentifier: IF,
+          WFControlFlowMode: 0,
+          // 100 = „has any value“
+          WFCondition: 100,
+          WFInput: {
+            Type: 'Variable',
+            Variable: { WFSerializationType: 'WFTextTokenAttachment', Value: { Type: 'ActionOutput', OutputName: 'Matches', OutputUUID: MATCH } },
           },
         },
       },
-    }],
+      {
+        WFWorkflowActionIdentifier: `${bundleId}.SaveSmsIntent`,
+        WFWorkflowActionParameters: {
+          UUID: 'A4E1B7C3-52D6-4F0E-8E19-7B6F2C9D1A40',
+          ShowWhenRun: false,
+          AppIntentDescriptor: { AppIntentIdentifier: 'SaveSmsIntent', BundleIdentifier: bundleId, Name: 'MoneyMoves', TeamIdentifier: teamId },
+          text: SMS,
+        },
+      },
+      {
+        WFWorkflowActionIdentifier: 'is.workflow.actions.conditional',
+        WFWorkflowActionParameters: { GroupingIdentifier: IF, WFControlFlowMode: 2 },
+      },
+    ],
   })}</plist>`;
 }

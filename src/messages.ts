@@ -19,7 +19,7 @@ export function skippedLine(skipped: SmsResult['skipped']): string {
 
 const total = (list: Expense[]) => money(list.reduce((s, e) => s + e.amount, 0));
 
-/** SMS-ების ჩასმის შედეგი: ბევრ ჩანაწერს ცალ-ცალკე აღარ ჩამოვთვლით. */
+/** ჩაწერის შედეგი: ბევრ ჩანაწერს ცალ-ცალკე აღარ ჩამოვთვლით. */
 export function smsLines(added: Expense[], seen: number, skipped: SmsResult['skipped'], strange = 0): string[] {
   const incomes = added.filter(isIncome);
   const spent = added.filter((e) => !isIncome(e));

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ const FOLD_MS = 340;
 /** თავის სიმაღლე: მის ქვეშ იწყება შიგთავსი */
 export const SHEET_HEAD = 68;
 export const sheetTop = (insetTop: number) => Math.max(28, insetTop + 8);
+const sheetBottom = (insetBottom: number) => Math.max(16, insetBottom);
 
 export type SheetState = {
   up: SharedValue<number>;
@@ -54,8 +55,8 @@ export function useSheet(onClosed: () => void, from: Rect | null = null): SheetS
   };
 }
 
-/** შიგთავსი ჩნდება, როცა ფანჯარა თითქმის გაშლილია */
-export function useAppear({ grown }: SheetState, start = 0.55) {
+/** შიგთავსი ჩნდება, როცა ფანჯარა თითქმის გაშლილია: მანამდე მასზე რიგის ნაწილები გადაფრინდებოდა */
+export function useAppear({ grown }: SheetState, start = 0.85) {
   return useAnimatedStyle(() => {
     const p = Math.max(0, Math.min(1, (grown.get() - start) / (1 - start)));
     return { opacity: p, transform: [{ translateY: 14 * (1 - p) }] };
@@ -103,14 +104,14 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
   const padding = sheetTop(insets.top);
   const above = from ? Math.max(0, from.y - padding) : 0;
   const under = from ? Math.max(0, screen.height - from.y - from.height) : 0;
-  const outer = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.get() * 8), transform: [{ translateY: drag.get() }, { translateY: `${(1 - up.get()) * 104}%` }, { translateY: above * (1 - grown.get()) }] }));
+  const outer = useAnimatedStyle(() => ({ opacity: Math.min(1, grown.get() * 24), transform: [{ translateY: drag.get() }, { translateY: `${(1 - up.get()) * 104}%` }, { translateY: above * (1 - grown.get()) }] }));
   const inner = useAnimatedStyle(() => ({
     borderBottomLeftRadius: 32 * (1 - grown.get()), borderBottomRightRadius: 32 * (1 - grown.get()),
     transform: [{ translateY: -(above + under) * (1 - grown.get()) }],
   }));
   const content = useAnimatedStyle(() => ({ transform: [{ translateY: under * (1 - grown.get()) }] }));
   const appear = useAppear(sheet, 0.4);
-  const face = [styles.sheet, { backgroundColor: t.bg, paddingBottom: Math.max(16, insets.bottom) }];
+  const face = [styles.sheet, { backgroundColor: t.bg, paddingBottom: sheetBottom(insets.bottom) }];
   const body = (
     <>
       <GestureDetector gesture={pull}>
@@ -154,6 +155,20 @@ export function Sheet({ title, name, sheet, full, covered, onBack, children }: {
         )}
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+/** ფანჯრის გრძელი შიგთავსი ეკრანის ქვედა კიდემდე სრიალებს და ღილაკების ზოლის თავზე არ იჭრება. */
+export function SheetScroll({ style, contentContainerStyle, ...rest }: ScrollViewProps) {
+  const bottom = sheetBottom(useSafeAreaInsets().bottom);
+  return (
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={[style, { marginBottom: -bottom }]}
+      contentContainerStyle={[contentContainerStyle, { paddingBottom: bottom + 12 }]}
+      {...rest}
+    />
   );
 }
 

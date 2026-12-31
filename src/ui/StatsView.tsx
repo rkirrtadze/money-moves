@@ -1,13 +1,18 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { monthName, monthOf, WEEKDAYS } from '../dates';
 import { faceLabel, type Face } from '../faces';
 import { formatAmount, money } from '../money';
 import { monthStats } from '../stats';
 import type { Summary } from '../summary';
+import { skyHeight } from './DiaryHead';
 import { FaceCircle, FaceIcon } from './Face';
+import { Fade } from './Fade';
 import { MonthLine } from './MonthLine';
 import { Grow, Press, Rise } from './motion';
+import { Sky } from './Sky';
 import { barColor, useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
@@ -15,7 +20,9 @@ import { Txt } from './Txt';
 const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 const round = (tetri: number) => money(Math.round(tetri / 100) * 100);
 
-export function StatsView({ today, summary, top, bottom, height }: { today: string; summary: Summary; top: number; bottom: number; height: number }) {
+export function StatsView({ today, summary, top, bottom, height, width, skyHide }: {
+  today: string; summary: Summary; top: number; bottom: number; height: number; width: number; skyHide: SharedValue<number>;
+}) {
   const t = useTheme();
   const { month, prevMonth, isCurrent, perDay, out } = summary;
   const s = useMemo(() => monthStats(out.items, month, today), [out.items, month, today]);
@@ -23,10 +30,17 @@ export function StatsView({ today, summary, top, bottom, height }: { today: stri
   // განყოფილების დიაგრამები მაშინ იზრდება, როცა ეკრანზე ჩნდება
   const [seen, setSeen] = useState(height);
   const reach = useRef(height);
-  const onScroll = (y: number) => {
+  const show = (y: number) => {
     reach.current = Math.max(reach.current, y + height);
     if (reach.current - seen > 40) setSeen(reach.current);
   };
+
+  const onScroll = useAnimatedScrollHandler((e) => {
+    skyHide.set(Math.max(0, Math.min(1, e.contentOffset.y / 60)));
+    scheduleOnRN(show, e.contentOffset.y);
+  });
+  // ზედა ღილაკების უკან შავი ზოლი არ არის: ასქროლილ შიგთავსს იგივე ცა ფარავს
+  const veil = useAnimatedStyle(() => ({ opacity: skyHide.get() }));
 
   if (!out.items.length) {
     return (
@@ -41,60 +55,67 @@ export function StatsView({ today, summary, top, bottom, height }: { today: stri
   const max = Math.max(...out.faces.map((f) => Math.max(f.total, f.prev)));
   const compared = out.prev > 0;
   return (
-    <ScrollView
-      onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}
-      scrollEventThrottle={32}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.content, { paddingTop: top + 70, paddingBottom: bottom + 130 }]}
-    >
-      <Hero key={month} summary={summary} />
-
-      <Section title="თვე მოკლედ" seen={seen}>
-        {() => (
-          <View style={styles.tiles}>
-            <Tile face="telecom" order={0} value={round(perDay)} label="დღეში საშუალოდ" />
-            <Tile face="clothes" order={1} value={round(s.biggest!.amount)} label={`ყველაზე დიდი: ${s.biggest!.name}`} />
-            <Tile face="market" order={2} value={String(out.items.length)} label="ხარჯის ჩანაწერი" />
-            <Tile face="fun" order={3} value={String(s.freeDays)} label="დღე ხარჯის გარეშე" />
-          </View>
-        )}
-      </Section>
-
-      <Section
-        title={compared ? 'წინა თვესთან შედარებით' : 'კატეგორიები'}
-        note={compared ? `ფერადი ზოლი ${monthName(month)}ა, ნაცრისფერი ${monthName(prevMonth)}${isCurrent ? `, 1–${Number(today.slice(8))} რიცხვი` : ''}.` : undefined}
-        seen={seen}
+    <View style={{ flex: 1 }}>
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, { paddingTop: top + 70, paddingBottom: bottom + 130 }]}
       >
-        {(play) => out.faces.map((f, i) => (
-          <View key={f.face} accessible accessibilityLabel={`${faceLabel(f.face)}, ${money(f.total)}${compared ? `, წინა თვეში ${money(f.prev)}` : ''}`} style={styles.line}>
-            <FaceCircle face={f.face} />
-            <View style={{ flex: 1 }}>
-              <View style={styles.names}>
-                <Txt weight="semibold" numberOfLines={1} style={{ flex: 1 }}>{faceLabel(f.face)}</Txt>
-                <Txt weight="semibold">{money(f.total)}</Txt>
+        <Hero key={month} summary={summary} />
+
+        <Section title="თვე მოკლედ" seen={seen}>
+          {() => (
+            <View style={styles.tiles}>
+              <Tile face="telecom" order={0} value={round(perDay)} label="დღეში საშუალოდ" />
+              <Tile face="clothes" order={1} value={round(s.biggest!.amount)} label={`ყველაზე დიდი: ${s.biggest!.name}`} />
+              <Tile face="market" order={2} value={String(out.items.length)} label="ხარჯის ჩანაწერი" />
+              <Tile face="fun" order={3} value={String(s.freeDays)} label="დღე ხარჯის გარეშე" />
+            </View>
+          )}
+        </Section>
+
+        <Section
+          title={compared ? 'წინა თვესთან შედარებით' : 'კატეგორიები'}
+          note={compared ? `ფერადი ზოლი ${monthName(month)}ა, ნაცრისფერი ${monthName(prevMonth)}${isCurrent ? `, 1–${Number(today.slice(8))} რიცხვი` : ''}.` : undefined}
+          seen={seen}
+        >
+          {(play) => out.faces.map((f, i) => (
+            <View key={f.face} accessible accessibilityLabel={`${faceLabel(f.face)}, ${money(f.total)}${compared ? `, წინა თვეში ${money(f.prev)}` : ''}`} style={styles.line}>
+              <FaceCircle face={f.face} />
+              <View style={{ flex: 1 }}>
+                <View style={styles.names}>
+                  <Txt weight="semibold" numberOfLines={1} style={{ flex: 1 }}>{faceLabel(f.face)}</Txt>
+                  <Txt weight="semibold">{money(f.total)}</Txt>
+                </View>
+                <Grow axis="x" play={play} delay={i * 50} style={[styles.bar, { width: `${Math.max(3, (f.total / max) * 100)}%`, backgroundColor: barColor(f.face) }]} />
+                {f.prev > 0 && <Grow axis="x" play={play} delay={60 + i * 50} style={[styles.prev, { width: `${(f.prev / max) * 100}%`, backgroundColor: t.dash }]} />}
               </View>
-              <Grow axis="x" play={play} delay={i * 50} style={[styles.bar, { width: `${Math.max(3, (f.total / max) * 100)}%`, backgroundColor: barColor(f.face) }]} />
-              {f.prev > 0 && <Grow axis="x" play={play} delay={60 + i * 50} style={[styles.prev, { width: `${(f.prev / max) * 100}%`, backgroundColor: t.dash }]} />}
             </View>
-          </View>
-        ))}
-      </Section>
+          ))}
+        </Section>
 
-      <Weekdays key={`${month}-days`} values={s.weekdays} seen={seen} />
+        <Weekdays key={`${month}-days`} values={s.weekdays} seen={seen} />
 
-      <Section title="სად იხარჯება ყველაზე მეტი" seen={seen}>
-        {() => s.places.map((p) => (
-          <View key={p.name} accessible style={styles.place}>
-            <FaceCircle face={p.face} />
-            <View style={{ flex: 1 }}>
-              <Txt size={13} color={t.soft}>{p.count === 1 ? 'ერთხელ' : `${p.count}-ჯერ, საშუალოდ ${round(p.total / p.count)}`}</Txt>
-              <Txt size={17} weight="semibold" numberOfLines={1}>{p.name}</Txt>
+        <Section title="სად იხარჯება ყველაზე მეტი" seen={seen}>
+          {() => s.places.map((p) => (
+            <View key={p.name} accessible style={styles.place}>
+              <FaceCircle face={p.face} />
+              <View style={{ flex: 1 }}>
+                <Txt size={13} color={t.soft}>{p.count === 1 ? 'ერთხელ' : `${p.count}-ჯერ, საშუალოდ ${round(p.total / p.count)}`}</Txt>
+                <Txt size={17} weight="semibold" numberOfLines={1}>{p.name}</Txt>
+              </View>
+              <View style={[styles.amount, { backgroundColor: t.fill }]}><Txt size={16} weight="semibold">{money(p.total)}</Txt></View>
             </View>
-            <View style={[styles.amount, { backgroundColor: t.fill }]}><Txt size={16} weight="semibold">{money(p.total)}</Txt></View>
-          </View>
-        ))}
-      </Section>
-    </ScrollView>
+          ))}
+        </Section>
+      </Animated.ScrollView>
+      <Animated.View style={[styles.veil, { height: top + 62, backgroundColor: t.bg }, veil]}>
+        <View style={styles.veilSky}><Sky width={width} height={skyHeight(top, height)} face={null} opening={false} /></View>
+        <Fade color={t.bg} from="bottom" solid={0} style={{ bottom: 0, height: '60%' }} />
+        <Fade color={t.bg} from="top" solid={0} style={{ top: '100%', height: 16 }} />
+      </Animated.View>
+    </View>
   );
 }
 
@@ -112,9 +133,9 @@ function Hero({ summary }: { summary: Summary }) {
   const [whole, cents] = formatAmount(value).split('.');
   return (
     <View>
-      <Txt color={t.soft}>{label}</Txt>
+      <Txt color={t.softOnSky}>{label}</Txt>
       <Txt size={40} weight="bold" style={{ letterSpacing: -0.8, lineHeight: 46 }}>
-        {whole}<Txt size={22} color={t.soft} style={{ letterSpacing: 0 }}>{cents ? `.${cents}` : ''} ₾</Txt>
+        {whole}<Txt size={22} color={t.softOnSky} style={{ letterSpacing: 0 }}>{cents ? `.${cents}` : ''} ₾</Txt>
       </Txt>
       <MonthLine summary={summary} onDay={setDay} />
     </View>
@@ -175,6 +196,8 @@ function Tile({ face, order, value, label }: { face: Face; order: number; value:
 }
 
 const styles = StyleSheet.create({
+  veil: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
+  veilSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   content: { paddingHorizontal: 16 },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

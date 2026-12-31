@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { monthIn, monthName } from '../dates';
 import { faceOf } from '../faces';
@@ -10,7 +10,7 @@ import { FaceCircle } from './Face';
 import { Icon } from './Icon';
 import { Grow, Press, Rise } from './motion';
 import { PeriodSwitch } from './PeriodSwitch';
-import { Sheet, useSheet } from './Sheet';
+import { Sheet, SheetScroll, useSheet } from './Sheet';
 import { barColor, useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
@@ -25,13 +25,13 @@ export function RecurringSheet({ recurring, today, onReview, onClose }: { recurr
   const item = recurring.list.find((r) => r.key === key);
   return (
     <Sheet full title={item ? '' : 'რეგულარული'} name="რეგულარული გადახდები" sheet={sheet} onBack={item ? () => { setBack(true); setKey(null); } : undefined}>
-      <ScrollView key={item?.key ?? 'list'} showsVerticalScrollIndicator={false} style={styles.body} contentContainerStyle={styles.content}>
+      <SheetScroll key={item?.key ?? 'list'} style={styles.body} contentContainerStyle={styles.content}>
         <Rise delay={item || back ? 0 : null} x={item ? 44 : -44} ms={380}>
           {item
             ? <Detail item={item} today={today} onPeriod={(period) => recurring.decide({ key: item.key, on: true, period })} onStop={() => { setBack(true); recurring.decide({ key: item.key, on: false, period: item.period }); }} />
             : <List recurring={recurring} today={today} onReview={onReview} onOpen={(r) => setKey(r.key)} />}
         </Rise>
-      </ScrollView>
+      </SheetScroll>
     </Sheet>
   );
 }
@@ -210,7 +210,7 @@ function Stripes() {
 
 const styles = StyleSheet.create({
   body: { marginHorizontal: -20 },
-  content: { paddingHorizontal: 20, paddingBottom: 20 },
+  content: { paddingHorizontal: 20 },
   found: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 24, paddingHorizontal: 18, marginTop: 6, marginBottom: 8 },
   bar: { flexDirection: 'row', gap: 3, height: 22, marginTop: 10 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginTop: 8 },
