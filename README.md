@@ -15,11 +15,13 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 
 <br />
 
-<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: the month's total, a column per category and the latest entries" />
+<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: spending and income of the month, a column per category and the latest entries" />
 &nbsp;
-<img src="docs/screenshots/voice-result.jpg" width="30%" alt="The voice screen after speaking: coffee 5 lari, petrol 60 lari" />
+<img src="docs/screenshots/voice-result.jpg" width="30%" alt="After speaking: coffee 5 lari and petrol 60 lari rise above the bottom bar" />
 &nbsp;
 <img src="docs/screenshots/statistics.jpg" width="30%" alt="Statistics: spending through the month compared with the previous one" />
+&nbsp;
+<img src="docs/screenshots/category.jpg" width="30%" alt="One category: its six months, the average and the entries of the picked month" />
 
 </div>
 
@@ -45,7 +47,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 | | Way in | What happens |
 | :-- | :-- | :-- |
-| 🎙️ **Voice** | Tap the microphone and talk | Several purchases in one sentence become separate entries, each with its amount and category |
+| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns into blue waves that follow your voice | Several purchases in one sentence become separate entries, each with its amount and category |
 | ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
 | 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice |
 
@@ -57,13 +59,16 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message at the top.
 - **Learns your categories**: change the category of a name once and the app remembers it.
 - **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
-- **Spending and income**: income is kept apart, so totals, columns and statistics are about spending only.
-- **Month against month**: a dashed outline on each column shows the same category in the previous month, over the same days.
+- **Spending and income**: both sums stand side by side on the home screen, and the silk behind the columns changes colour where they divide. Tap a sum to see only its side. Statistics are about spending only.
+- **Month against month**: a dashed outline on each column shows the same category in the whole previous month. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
+- **Week, month or year**: switch the period at the top; tap a day for its entries, a month to open it.
+- **Month-end forecast**: what is spent, the recurring payments still due and your usual pace add up to an estimate, with how much a day is left before last month's total. It waits for the 8th, or for enough entries.
+- **What changed**: which categories went above the previous month and which did not, with the number of purchases behind it.
+- **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
-- **Backup and CSV**: export a month or everything; a full backup is restored by pasting it back.
-- **A live home screen**: the glow behind the total follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
+- **A live home screen**: the glow behind the sums follows the time of day and the picked category, every icon has its own small act, and a row unfolds into its edit sheet.
 - **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
 
 </details>
@@ -72,7 +77,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The voice screen while listening" /><br /><sub><b>Listening</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The bottom bar turned into blue waves while listening" /><br /><sub><b>Listening</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/add.jpg" alt="Adding an entry by hand" /><br /><sub><b>Adding by hand</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/months.jpg" alt="Choosing a month from columns with totals" /><br /><sub><b>Choosing a month</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/diary-dark.jpg" alt="The diary in dark mode" /><br /><sub><b>Dark mode</b></sub></td>
@@ -125,7 +130,7 @@ npm run publish:phone           # after every change
 Then open `exp://u.expo.dev/<projectId>?channel-name=phone` on the phone. Expo Go opens a published project only for the account that owns it, so sign in there with the same one.
 
 > [!NOTE]
-> Expo Go keeps the published app's data apart from the one started from the computer. Make a backup in Settings and restore it in the other one.
+> Expo Go keeps the published app's data apart from the one started from the computer.
 
 ## Install it as a real app
 
@@ -187,7 +192,7 @@ In Expo Go, copy the messages and paste them together.
 
 | | Where it is |
 | :-- | :-- |
-| 📒 **The diary** | In SQLite on the phone. There is no account and no sync, so a backup is up to you |
+| 📒 **The diary** | In SQLite on the phone. There is no account, sync or backup yet: deleting the app deletes the diary |
 | 💬 **SMS text** | Read on the phone and not sent anywhere. What Shortcuts hands over is deleted once it is in the diary |
 | 🎙️ **Recordings** | Sent to Gemini with your own key, only to be turned into text |
 | 🏷️ **Unknown names** | A shop's name the app doesn't know goes to Gemini to choose a category; amounts and the diary don't |
@@ -200,7 +205,7 @@ In Expo Go, copy the messages and paste them together.
 flowchart TB
     UI["<b>src/ui</b><br/>screens, sheets, motion"]
     Hooks["<b>src/hooks</b><br/>state and actions"]
-    Logic["<b>src</b>: parser · summary · stats · backup<br/>plain functions, no React"]
+    Logic["<b>src</b>: parser · summary · stats<br/>plain functions, no React"]
     Data["<b>src/db</b><br/>SQLite and migrations"]
     AI["<b>src/speech · src/gemini</b><br/>recording and recognition"]
     UI --> Hooks
@@ -253,7 +258,7 @@ Three rules that keep old data safe:
 npm start            # Expo Go
 npm run web          # a quick look in the browser
 npm run check        # types, ESLint and all tests
-npm run test:logic   # parser, totals, statistics, backup, migrations
+npm run test:logic   # parser, totals, statistics, migrations
 npm run test:ui      # the screens
 ```
 

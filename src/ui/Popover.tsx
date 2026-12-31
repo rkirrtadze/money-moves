@@ -17,14 +17,16 @@ export function Popover({ item, total, prevMonth, x, top, width }: {
 }) {
   const t = useTheme();
   const right = x + COLUMN.width + GAP;
-  const fits = right + WIDTH < width - 8;
+  // მეორე სვეტს მარცხნივ ადგილი თითქმის არ აქვს, ამიტომ ბარათი იქ ჩნდება, სადაც მეტი ეტევა
+  const space = width - right - 8;
+  const fits = space >= Math.min(WIDTH, x - GAP - 8);
   return (
     <Rise
       delay={0}
       scale={0.7}
       ms={320}
       spring
-      style={[styles.card, { top, backgroundColor: t.raise, boxShadow: t.shadow, transformOrigin: fits ? 'left' : 'right' }, fits ? { left: right } : { right: width - x + GAP }]}
+      style={[styles.card, { top, maxWidth: Math.min(WIDTH, fits ? space : x - GAP - 8), backgroundColor: t.raise, boxShadow: t.shadow, transformOrigin: fits ? 'left' : 'right' }, fits ? { left: right } : { right: width - x + GAP }]}
     >
       <Txt tight size={13} color={t.soft}>{faceLabel(item.face)}</Txt>
       <Txt tight size={17} weight="bold">{money(item.total)}</Txt>
@@ -35,5 +37,5 @@ export function Popover({ item, total, prevMonth, x, top, width }: {
 }
 
 const styles = StyleSheet.create({
-  card: { position: 'absolute', zIndex: 5, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, maxWidth: WIDTH, pointerEvents: 'none' },
+  card: { position: 'absolute', zIndex: 5, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, pointerEvents: 'none' },
 });

@@ -9,7 +9,7 @@ import { Press } from './motion';
 import { useTheme } from './theme';
 import { Txt } from './Txt';
 
-/** ბარათი დღიურში: ჯერ უპასუხო რჩევები, მათ გარეშე კი რამდენი ჩამოიჭრება თვის ბოლომდე. */
+/** ბარათი დღიურში: ჯერ უპასუხო რჩევები, მათ გარეშე კი რამდენი ჩამოიჭრება თვის ბოლომდე. სიასთან ერთადერთი გზაა, ამიტომ თუ სია უკვე არის, ყოველთვის მას ხსნის. */
 export function RecurringCard({ recurring, today, onReview, onOpen }: { recurring: RecurringState; today: string; onReview: () => void; onOpen: () => void }) {
   const t = useTheme();
   const { suggestions, list, month } = recurring;
@@ -17,7 +17,7 @@ export function RecurringCard({ recurring, today, onReview, onOpen }: { recurrin
   const shown = asking ? suggestions : [...month.lost, ...month.soon, ...month.done, ...month.later];
   if (!shown.length) return null;
   return (
-    <Press onPress={asking ? onReview : onOpen} to={0.98} accessibilityRole="button" style={[styles.card, { backgroundColor: t.accentBg }]}>
+    <Press onPress={asking && !list.length ? onReview : onOpen} to={0.98} accessibilityRole="button" style={[styles.card, { backgroundColor: t.accentBg }]}>
       <View style={styles.faces} aria-hidden>
         {shown.slice(0, 3).map((r, i) => (
           <View key={r.key} style={[styles.face, { backgroundColor: t.accentBg, marginLeft: i ? -16 : 0 }]}><FaceCircle face={faceOf(r.last)} size={40} icon={23} /></View>

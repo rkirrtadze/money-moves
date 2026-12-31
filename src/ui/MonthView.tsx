@@ -26,6 +26,8 @@ export type DiaryRef = {
   aim: (e: Expense) => Promise<Point>;
   /** სვეტები თავში ბრუნდება */
   home: () => void;
+  /** სია თავში ადის */
+  top: () => void;
 };
 
 type Props = {
@@ -35,6 +37,7 @@ type Props = {
   /** ახალი კატეგორიები, რომელთა ხატულები ჯერ მოფრინავს: მათი სვეტი უკვე ელოდება */
   expected: Face[];
   landed: { face: Face; id: number } | null;
+  /** ეს ჩანართია გახსნილი: სტატუსის ზოლზე დაჭერა სიას თავში აბრუნებს */ active: boolean;
   stage: { width: number; height: number; left: number; top: number; bottom: number };
   pill: number;
   /** აპის გახსნა: სვეტები იზრდება, რიგები მიყოლებით ამოდის */
@@ -56,7 +59,7 @@ type Item = Entry & { order: number };
 /** ამაზე მეტი ჩანაწერი ერთად (ბევრი SMS, აღდგენა) მოძრაობის გარეშე ჩნდება */
 const FEW = 3;
 
-export function MonthView({ ref, today, summary, expected, landed, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
+export function MonthView({ ref, today, summary, expected, landed, active, stage, pill, opening, onOpen, recurring, onSmsSetup, skyHide, onFace }: Props) {
   const t = useTheme();
   const still = useReducedMotion();
   const { list, month } = summary;
@@ -73,7 +76,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
     const mine = (face === 'income' || face === 'salary') === (kind === 'in');
     if (mine && !columns.some((c) => c.face === face)) columns.push({ face, total: 0, prev: 0 });
   }
-  const size = headSize(stage.top, stage.height, columns.length > 0);
+  const size = headSize(stage.top, stage.height, columns.length > 0, summary.list.length > 0);
 
   // გახსნისას, სხვა თვეში და ფილტრის შეცვლისას რიგები მიყოლებით ამოდის; მერე გადასქროლილი უძრავია
   const [rise, setRise] = useState({ id: 0, on: opening });
@@ -151,8 +154,12 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
     },
     aim: async (e) => (isIncome(e) === (kind === 'in')
       ? { x: strip.current?.aim(faceOf(e)) ?? stage.width / 2, y: size.full - COLUMN.bottom - 52 }
-      : await where(incomeBadge, stage.left) ?? { x: stage.width / 2, y: stage.top + 198 }),
+      : await where(incomeBadge, stage.left) ?? { x: stage.width - 100, y: stage.top + 75 }),
     home: () => strip.current?.home(),
+    top: () => {
+      setPop(false);
+      flat.current?.scrollToOffset({ offset: 0, animated: !still });
+    },
   }));
 
   const select = (face: Face) => {
@@ -169,6 +176,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
         data={items}
         keyExtractor={(item) => item.key}
         onScroll={onScroll}
+        scrollsToTop={active}
         onScrollBeginDrag={() => setPop(false)}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -179,7 +187,6 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
         ListHeaderComponent={(
           <DiaryHead
             summary={summary}
-            today={today}
             kind={kind}
             columns={columns}
             size={size}
@@ -189,6 +196,7 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
             scroll={scroll}
             sky={skyHeight(stage.top, stage.height)}
             opening={opening}
+            active={active}
             selected={face}
             landed={landed}
             strip={strip}
@@ -199,21 +207,25 @@ export function MonthView({ ref, today, summary, expected, landed, stage, pill, 
           />
         )}
         ListEmptyComponent={(
-          <View style={styles.empty}>
-            <FaceIcon face="other" size={56} />
-            <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
-            <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
-            {onSmsSetup && (
-              <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
-                <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
-                <View style={{ flex: 1 }}>
-                  <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
-                  <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
-                </View>
-                <Icon name="chevron-right" size={18} color={t.soft} />
-              </Press>
-            )}
-          </View>
+          <>
+            {/* ახალი თვის პირველ დღეს ჩანაწერი ჯერ არ არის, ჩამოსაჭრელი კი უკვე ჩანს */}
+            {recurring}
+            <View style={styles.empty}>
+              <FaceIcon face="other" size={56} />
+              <Txt size={17} weight="semibold" style={{ marginTop: 10 }}>ამ თვეში ჩანაწერი არ არის</Txt>
+              <Txt color={t.soft} style={{ textAlign: 'center' }}>დააჭირე მიკროფონს და თქვი, მაგალითად: „გუშინ ბენზინი სამოცი ლარი“. ან „+“-ით დაწერე.</Txt>
+              {onSmsSetup && (
+                <Press onPress={onSmsSetup} accessibilityRole="button" style={[styles.setup, { backgroundColor: t.fill }]}>
+                  <View style={styles.circle}><Tint face="utilities" radius={24} /><Icon name="clipboard-paste" /></View>
+                  <View style={{ flex: 1 }}>
+                    <Txt size={16} weight="semibold">SMS-ები თავად ჩაიწეროს</Txt>
+                    <Txt size={14} color={t.soft}>ერთხელ დააყენე Shortcut</Txt>
+                  </View>
+                  <Icon name="chevron-right" size={18} color={t.soft} />
+                </Press>
+              )}
+            </View>
+          </>
         )}
         renderItem={({ item }) => {
           const content = 'card' in item ? item.card : 'day' in item ? (

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { formatAmount } from '../money';
 import { useTheme } from './theme';
@@ -9,17 +9,16 @@ const ROLL = Easing.bezier(0.2, 0.9, 0.25, 1);
 /** ცარიელი უჯრა იმ თანრიგისთვის, რომელიც წინა რიცხვს არ ჰქონდა */
 const STRIP = [' ', ...'0123456789'];
 
-/** თვის ჯამი: როცა იცვლება, ციფრები ტრიალდება. ადგილს ყოველთვის ნამდვილი ტექსტი იკავებს, მბრუნავი ციფრები მის ზემოთაა. */
-export function Total({ amount, income, opening, size, onWidth }: {
-  amount: number; income: boolean;
+/** თვის თანხა: როცა იცვლება, ციფრები ტრიალდება. ადგილს ყოველთვის ნამდვილი ტექსტი იკავებს, მბრუნავი ციფრები მის ზემოთაა. */
+export function Total({ amount, opening, size }: {
+  amount: number;
   /** აპის გახსნა: ნულიდან ითვლის */
   opening: boolean;
-  size: number; onWidth: (w: number) => void;
+  size: number;
 }) {
   const t = useTheme();
   const still = useReducedMotion();
-  const text = (income && amount > 0 ? '+' : '') + formatAmount(amount);
-  const [whole, cents] = text.split('.');
+  const [whole, cents] = formatAmount(amount).split('.');
   const [last, setLast] = useState({ whole, amount });
   const [roll, setRoll] = useState(opening && amount > 0 ? '' : null);
   if (last.amount !== amount || last.whole !== whole) {
@@ -32,20 +31,19 @@ export function Total({ amount, income, opening, size, onWidth }: {
     return () => clearTimeout(timer);
   }, [roll, whole]);
 
-  const color = income ? t.income : t.ink;
   const line = Math.round(size * 1.12);
   const style = { lineHeight: line, letterSpacing: -size * 0.025 };
   const from = (roll ?? '').padStart(whole.length);
   return (
-    <View style={styles.row} onLayout={(e: LayoutChangeEvent) => onWidth(e.nativeEvent.layout.width)}>
+    <View style={styles.row}>
       <View>
-        <Txt size={size} weight="bold" color={color} allowFontScaling={false} style={style}>
+        <Txt size={size} weight="bold" allowFontScaling={false} style={style}>
           <Text style={roll !== null && !still && { color: 'transparent' }}>{whole}</Text>
         </Txt>
         {roll !== null && !still && (
           <View key={`${roll}-${whole}`} style={styles.digits} aria-hidden>
             {[...whole].map((c, i) => {
-              const cell = { size, weight: 'bold' as const, color, allowFontScaling: false };
+              const cell = { size, weight: 'bold' as const, allowFontScaling: false };
               if (!/\d/.test(c)) return <Txt key={i} {...cell} style={style}>{c}</Txt>;
               return (
                 <Digit key={i} from={/\d/.test(from.at(i - whole.length) ?? '') ? Number(from.at(i - whole.length)) : -1} to={Number(c)} ms={700 + i * 110} line={line}>

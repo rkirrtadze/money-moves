@@ -1,21 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatAmount, parseAmount } from '../src/money.ts';
-import { comparison, groupByDay, monthSummary, monthTotals, toCSV } from '../src/summary.ts';
+import { comparison, groupByDay, monthSummary, monthTotals } from '../src/summary.ts';
 import type { Expense } from '../src/types.ts';
 
 const e = (date: string, amount: number, name = 'ყავა'): Expense => ({ id: date + amount, name, amount, category: 'cafe', date, createdAt: amount });
 
-test('მიმდინარე თვე წინა თვის იმავე რიცხვამდე დარდება', () => {
+test('თვე მთლიან წინა თვეს დარდება', () => {
   const all = [e('2026-12-01', 100), e('2026-11-10', 200), e('2026-11-28', 400)];
-  assert.equal(monthSummary(all, '2026-12', '2026-12-23').out.prev, 200);
+  assert.equal(monthSummary(all, '2026-12', '2026-12-23').out.prev, 600);
   assert.equal(monthSummary(all, '2026-12', '2027-01-05').out.prev, 600);
   assert.equal(monthSummary([e('2025-12-31', 700)], '2026-01', '2026-02-01').out.prev, 700);
-});
-
-test('CSV', () => {
-  assert.equal(toCSV([e('2026-12-02', 550, 'პური, ყველი'), e('2026-12-01', 6000, '=1+1')]),
-    "თარიღი,დასახელება,თანხა,კატეგორია\n2026-12-01,'=1+1,60.00,კაფე და რესტორანი\n2026-12-02,\"პური, ყველი\",5.50,კაფე და რესტორანი");
 });
 
 test('თანხის ფორმატი', () => {
@@ -28,23 +23,23 @@ test('დღიური საშუალო, კატეგორიის �
   const all = [e('2026-12-01', 2300), e('2026-11-10', 200), e('2026-11-28', 400), e('2026-08-02', 100)];
   const s = monthSummary(all, '2026-12', '2026-12-23');
   assert.equal(s.perDay, 100);
-  assert.equal(s.out.faces[0].prev, 200);
+  assert.equal(s.out.faces[0].prev, 600);
   assert.deepEqual(monthTotals(all, '2026-12-23').map((b) => [b.month, b.total]), [['2026-08', 100], ['2026-09', 0], ['2026-10', 0], ['2026-11', 600], ['2026-12', 2300]]);
   assert.equal(monthSummary(all, '2026-11', '2026-12-23').perDay, 20);
   assert.equal(s.line.length, 23);
   assert.equal(s.line[22], 2300);
   assert.deepEqual([s.prevLine.length, s.prevLine[9], s.prevLine[29]], [30, 200, 600]);
   // კატეგორია, რომელიც ამ თვეში აღარ არის, შედარებაში მაინც ჩანს
-  assert.deepEqual(monthSummary([e('2026-11-02', 500)], '2026-12', '2026-12-23').out.faces, [{ face: 'cafe', total: 0, prev: 500, count: 0 }]);
+  assert.deepEqual(monthSummary([e('2026-11-02', 500)], '2026-12', '2026-12-23').out.faces, [{ face: 'cafe', total: 0, prev: 500, count: 0, prevCount: 1 }]);
   assert.deepEqual(monthTotals([], '2026-01-05').map((b) => b.month), ['2025-12', '2026-01']);
 });
 
 test('შედარების ტექსტი', () => {
-  const text = (list: Expense[], month: string, today: string) => comparison(monthSummary(list, month, today), 'out', today)?.text.replaceAll('\u00A0', ' ');
+  const text = (list: Expense[], month: string, today: string) => ((s) => comparison({ ...s, ...s.out })?.text)(monthSummary(list, month, today))?.replaceAll('\u00A0', ' ');
   const all = [e('2026-12-01', 300), e('2026-11-01', 200)];
-  assert.equal(text(all, '2026-12', '2026-12-24'), '1 ₾-ით მეტი, ვიდრე 1–24 ნოემბერს');
-  assert.equal(text(all, '2026-12', '2027-01-02'), '1 ₾-ით მეტი, ვიდრე ნოემბერში');
-  assert.equal(text([e('2026-12-01', 200), all[1]], '2026-12', '2026-12-01'), 'იმდენივე, რამდენიც 1 ნოემბერს');
+  assert.equal(text(all, '2026-12', '2026-12-24'), 'ნოემბერში სულ 2 ₾');
+  assert.equal(text(all, '2026-12', '2027-01-02'), 'ნოემბერზე 1 ₾-ით მეტი');
+  assert.equal(text([e('2026-12-01', 200), all[1]], '2026-12', '2027-01-01'), 'იმდენივე, რამდენიც ნოემბერში');
   assert.equal(text([all[0]], '2026-12', '2026-12-24'), undefined);
 });
 

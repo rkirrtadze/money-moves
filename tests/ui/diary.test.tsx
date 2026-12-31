@@ -40,7 +40,7 @@ test('ტექსტი ორ ხარჯად იწერება, ფა
   await type('ყავა 5 და ტაქსი 12');
   expect(saved()).toEqual([['ყავა', 500, 'cafe'], ['ტაქსი', 1200, 'transport']]);
   expect(screen.queryByLabelText(NAME)).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 17/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 17/)).toBeTruthy();
   await fireEvent.press(screen.getByText('გაუქმება'));
   expect(saved()).toEqual([]);
 });
@@ -91,6 +91,110 @@ test('სტატისტიკა', async () => {
   expect(screen.getByLabelText(/^ხუთშაბათი, საშუალოდ 5/)).toBeTruthy();
 });
 
+test('ჩანართზე დაბრუნებისას გვერდი ისეთივეა, როგორიც დატოვე', async () => {
+  await type('ყავა 5 და ტაქსი 15');
+  const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
+  await fireEvent.press(screen.getByLabelText(/^ტრანსპორტი 15/));
+  await tab('სტატისტიკა');
+  await settle();
+  // დამალული დღიური ეკრანის წამკითხველს არ ხვდება
+  expect(screen.queryByText('1 ჩანაწერი, 75%')).toBeNull();
+  await fireEvent.press(screen.getByRole('radio', { name: 'წელი' }));
+  await tab('დღიური');
+  await settle();
+  expect(screen.queryByText('კატეგორიები')).toBeNull();
+  expect(screen.queryByText('ყავა')).toBeNull();
+  expect(screen.getByText('ტაქსი')).toBeTruthy();
+  await tab('სტატისტიკა');
+  await settle();
+  expect(screen.getByRole('radio', { name: 'წელი', checked: true })).toBeTruthy();
+
+  // ღია შიდა გვერდიდან დღიურზე გადასვლა მას ხურავს
+  await fireEvent.press(screen.getByLabelText(/^ტრანსპორტი, 15/));
+  await settle();
+  await tab('დღიური');
+  await settle();
+  await tab('სტატისტიკა');
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+});
+
+test('სტატისტიკიდან კატეგორიის გვერდი, გასწორება და უკან', async () => {
+  await type('ვახშამი 5 და ლანჩი 20 და ტაქსი 15');
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await fireEvent.press(screen.getByLabelText(/^კაფე და რესტორანი, 25/));
+  await settle();
+  expect(screen.getByText('საშუალოდ ერთი')).toBeTruthy();
+  expect(screen.getAllByText('დღეს, 24 დეკემბერი')).toHaveLength(2);
+  await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 0/));
+  expect(screen.getByText('ამ თვეში არ არის.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^დეკემბერი 2026, 25/));
+
+  // ჩანაწერი იქვე სწორდება და გვერდიც მაშინვე იცვლება
+  await fireEvent.press(screen.getAllByRole('button', { name: /ლანჩი/ }).pop()!);
+  await fireEvent.changeText(screen.getByLabelText(AMOUNT), '10');
+  await fireEvent.press(screen.getByText('შენახვა'));
+  await settle();
+  expect(screen.getByLabelText(/^დეკემბერი 2026, 15/)).toBeTruthy();
+
+  // გახსნილ ჩანართზე დაჭერა სტატისტიკაზე აბრუნებს
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await settle();
+  expect(screen.queryByText('საშუალოდ ერთი')).toBeNull();
+
+  await fireEvent.press(screen.getAllByRole('button', { name: /ერთხელ ტაქსი/ })[0]);
+  await settle();
+  expect(screen.getByRole('header', { name: 'ტაქსი' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+});
+
+test('სტატისტიკა: პროგნოზი, რა შეიცვალა, კვირა და წელი', async () => {
+  // ყოველ დღე 10 ლარი 1 ნოემბრიდან 24 დეკემბრამდე, დეკემბერში კი ერთი საჩუქარიც
+  const days = Array.from({ length: 54 }, (_, i) => ({ id: `d${i}`, name: 'ლანჩი', amount: 1000, category: 'cafe' as const, date: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), createdAt: i }));
+  db.saveExpenses([...days, { id: 'g', name: 'თაიგული', amount: 2500, category: 'gifts', date: '2026-12-22', createdAt: 99 }]);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  const stats = () => fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  await stats();
+  expect(screen.getByText('ნოემბერში სულ 300\u00A0₾')).toBeTruthy();
+
+  await fireEvent.press(screen.getByLabelText(/^თვის ბოლოს, ≈ 340/));
+  await settle();
+  expect(screen.getByText('უკვე დახარჯული')).toBeTruthy();
+  expect(screen.getByText(/რომ არ გადააჭარბო/)).toHaveTextContent('ნოემბერს რომ არ გადააჭარბო, დღეში 5\u00A0₾ გრჩება.');
+  await stats();
+  await settle();
+
+  await fireEvent.press(screen.getByLabelText(/^წინა თვის ჯამამდე, 35/));
+  await settle();
+  expect(screen.getByText('უკვე მეტია')).toBeTruthy();
+  expect(screen.getByText('ნოემბერში არ ყოფილა')).toBeTruthy();
+  // კატეგორია ამ გვერდის თავზე იხსნება, უკან კი ერთი ნაბიჯით ბრუნდება
+  await fireEvent.press(screen.getByText('ნოემბერში არ ყოფილა'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'საჩუქრები' })).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('უკან'));
+  await settle();
+  expect(screen.getByRole('header', { name: 'რა შეიცვალა' })).toBeTruthy();
+  await stats();
+  await settle();
+  expect(screen.queryByLabelText('უკან')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'კვირა' }));
+  expect(screen.getByText('21–27 დეკემბერი')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^სამშაბათი, 22 დეკემბერი, 35/));
+  expect(screen.getByText('თაიგული')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('წინა'));
+  expect(screen.getByText('14–20 დეკემბერი')).toBeTruthy();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'წელი' }));
+  await fireEvent.press(screen.getByLabelText(/^ნოემბერი 2026, 300/));
+  await fireEvent.press(screen.getByText('გახსენი ნოემბერი'));
+  expect(screen.getByLabelText('ნოემბერი, თვის არჩევა')).toBeTruthy();
+});
+
 test('თვის არჩევა', async () => {
   await type('ყავა 5');
   await fireEvent.press(screen.getByLabelText('დეკემბერი 2026, თვის არჩევა'));
@@ -130,19 +234,37 @@ test('ხმა: ნათქვამი იწერება, გაუქმ
   expect(saved()).toEqual([['ლუდი', 500, 'cafe']]);
   await settle();
   expect(screen.queryByLabelText('ჩაწერის დასრულება')).toBeNull();
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
 });
 
-test('ბუფერიდან ასლი აღდგება, მეორედ აღარ მეორდება', async () => {
-  jest.mocked(Clipboard.getStringAsync).mockResolvedValue('თარიღი,დასახელება,თანხა,კატეგორია,კოდი\n2026-12-20,პური,2.50,მარკეტი,');
-  await openAdd();
-  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
-  await waitFor(() => expect(saved()).toEqual([['პური', 250, 'market']]));
-  await settle();
-  await openAdd();
-  await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
-  await waitFor(() => expect(screen.getByText('უკვე იყო: 1')).toBeTruthy());
-  expect(saved()).toHaveLength(1);
+test('ხმა ზოლში: ვერ გაიგო, თავიდან ცდა, ლოდინში გათიშვა', async () => {
+  const cancel = jest.fn();
+  let cb: Parameters<typeof startSpeech>[0];
+  jest.mocked(startSpeech).mockImplementation(async (given) => { cb = given; return { stop: () => cb.onProcessing(), cancel, level: () => 0.5 }; });
+  await screen.unmount();
+  jest.mocked(SecureStore.getItem).mockReturnValue('key');
+  await render(<DiaryScreen />);
+  const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+
+  await fireEvent.press(screen.getByLabelText('ხმით ჩაწერა'));
+  await wait(2300);
+  expect(screen.getByText('0:02')).toBeTruthy();
+  await act(async () => cb.onFinal(''));
+  expect(screen.getByText('ვერ გავიგე. კიდევ სცადე.')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('კიდევ სცადე'));
+  await wait(300);
+  expect(screen.getByText('0:00')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('ჩაწერის დასრულება'));
+  expect(screen.getByText('ვწერ…')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('გაუქმება'));
+  await wait(1000);
+  expect(cancel).toHaveBeenCalled();
+  await act(async () => cb.onFinal('ყავა 5'));
+  expect(saved()).toEqual([]);
+  expect(screen.queryByText('ვწერ…')).toBeNull();
+  // ზოლი ისევ ჩვეულებრივია
+  await fireEvent.press(screen.getByRole('tab', { name: 'სტატისტიკა' }));
+  expect(screen.getByRole('tab', { name: 'სტატისტიკა', selected: true })).toBeTruthy();
 });
 
 test('შეტყობინება თავისით ქრება, მიკროფონი გასაღების გარეშე პარამეტრებს ხსნის', async () => {
@@ -164,12 +286,12 @@ test('შემოსავალი ჯამს არ ცვლის, სი
   await fireEvent.changeText(screen.getByLabelText(AMOUNT), '1200');
   await submit();
   expect(saved()).toContainEqual(['ხელფასი', 120000, 'income']);
-  expect(screen.getByLabelText(/^დეკემბრის ხარჯი 5/)).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText(/^შემოსავალი \+1/));
+  expect(screen.getByLabelText(/^დეკემბრის გასავალი 5/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის შემოსავალი 1/));
   expect(screen.queryByText('ყავა')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
   expect(screen.queryByText('ხელფასი')).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^ხარჯი −5/));
+  await fireEvent.press(screen.getByLabelText(/^დეკემბრის გასავალი 5/));
 
   await fireEvent.press(screen.getByText('ხელფასი'));
   await fireEvent.press(screen.getByRole('radio', { name: 'ხარჯი' }));
@@ -288,6 +410,29 @@ test('რეგულარული: აპი პოულობს, კით
   await settle();
   expect(db.loadDecisions()).toEqual([{ key: 'magti|', on: false, period: 'month' }]);
   expect(screen.queryByText('უკვე გადახდილი')).toBeNull();
+});
+
+test('რეგულარული ახალ თვეში პირველივე ჩანაწერამდე ჩანს', async () => {
+  db.saveExpenses([{ id: 'n1', name: 'Magti', amount: 4500, category: 'telecom', date: '2026-11-28', createdAt: 1 }]);
+  db.saveDecision({ key: 'magti|', on: true, period: 'month' });
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  expect(screen.getByText('ამ თვეში ჩანაწერი არ არის')).toBeTruthy();
+  await fireEvent.press(screen.getByText('კიდევ ჩამოიჭრება 45\u00A0₾'));
+  expect(screen.getByLabelText('რეგულარული გადახდები')).toBeTruthy();
+});
+
+test('პარამეტრებში ჩანს, რა მუშაობს', async () => {
+  const state = (title: RegExp) => screen.getByRole('button', { name: title }).props.accessibilityValue.text;
+  await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['არ არის ჩართული', 'არ არის ჩართული']);
+  await screen.unmount();
+  jest.mocked(SecureStore.getItem).mockReturnValue('key');
+  db.saveLastSms(new Date(2026, 11, 24, 9, 5).getTime());
+  await render(<DiaryScreen />);
+  await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+  expect([state(/^ხმა და AI/), state(/^ბანკის SMS/)]).toEqual(['ჩართულია', 'ჩართულია']);
+  expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
 });
 
 test('რეგულარული ხელით: ჩანაწერიდან ირთვება და ითიშება', async () => {

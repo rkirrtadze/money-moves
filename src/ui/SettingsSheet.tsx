@@ -1,12 +1,14 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
-import { clock, dayTitle, monthName, toISO } from '../dates';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { addDays, clock, dayTitle, toISO } from '../dates';
 import * as db from '../db';
 import type { Face } from '../faces';
 import { checkKey, GeminiError } from '../gemini';
 import { appIdentity, installShortcut } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
+import { shortDate } from '../recurring';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 import { Press, Rise } from './motion';
@@ -15,8 +17,8 @@ import { font, useTheme } from './theme';
 import { Tint } from './Tint';
 import { Txt } from './Txt';
 
-export type SettingsPage = 'voice' | 'sms' | 'backup';
-const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები', backup: 'სარეზერვო ასლი' };
+export type SettingsPage = 'voice' | 'sms';
+const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები' };
 
 const AFTER_BUTTON = [
   'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
@@ -45,53 +47,35 @@ type Props = {
   /** პირდაპირ რომელ გვერდზე გაიხსნას; null — მთავარ სიაზე */
   start: SettingsPage | null;
   apiKey: string | null;
-  month: string;
-  /** რამდენი ჩანაწერია სულ და ამ თვეში */
-  count: number;
-  monthCount: number;
   today: string;
   /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
   lastSms: number | null;
-  /** რამდენი რეგულარული გადახდაა */
-  recurring: number;
-  onRecurring: () => void;
   onKey: (key: string | null) => void;
-  onCSV: () => Promise<void>;
-  onBackup: () => Promise<void>;
-  onRestore: () => Promise<void>;
   onClose: () => void;
 };
 
-export function SettingsSheet({ start, apiKey, month, count, monthCount, today, lastSms, recurring, onRecurring, onKey, onCSV, onBackup, onRestore, onClose }: Props) {
+/** მოკლედ, რომ ნიშნის გვერდით ერთ ხაზზე ეტეოდეს: „დღეს, 13:20“, „20 დეკ, 13:20“ */
+function when(at: Date, today: string) {
+  const day = toISO(at);
+  return `${day === today ? 'დღეს' : day === addDays(today, -1) ? 'გუშინ' : shortDate(day)}, ${clock(at)}`;
+}
+
+export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
+  const last = lastSms === null ? null : when(new Date(lastSms), today);
   return (
-    <Sheet title={page ? TITLES[page] : 'პარამეტრები'} name="პარამეტრები" sheet={sheet} full={page === 'voice' || page === 'sms'} onBack={page ? () => setPage(null) : undefined}>
+    <Sheet title={page ? TITLES[page] : 'პარამეტრები'} name="პარამეტრები" sheet={sheet} full={page !== null} onBack={page ? () => setPage(null) : undefined}>
       <SheetScroll style={{ flexGrow: 0, flexShrink: 1 }}>
         <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={[styles.page, page && styles.inner]}>
           {page === null && (
             <>
-              <Option face="telecom" icon="mic" title={TITLES.voice} note={apiKey ? 'Gemini-ს გასაღები შენახულია' : 'გასაღები ჯერ არ არის'} onPress={() => setPage('voice')} />
-              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note="შენი სახელი და ავტომატური ჩაწერა" onPress={() => setPage('sms')} />
-              <Option face="fun" icon="repeat" title="რეგულარული გადახდები" note={recurring ? `${recurring} გადახდა` : 'ინტერნეტი, დარბაზი, გამოწერები'} onPress={onRecurring} />
-              <Option
-                face="market" icon="list" title="თვის CSV" note={`${monthName(month)}, ${monthCount} ჩანაწერი, კოპირება ცხრილისთვის`}
-                disabled={!monthCount} onPress={() => onCSV().finally(sheet.close)}
-              />
-              <Option face="clothes" icon="arrow-down-left" title={TITLES.backup} note="შენახვა და აღდგენა" onPress={() => setPage('backup')} />
+              <Option face="telecom" icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
+              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
           {page === 'sms' && <SmsPage today={today} lastSms={lastSms} />}
-          {page === 'backup' && (
-            <>
-              <Note>ჩანაწერები მხოლოდ ამ მოწყობილობაშია. ასლი ხანდახან შეინახე Notes-ში ან გაუგზავნე შენს თავს. აღსადგენად მთელი ტექსტი დააკოპირე და აქ დააჭირე „აღდგენას“.</Note>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <Button label="აღდგენა" style={{ flex: 1 }} onPress={() => onRestore().finally(sheet.close)} />
-                <Button label="ასლის შენახვა" primary disabled={!count} style={{ flex: 1.5 }} onPress={() => onBackup().finally(sheet.close)} />
-              </View>
-            </>
-          )}
         </Rise>
       </SheetScroll>
     </Sheet>
@@ -240,15 +224,38 @@ function Note({ children }: { children: ReactNode }) {
   return <Txt size={14} color={t.soft}>{children}</Txt>;
 }
 
-function Option({ face, icon, title, note, disabled, onPress }: { face: Face; icon: IconName; title: string; note: string; disabled?: boolean; onPress: () => void }) {
+/** მწვანე ნიშანი: შემობრუნებით ხტება ადგილზე */
+function Tick({ delay }: { delay: number }) {
+  return (
+    <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring style={[styles.tick, { boxShadow: '0px 4px 12px rgba(44,138,88,0.35)' }]}>
+      <Svg width={28} height={28} viewBox="0 0 28 28" aria-hidden>
+        <Defs>
+          <LinearGradient id="tick" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#4FC48A" />
+            <Stop offset="1" stopColor="#23784C" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={14} cy={14} r={14} fill="url(#tick)" />
+        <Path d="M8.4 14.6l3.8 3.8 7.6-8" stroke="#FFFFFF" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </Rise>
+  );
+}
+
+function Option({ face, icon, title, note, done, delay, onPress }: {
+  face: Face; icon: IconName; title: string; note: string;
+  /** უკვე მუშაობს */
+  done: boolean; /** როდის გამოჩნდეს ნიშანი */ delay: number; onPress: () => void;
+}) {
   const t = useTheme();
   return (
-    <Press onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled }} style={[styles.option, disabled && { opacity: 0.45 }]}>
+    <Press onPress={onPress} accessibilityRole="button" accessibilityValue={{ text: done ? 'ჩართულია' : 'არ არის ჩართული' }} style={styles.option}>
       <View style={styles.circle}><Tint face={face} radius={24} /><Icon name={icon} /></View>
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
       </View>
+      {done ? <Tick delay={delay} /> : <View style={[styles.tick, styles.todo, { borderColor: t.dash }]} />}
       <Icon name="chevron-right" size={18} color={t.soft} />
     </Press>
   );
@@ -291,6 +298,8 @@ const styles = StyleSheet.create({
   inner: { paddingTop: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
   circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  todo: { borderWidth: 1.5, borderStyle: 'dashed' },
   works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   field: { height: 56, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },

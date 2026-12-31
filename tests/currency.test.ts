@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { makeBackup, readBackup } from '../src/backup.ts';
 import { addedLine } from '../src/messages.ts';
 import { readForm } from '../src/parser/form.ts';
 import { parse } from '../src/parser/parse.ts';
 import { parseSms } from '../src/parser/sms.ts';
 import { fetchRates, pickRate } from '../src/rates.ts';
-import { toCSV } from '../src/summary.ts';
 import type { Expense } from '../src/types.ts';
 
 const TODAY = '2026-12-24';
@@ -85,16 +83,6 @@ test('ეროვნული ბანკის პასუხი', async () 
 });
 
 const steam: Expense = { id: 'sms-x', name: 'STEAM', amount: 1167, category: 'fun', date: '2026-12-23', createdAt: 1, foreign: { currency: 'USD', amount: 449, rate: 2.6 } };
-const bread: Expense = { id: 'b', name: 'პური', amount: 250, category: 'market', date: '2026-12-22', createdAt: 2 };
-test('ვალუტა შეტყობინებაში, CSV-სა და ასლში', () => {
+test('ვალუტა შეტყობინებაში', () => {
   assert.match(addedLine(steam), /^დაემატა: STEAM \$4\.49 = 11\.67\u00A0₾ · /);
-  assert.equal(toCSV([bread]).split('\n')[0], 'თარიღი,დასახელება,თანხა,კატეგორია');
-  assert.match(toCSV([steam, bread]), /,USD,4\.49,2\.6$/);
-
-  const back = (list: Expense[], existing: Expense[] = []) => readBackup(makeBackup(list), existing, () => 'n');
-  assert.deepEqual(back([steam, bread]).added.map((e) => [e.id, e.amount, e.foreign]), [['n', 250, undefined], ['sms-x', 1167, steam.foreign]]);
-  // დროებითი კურსი აღდგენის შემდეგაც გასასწორებელია და გასწორებულს აღარ აორმაგებს
-  const rough: Expense = { ...steam, id: 'r', amount: 1158, foreign: { currency: 'USD', amount: 449, rate: 2.58, pending: true } };
-  assert.equal(back([rough]).added[0].foreign?.pending, true);
-  assert.equal(back([rough], [{ ...steam, id: 'r' }]).same, 1);
 });

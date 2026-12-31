@@ -1,7 +1,6 @@
-import { addMonths, daysIn, monthIn, monthTo } from './dates.ts';
+import { addMonths, daysIn, monthIn, monthOn } from './dates.ts';
 import { faceOf, type Face } from './faces.ts';
 import { money } from './money.ts';
-import { categoryLabel, type CategoryId } from './parser/categories.ts';
 import type { Expense } from './types.ts';
 
 const sum = (list: Expense[]) => list.reduce((s, e) => s + e.amount, 0);
@@ -15,22 +14,22 @@ export const kindOf = (e: Expense): Kind => (isIncome(e) ? 'in' : 'out');
 export type Side = {
   items: Expense[];
   total: number;
-  /** წინა თვე, მიმდინარე თვისთვის იმავე რიცხვამდე */
+  /** მთლიანი წინა თვე */
   prev: number;
   /** კლებით; ბოლოში ისინიც, რომლებიც მხოლოდ წინა თვეში იყო */
-  faces: { face: Face; total: number; prev: number; count: number }[];
+  faces: { face: Face; total: number; prev: number; count: number; /** რამდენჯერ იყო წინა თვეში */ prevCount: number }[];
 };
 
-function side(items: Expense[], before: Expense[]): Side {
+export function side(items: Expense[], before: Expense[]): Side {
   const faces = new Map<Face, Side['faces'][number]>();
   const at = (e: Expense) => {
     const face = faceOf(e);
-    const f = faces.get(face) ?? { face, total: 0, prev: 0, count: 0 };
+    const f = faces.get(face) ?? { face, total: 0, prev: 0, count: 0, prevCount: 0 };
     faces.set(face, f);
     return f;
   };
   for (const e of items) { const f = at(e); f.total += e.amount; f.count++; }
-  for (const e of before) at(e).prev += e.amount;
+  for (const e of before) { const f = at(e); f.prev += e.amount; f.prevCount++; }
   return { items, total: sum(items), prev: sum(before), faces: [...faces.values()].sort((a, b) => b.total - a.total || b.prev - a.prev) };
 }
 
@@ -41,9 +40,7 @@ export function monthSummary(entries: Expense[], month: string, today: string) {
   const day = today.slice(8);
   const list = entries.filter((e) => e.date.startsWith(month)).sort(newestFirst);
   const before = entries.filter((e) => e.date.startsWith(prevMonth));
-  // მიმდინარე თვეს წინა თვის იმავე რიცხვამდე ვადარებთ, თორემ თვის დასაწყისში ყოველთვის „ნაკლები“ იქნებოდა.
-  const sameDays = before.filter((e) => !isCurrent || e.date.slice(8) <= day);
-  const of = (kind: Kind) => side(list.filter((e) => kindOf(e) === kind), sameDays.filter((e) => kindOf(e) === kind));
+  const of = (kind: Kind) => side(list.filter((e) => kindOf(e) === kind), before.filter((e) => kindOf(e) === kind));
   const out = of('out');
   const daysCounted = isCurrent ? Number(day) : daysIn(month);
 
@@ -73,19 +70,18 @@ export function monthTotals(entries: Expense[], today: string): { month: string;
   return months;
 }
 
-const amountLess = (diff: number) => `${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}`;
-/** „1–24 ნოემბერს“ ან „ნოემბერში“ */
-export const prevPeriod = ({ prevMonth, isCurrent }: Summary, today: string) =>
-  isCurrent ? `${Number(today.slice(8)) > 1 ? '1–' : ''}${Number(today.slice(8))} ${monthTo(prevMonth)}` : monthIn(prevMonth);
-
-/** რა შეიცვალა წინა თვესთან; ცარიელია, თუ შესადარებელი არაფერია. */
-export function comparison(summary: Summary, kind: Kind, today: string): { diff: number; text: string } | null {
-  const { total, prev } = summary[kind];
+/**
+ * წინა თვესთან, ყოველთვის მთლიანთან. სანამ თვე გრძელდება, მხოლოდ მისი ჯამი ჩანს: დაწყებულ თვეზე „ნაკლები“ არაფერს ნიშნავს.
+ * ცარიელია, თუ შესადარებელი არაფერია.
+ */
+export function compare({ total, prev, isCurrent }: Compared, inPrev: string, onPrev: string): { diff: number; text: string } | null {
   if (!prev) return null;
+  if (isCurrent) return { diff: 0, text: `${inPrev} სულ ${money(prev)}` };
   const diff = total - prev;
-  const period = prevPeriod(summary, today);
-  return { diff, text: diff ? `${amountLess(diff)}, ვიდრე ${period}` : `იმდენივე, რამდენიც ${period}` };
+  return { diff, text: diff ? `${onPrev} ${money(Math.abs(diff))}-ით ${diff > 0 ? 'მეტი' : 'ნაკლები'}` : `იმდენივე, რამდენიც ${inPrev}` };
 }
+type Compared = { total: number; prev: number; isCurrent: boolean };
+export const comparison = (c: Compared & { prevMonth: string }) => compare(c, monthIn(c.prevMonth), monthOn(c.prevMonth));
 
 /** დღის ჯამშიც მხოლოდ დანახარჯია */
 export function groupByDay(list: Expense[]) {
@@ -96,23 +92,4 @@ export function groupByDay(list: Expense[]) {
     else days.push({ date: e.date, total: isIncome(e) ? 0 : e.amount, items: [e] });
   }
   return days;
-}
-
-const cell = (s: string) => {
-  // Excel-მა ფორმულად რომ არ გაუშვას
-  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-/** ვალუტის სვეტები მხოლოდ მაშინ ჩნდება, როცა საჭიროა. კურსი ცარიელია, თუ ჯერ დროებითია. */
-export function toCSV(list: Expense[], code?: (e: Expense) => string): string {
-  const foreign = list.some((e) => e.foreign);
-  const rows = [...list]
-    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
-    .map(({ foreign: f, ...e }) => [
-      e.date, cell(e.name), (e.amount / 100).toFixed(2), cell(categoryLabel(e.category as CategoryId)),
-      ...(code ? [code(e)] : []),
-      ...(foreign ? [f?.currency ?? '', f ? (f.amount / 100).toFixed(2) : '', f && !f.pending ? f.rate : ''] : []),
-    ].join(','));
-  return [`თარიღი,დასახელება,თანხა,კატეგორია${code ? ',კოდი' : ''}${foreign ? ',ვალუტა,ვალუტით,კურსი' : ''}`, ...rows].join('\n');
 }
