@@ -131,7 +131,7 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
       return 420;
     },
     aim: async (e) => (isIncome(e)
-      ? await where(income, stage.left) ?? { x: stage.width / 2, y: stage.top + 314 }
+      ? await where(income, stage.left) ?? { x: stage.width / 2, y: stage.top + 330 }
       : landing(faceOf(e), summary.out.faces.filter((f) => f.total > 0), smile, stage.width, stage.top)),
     home: () => strip.current?.home(),
     top: toTop,
