@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { KIND_LABEL, spentBy, type CarKind, type CarMonth } from '../car';
 import { monthName } from '../dates';
 import { buzzTick } from '../haptics';
@@ -11,7 +11,7 @@ import { Road } from './Road';
 import { Square } from './Square';
 import { Part, Space, type Stage } from './Space';
 import { Strip } from './Strip';
-import { C, KIND } from './theme';
+import { C, EDGE, KIND, themed } from './theme';
 import { Total } from './Total';
 import { Txt } from './Txt';
 import type { Rect } from './where';
@@ -84,12 +84,12 @@ export function CarPage({ car, today, from, stage, onClose }: { car: CarMonth; t
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   center: { alignItems: 'center' },
   road: { marginHorizontal: -16, marginTop: 8, zIndex: 2 },
   nav: { marginTop: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  now: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 64, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: 18, backgroundColor: C.card },
+  now: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 64, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: 18, backgroundColor: C.card, ...EDGE },
   line: { flex: 1, flexDirection: 'row', gap: 3, borderRadius: 11, overflow: 'hidden' },
   kinds: { marginTop: 10, marginHorizontal: -16 },
-});
+}));

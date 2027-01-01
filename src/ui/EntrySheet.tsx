@@ -16,7 +16,7 @@ import { Press, Rise, type ViewRef } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet, SHEET_HEAD, SheetScroll, sheetTop, useAppear, useSheet } from './Sheet';
 import { CurrencySwitch, KindSwitch, PeriodSwitch } from './Switch';
-import { C, FACE, font } from './theme';
+import { C, EDGE, FACE, font, themed } from './theme';
 import { Txt } from './Txt';
 import type { Rect } from './where';
 
@@ -183,7 +183,7 @@ export function EntrySheet(props: Props) {
                 placeholderTextColor={C.dim}
                 selectionColor={C.purple}
                 maxFontSizeMultiplier={1.2}
-                keyboardAppearance="dark"
+                keyboardAppearance={C.light ? 'light' : 'dark'}
                 style={[styles.name, input]}
               />
             </Animated.View>
@@ -192,7 +192,7 @@ export function EntrySheet(props: Props) {
           <Animated.View style={[styles.label, appear]}><Txt size={13} color={C.soft}>თანხა</Txt></Animated.View>
           <Animated.View onLayout={amountFly.place} style={[styles.amountRow, amountShake.style]}>
             <Animated.View style={[{ flex: 1 }, styles.fly, expense?.foreign ? appear : amountFly.style]}>
-              <AmountField ref={amountField} value={amount} hint={total ? formatAmount(total) : '0'} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? C.red : C.ink} onChange={setAmount} onSubmit={submit} />
+              <AmountField ref={amountField} value={amount} hint={total ? formatAmount(total) : '0'} label={`თანხა ${IN[currency ?? 'GEL'] ?? currency}`} color={wrong ? C.redText : C.ink} onChange={setAmount} onSubmit={submit} />
             </Animated.View>
             <Animated.View style={appear}><CurrencySwitch value={currency} onChange={setPicked} /></Animated.View>
           </Animated.View>
@@ -242,7 +242,7 @@ export function EntrySheet(props: Props) {
           <Animated.View style={[styles.actions, appear]}>
             {expense ? (
               <Press onPress={() => { settled.current = true; props.onDelete(expense); sheet.close(true); }} accessibilityRole="button" accessibilityLabel="წაშლა" style={[styles.action, styles.square, { backgroundColor: C.field }]}>
-                <Glyph mark="trash" size={22} color={C.red} />
+                <Glyph mark="trash" size={22} color={C.redText} />
               </Press>
             ) : (
               <Press onPress={paste} accessibilityRole="button" accessibilityLabel="SMS-ის ჩასმა" style={[styles.action, { flex: 1, backgroundColor: C.field }]}>
@@ -284,7 +284,7 @@ function AmountField({ ref, value, hint, label, color, onChange, onSubmit }: {
         onSubmitEditing={onSubmit}
         submitBehavior="submit"
         keyboardType="decimal-pad"
-        keyboardAppearance="dark"
+        keyboardAppearance={C.light ? 'light' : 'dark'}
         placeholder={hint}
         placeholderTextColor={C.soft}
         maxLength={12}
@@ -327,7 +327,7 @@ function useShake() {
   return { style, run: () => { x.set(withSequence(...[-8, 8, -5, 5, 0].map((to) => withTiming(to, { duration: 72 })))); } };
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   // კიდიდან კიდემდე: თარიღების ზოლი ეკრანის ბოლომდე სრიალებს
   body: { marginHorizontal: -20 },
   content: { paddingHorizontal: 20 },
@@ -338,11 +338,11 @@ const styles = StyleSheet.create({
   amount: { height: 68, letterSpacing: -1, padding: 0, outlineWidth: 0, outlineStyle: 'solid' },
   mirror: { position: 'absolute', opacity: 0, width: 2000, alignItems: 'flex-start', pointerEvents: 'none' },
   categoryRow: { marginTop: 16 },
-  colour: { ...StyleSheet.absoluteFill, borderRadius: 16 },
+  colour: { ...StyleSheet.absoluteFill, borderRadius: 16, ...EDGE },
   category: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 12, paddingRight: 12 },
   categoryName: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   several: { flexDirection: 'row', gap: 4, marginTop: 10 },
   actions: { flexDirection: 'row', gap: 4, marginTop: 24 },
-  action: { height: 56, borderRadius: 18, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  action: { height: 56, borderRadius: 18, ...EDGE, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   square: { width: 56 },
-});
+}));

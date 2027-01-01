@@ -110,7 +110,7 @@ const Details = ({ k, under }: { k: number; under: string }) => (
 const Wheel = ({ k }: { k: number }) => (
   <Svg width={42 * k} height={42 * k} viewBox="-21 -21 42 42">
     <Circle r={19} fill={C.black} stroke="#3A3A3A" strokeWidth={3} />
-    <Circle r={9} fill={C.ink} />
+    <Circle r={9} fill={C.white} />
     <Path d="M0 -9V9M-9 0H9" stroke={C.black} strokeWidth={3} />
   </Svg>
 );
@@ -163,7 +163,7 @@ function Bubble({ k, time, x, y, r, i }: Part & { x: number; y: number; r: numbe
     const p = (time.get() * ACT_MS.wash - 240 - i * 45) / 900;
     return { opacity: p <= 0 || p >= 1 ? 0 : frames(p, [0.7, 1], [1, 0]), transform: [{ scale: frames(p, [0, 0.3, 0.7, 1], [0, 1.15, 1, 1.3]) }] };
   });
-  return <Animated.View style={[place(k, x - r, y - r, 2 * r, 2 * r), { borderRadius: r * k, backgroundColor: i % 3 === 1 ? KIND.wash : C.ink }, growing]} />;
+  return <Animated.View style={[place(k, x - r, y - r, 2 * r, 2 * r), { borderRadius: r * k, backgroundColor: i % 3 === 1 ? KIND.wash : C.foam }, growing]} />;
 }
 /** გარეცხილზე ბზინვა გადაირბენს */
 function Gloss({ k, time }: Part) {
@@ -174,7 +174,7 @@ function Gloss({ k, time }: Part) {
   return (
     <Art k={k} {...whole}>
       <Defs><ClipPath id="gloss"><Path d={BODY} /></ClipPath></Defs>
-      <G clipPath="url(#gloss)"><MovingPath animatedProps={running} fill={C.ink} /></G>
+      <G clipPath="url(#gloss)"><MovingPath animatedProps={running} fill={C.white} /></G>
     </Art>
   );
 }
@@ -215,7 +215,7 @@ export function Beam({ width }: { width: number }) {
   const k = width / BOX.width;
   return (
     <Art k={k} x={110} y={-96} w={194} h={104}>
-      <Defs><LinearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={C.yellow} stopOpacity={0.36} /><Stop offset="1" stopColor={C.yellow} stopOpacity={0} /></LinearGradient></Defs>
+      <Defs><LinearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={C.yellow} stopOpacity={C.light ? 0.85 : 0.36} /><Stop offset="1" stopColor={C.yellow} stopOpacity={0} /></LinearGradient></Defs>
       <Path d="M117 -46L300 -92V4H152Z" fill="url(#beam)" />
     </Art>
   );

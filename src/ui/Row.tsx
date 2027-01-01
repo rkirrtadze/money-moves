@@ -28,7 +28,7 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
       <View ref={part('face')} collapsable={false}>{subscribed ? <EntryChip entry={e} /> : <Chip face={face} />}</View>
       <View style={{ flex: 1 }}>
         <View style={styles.note}>
-          <Txt size={13} weight={nameless ? 'medium' : undefined} color={nameless ? C.purple : C.soft} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Txt size={13} weight={nameless ? 'medium' : undefined} color={nameless ? C.purpleText : C.soft} numberOfLines={1} style={{ flexShrink: 1 }}>
             {note ?? (nameless ? 'აირჩიე კატეგორია' : categoryLabel(e.category))}
           </Txt>
           {/* გრძელი სახელი მოიჭრება, ნიშანი კი მთლიანად ჩანს */}
@@ -37,7 +37,7 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
         <View ref={part('name')} collapsable={false}><Txt size={16} weight="semibold" numberOfLines={1}>{e.name}</Txt></View>
       </View>
       <View ref={part('amount')} collapsable={false} style={styles.amount}>
-        <Txt size={16} weight="semibold" color={income ? C.green : undefined}>{income ? '+' : '−'}{money(e.amount)}</Txt>
+        <Txt size={16} weight="semibold" color={income ? C.greenText : undefined}>{income ? '+' : '−'}{money(e.amount)}</Txt>
         {e.foreign && <Txt size={12} color={C.soft}>{foreignMoney(e.foreign.currency, e.foreign.amount)}</Txt>}
       </View>
     </Press>

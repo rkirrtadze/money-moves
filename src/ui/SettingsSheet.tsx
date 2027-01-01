@@ -1,6 +1,6 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, TextInput, View } from 'react-native';
 import { addDays, clock, toISO } from '../dates';
 import * as db from '../db';
 import { checkKey, GeminiError } from '../gemini';
@@ -11,7 +11,7 @@ import { shortDate } from '../recurring';
 import { Chip, Glyph, type Mark } from './Glyph';
 import { Press, Rise } from './motion';
 import { Sheet, SheetScroll, useSheet } from './Sheet';
-import { C, font } from './theme';
+import { C, EDGE, font, themed } from './theme';
 import { Txt } from './Txt';
 
 export type SettingsPage = 'voice' | 'sms';
@@ -127,7 +127,7 @@ function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (
               autoCapitalize="none"
               wrong={!!error}
             />
-            {!!error && <Txt size={14} color={C.red} accessibilityLiveRegion="polite">{error}</Txt>}
+            {!!error && <Txt size={14} color={C.redText} accessibilityLiveRegion="polite">{error}</Txt>}
           </View>
           <Button label="შემოწმება და შენახვა" primary busy={busy} disabled={!value.trim() || busy} onPress={save} />
         </>
@@ -176,7 +176,7 @@ function SmsSetup() {
   return (
     <>
       <Button label="Shortcut-ის დაყენება" primary busy={busy} disabled={busy} onPress={install} />
-      {failed && <Txt size={14} color={C.red} accessibilityRole="alert">Shortcut ვერ მოვამზადე. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
+      {failed && <Txt size={14} color={C.redText} accessibilityRole="alert">Shortcut ვერ მოვამზადე. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
       <Steps list={AFTER_BUTTON} />
       <Note>iPhone-ს ხელმოწერილი Shortcut სჭირდება, ხელს კი უფასო სერვისი Shortcuty აწერს. შენი SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
       <More label="ხელით აწყობა"><Steps list={BY_HAND} /></More>
@@ -307,14 +307,14 @@ function Option({ color, mark, title, note, done, delay, onPress }: {
 function Button({ label, primary, danger, link, busy, disabled, style, onPress }: {
   label: string; primary?: boolean; danger?: boolean; link?: boolean; busy?: boolean; disabled?: boolean; style?: object; onPress: () => void;
 }) {
-  const color = primary ? C.black : danger ? C.red : C.ink;
+  const color = primary ? C.black : danger ? C.redText : C.ink;
   return (
     <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={link ? 'link' : 'button'}
       accessibilityState={{ disabled, busy }}
-      style={[styles.button, { backgroundColor: primary ? C.purple : C.field, opacity: disabled && !busy ? 0.4 : 1 }, style]}
+      style={[styles.button, { backgroundColor: primary ? C.purple : C.field, opacity: disabled && !busy ? 0.4 : 1, ...EDGE }, style]}
     >
       {busy ? <ActivityIndicator color={color} /> : <Txt size={16} weight="semibold" color={color} style={{ textAlign: 'center' }}>{label}</Txt>}
     </Press>
@@ -326,23 +326,23 @@ function Field({ wrong, ...rest }: ComponentProps<typeof TextInput> & { wrong?: 
     <TextInput
       placeholderTextColor={C.soft}
       autoCorrect={false}
-      keyboardAppearance="dark"
+      keyboardAppearance={C.light ? 'light' : 'dark'}
       selectionColor={C.purple}
       {...rest}
-      style={[styles.field, { backgroundColor: C.field, color: C.ink, borderColor: wrong ? C.red : C.field, fontFamily: font.medium }]}
+      style={[styles.field, { backgroundColor: C.field, color: C.ink, borderColor: wrong ? C.red : C.light ? C.ink : C.field, fontFamily: font.medium }]}
     />
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   page: { gap: 14 },
   menu: { gap: 4 },
   // შიდა გვერდი ტექსტით იწყება და თავის ღილაკებს არ უნდა ეკვროდეს
   inner: { paddingTop: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.field },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.field, ...EDGE },
   todo: { width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.dim },
-  works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: C.field },
+  works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: C.field, ...EDGE },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
-  field: { height: 56, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
+  field: { height: 56, borderRadius: 18, borderWidth: C.edge || 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
   button: { minHeight: 56, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-});
+}));

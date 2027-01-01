@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { faceLabel } from '../faces';
 import { money } from '../money';
 import type { Topic, topPlaces } from '../stats';
@@ -7,7 +7,7 @@ import type { Side } from '../summary';
 import { Chip, Glyph } from './Glyph';
 import { Grow, Press } from './motion';
 import { Square } from './Square';
-import { C, CARD, FACE } from './theme';
+import { C, CARD, EDGE, FACE, themed } from './theme';
 import { Txt } from './Txt';
 
 // სტატისტიკის გვერდების საერთო ნაწილები
@@ -49,7 +49,7 @@ export function Bars({ items, on, height, color = C.purple, onPick }: { items: B
             accessibilityLabel={`${item.full}, ${money(item.total)}`}
             style={styles.barBox}
           >
-            <Grow axis="y" play delay={many ? 20 + i * 16 : 60 + i * 40} style={[styles.bar, { height: Math.max(6, (item.total / max) * height), backgroundColor: item.total && (picked || on === null) ? color : C.inner }]} />
+            <Grow axis="y" play delay={many ? 20 + i * 16 : 60 + i * 40} style={[styles.bar, { height: Math.max(6, (item.total / max) * height), backgroundColor: item.total && (picked || on === null) ? color : C.inner, ...EDGE }]} />
             <Txt tight size={many ? 12 : 13} weight={picked ? 'bold' : undefined} color={picked ? C.ink : C.soft}>{item.label}</Txt>
           </Press>
         );
@@ -134,7 +134,7 @@ export function More({ text, onPress }: { text: string; onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   arrows: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   none: { width: 44 },
   title: { flex: 1, height: 44, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
   names: { flexDirection: 'row', gap: 8 },
   now: { height: 10, borderRadius: 3, marginTop: 5 },
   prev: { height: 4, borderRadius: 2, marginTop: 3, backgroundColor: C.dim },
-  fact: { flexGrow: 1, flexBasis: '45%', borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14 },
-  more: { height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 8, backgroundColor: C.plum },
-});
+  fact: { ...EDGE, flexGrow: 1, flexBasis: '45%', borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14 },
+  more: { height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 8, backgroundColor: C.plum, ...EDGE },
+}));

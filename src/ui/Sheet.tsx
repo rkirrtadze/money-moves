@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OUT } from './motion';
 import { Square } from './Square';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 import type { Rect } from './where';
 
@@ -166,13 +166,13 @@ export function SheetScroll({ style, contentContainerStyle, ...rest }: ScrollVie
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   layer: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: 'hidden' },
   fill: { flex: 1, justifyContent: 'flex-end', pointerEvents: 'box-none' },
-  sheet: { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, paddingHorizontal: 20, flexShrink: 1, backgroundColor: C.sheet },
+  sheet: { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, paddingHorizontal: 20, flexShrink: 1, backgroundColor: C.sheet, ...EDGE, borderBottomWidth: 0, marginHorizontal: -C.edge },
   frame: { flex: 1, overflow: 'hidden' },
   rounded: { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS },
   below: { position: 'absolute', left: 0, right: 0, top: '100%', height: 100, backgroundColor: C.sheet },
   grab: { width: 38, height: 5, borderRadius: 3, alignSelf: 'center', marginTop: 8, marginBottom: 3, backgroundColor: C.inner },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import Animated, { useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { dayTitle } from '../dates';
 import { faceOf, type Face } from '../faces';
@@ -16,7 +16,7 @@ import { Row, type RowParts } from './Row';
 import { RowIn, RowOut } from './RowMotion';
 import type { Stage } from './Space';
 import type { StripRef } from './Strip';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 import { where, type Point } from './where';
 
@@ -213,14 +213,14 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   cards: { paddingHorizontal: 16, gap: 4 },
-  day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginHorizontal: 16, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 5, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: C.card },
-  row: { marginHorizontal: 16, paddingHorizontal: 14, backgroundColor: C.card },
-  last: { paddingBottom: 6, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
-  setup: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, marginTop: 26, marginHorizontal: -16, padding: 12, borderRadius: 18, backgroundColor: C.card },
+  day: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginHorizontal: 16, paddingHorizontal: 14, paddingTop: 13, paddingBottom: 5, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: C.card, ...EDGE, borderBottomWidth: 0 },
+  row: { marginHorizontal: 16, paddingHorizontal: 14, backgroundColor: C.card, ...EDGE, borderTopWidth: 0, borderBottomWidth: 0 },
+  last: { paddingBottom: 6, borderBottomWidth: C.edge, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 },
+  setup: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: 12, marginTop: 26, marginHorizontal: -16, padding: 12, borderRadius: 18, backgroundColor: C.card, ...EDGE },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32, paddingTop: 28 },
   bar: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: C.bg, pointerEvents: 'none' },
   /** პარამეტრებისა და „+“-ის მარცხნივ */
   mini: { position: 'absolute', left: 168, right: 118, textAlign: 'right', lineHeight: 44 },
-});
+}));

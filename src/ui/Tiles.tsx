@@ -7,7 +7,7 @@ import { salaryWords, type Salary } from '../salary';
 import { FlatCar } from './FlatCar';
 import { Bounce, Press, type ViewRef } from './motion';
 import { Pocket } from './Pocket';
-import { C, KIND } from './theme';
+import { C, EDGE, KIND, themed } from './theme';
 import { Txt } from './Txt';
 import { rectOf, type Rect } from './where';
 
@@ -21,7 +21,7 @@ function Tile({ title, value, note, label, art, onOpen }: {
     <Press onPress={onOpen} to={0.97} accessibilityRole="button" accessibilityLabel={label} style={styles.tile}>
       {art}
       <Txt tight size={13} color={C.soft} numberOfLines={1}>{title}</Txt>
-      <Txt tight size={25} weight="bold" numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 30 }}>{value}</Txt>
+      <Txt tight size={25} weight="bold" color={C.ink} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 30 }}>{value}</Txt>
       <Txt tight size={13} color={C.soft} numberOfLines={1} style={styles.note}>{note}</Txt>
     </Press>
   );
@@ -56,7 +56,7 @@ export function CarTile({ car, half, away, left, onOpen }: { car: CarMonth } & P
         <>
           <View style={styles.road} aria-hidden>
             {stops.slice(-3).map((s) => <View key={s.expense.id} style={{ flex: 1, backgroundColor: KIND[s.kind] }} />)}
-            <View style={{ flex: stops.length > 2 ? 1 : 2, backgroundColor: C.inner }} />
+            <View style={{ flex: stops.length > 2 ? 1 : 2, backgroundColor: C.road }} />
             <View style={styles.dashes}>{Array.from({ length: half ? 8 : 15 }, (_, i) => <View key={i} style={styles.dash} />)}</View>
           </View>
           <Art ref={art} away={away} style={styles.car}><Bounce beat={stops.length} by={1.12}><FlatCar width={98} under={C.card} /></Bounce></Art>
@@ -72,9 +72,9 @@ const Art = ({ ref, away, style, children }: { ref: Ref<ViewRef>; away: boolean;
   <View ref={ref} collapsable={false} style={[style, { opacity: away ? 0 : 1 }]} aria-hidden>{children}</View>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   row: { flexDirection: 'row', gap: 4 },
-  tile: { flex: 1, height: 150, padding: 14, borderRadius: 18, backgroundColor: C.card, overflow: 'hidden' },
+  tile: { flex: 1, height: 150, padding: 14, borderRadius: 18, backgroundColor: C.card, overflow: 'hidden', ...EDGE },
   note: { marginTop: 4 },
   pocket: { position: 'absolute', right: 6, top: 84 },
   bigPocket: { position: 'absolute', right: 16, top: 46 },
@@ -82,4 +82,4 @@ const styles = StyleSheet.create({
   road: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 20, flexDirection: 'row', gap: 3 },
   dashes: { ...StyleSheet.absoluteFill, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 8 },
   dash: { width: 14, height: 3, backgroundColor: C.bg },
-});
+}));

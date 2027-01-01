@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { monthIn, monthOf } from '../dates';
 import { faceLabel, type Face } from '../faces';
 import { shortLabel } from '../labels';
@@ -11,7 +11,7 @@ import { Press, type ViewRef } from './motion';
 import { Eyes, Smile, spans, type Slice } from './Smile';
 import { depthOf, pointAt, type Frame } from './smileShape';
 import { Strip, STRIP_HEIGHT, type StripRef } from './Strip';
-import { C, FACE } from './theme';
+import { C, EDGE, FACE, themed } from './theme';
 import { Total } from './Total';
 import { Txt } from './Txt';
 import type { Point } from './where';
@@ -46,7 +46,7 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
 
   const amount = picked ? picked.total : side.total;
   const name = picked ? shortLabel(picked.face) : incoming ? 'შემოსავალი' : 'ხარჯი';
-  const color = picked ? FACE[picked.face] : incoming ? C.green : C.ink;
+  const color = picked ? C.light ? C.ink : FACE[picked.face] : incoming ? C.greenText : C.ink;
   const over = !isCurrent && smile.left === 0 ? out.total - summary.in.total : 0;
 
   const mine = !incoming && picked ? spans(slices, smile.whole).find((s) => s.face === picked.face) : undefined;
@@ -72,8 +72,8 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
         <Pill>
           {picked ? <>{picked.count} ჩანაწერი, <Text style={{ color }}>{Math.round((picked.total / side.total) * 100)}%</Text></>
             : incoming ? `${monthIn(month)} მოვიდა`
-              : over > 0 ? <>შემოსავალზე <Text style={{ color: C.red }}>{money(over)}-ით</Text> მეტი</>
-                : smile.left !== null && <>დარჩა <Text style={{ color: C.purple }}>{money(smile.left)}</Text></>}
+              : over > 0 ? <>შემოსავალზე <Text style={{ color: C.redText }}>{money(over)}-ით</Text> მეტი</>
+                : smile.left !== null && <>დარჩა <Text style={{ color: C.purpleText }}>{money(smile.left)}</Text></>}
         </Pill>
       </View>
 
@@ -87,7 +87,7 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
           <Press onPress={onAll} accessibilityRole="button" style={styles.link}><Sum name="ხარჯი" amount={out.total} color={C.ink} /></Press>
         ) : summary.in.total > 0 && (
           <Press ref={income} onPress={onIncome} accessibilityRole="button" accessibilityLabel={`${monthOf(month)} შემოსავალი ${money(summary.in.total)}`} accessibilityHint="სიაში მხოლოდ ამის ჩვენება" style={styles.link}>
-            <Sum name="შემოსავალი" amount={summary.in.total} color={C.green} />
+            <Sum name="შემოსავალი" amount={summary.in.total} color={C.greenText} />
           </Press>
         )}
       </View>
@@ -110,21 +110,21 @@ export function HomeHead({ summary, smile, kind, picked, width, inset, opening, 
 }
 
 const Pill = ({ children }: { children: ReactNode }) => children !== false && (
-  <View style={styles.pillRow}><View style={styles.pill}><Txt size={14} weight="semibold" color="#E4E4E4" numberOfLines={1} allowFontScaling={false}>{children}</Txt></View></View>
+  <View style={styles.pillRow}><View style={styles.pill}><Txt size={14} weight="semibold" color={C.ink} numberOfLines={1} allowFontScaling={false}>{children}</Txt></View></View>
 );
 
 const Sum = ({ name, amount, color }: { name: string; amount: number; color: string }) => (
   <Txt size={14} weight="medium" color={C.soft} numberOfLines={1}>{name} <Text style={{ color, fontSize: 15 }}>{money(amount)}</Text></Txt>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   face: { position: 'absolute', left: 0, right: 0, height: FACE_HEIGHT, pointerEvents: 'box-none' },
   eyes: { position: 'absolute', left: 0, right: 0, top: 105, pointerEvents: 'none' },
   big: { position: 'absolute', alignSelf: 'center', top: 112, height: 100, minWidth: 120, alignItems: 'center' },
   name: { maxWidth: 114, lineHeight: 27, marginBottom: 14 },
   pillRow: { position: 'absolute', left: 60, right: 60, top: 219, alignItems: 'center', pointerEvents: 'none' },
-  pill: { height: 34, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: C.card },
+  pill: { height: 34, borderRadius: 12, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: C.card, ...EDGE },
   under: { position: 'absolute', left: 0, right: 0, height: 44, alignItems: 'center' },
   link: { height: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 4 },
   strip: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-});
+}));

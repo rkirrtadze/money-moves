@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { View, type ScrollView } from 'react-native';
 import Animated, { Easing, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { addMonths, monthFrom, monthName, monthTitle, WEEKDAYS } from '../dates';
@@ -17,7 +17,7 @@ import { Grow, Press, Rise, type ViewRef } from './motion';
 import { RangeStats } from './RangeStats';
 import type { RowParts } from './Row';
 import { Arrows, Categories, Fact, facts, Places, round, Section } from './StatsParts';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 
 const MONDAY_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
@@ -190,7 +190,7 @@ function Door({ art, color, order, label, value, onPress }: { art: Drawn; color:
   const icon = useRef<ViewRef>(null);
   return (
     <Rise delay={200 + order * 60} scale={0.8} ms={480} spring style={styles.door}>
-      <Press onPress={onPress && (() => onPress(icon.current))} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={[styles.doorIn, { backgroundColor: onPress ? color : C.card }]}>
+      <Press onPress={onPress && (() => onPress(icon.current))} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} style={[styles.doorIn, { backgroundColor: onPress ? color : C.card, ...EDGE }]}>
         <View style={styles.doorHead}>
           <Txt size={13} weight="medium" color={onPress ? C.black : C.soft} numberOfLines={2} style={{ flex: 1 }}>{label}</Txt>
           {onPress && <View ref={icon} collapsable={false}><Glyph {...art} size={20} /></View>}
@@ -219,7 +219,7 @@ function Weekdays({ values, seen }: { values: number[]; seen: number }) {
               accessibilityLabel={`${MONDAY_FIRST[i]}, საშუალოდ ${round(v)}`}
               style={styles.weekday}
             >
-              <Grow axis="y" play={play} delay={i * 50} style={[styles.dayBar, { height: Math.max(34, (v / max) * 150), backgroundColor: i === on ? C.purple : C.inner }]}>
+              <Grow axis="y" play={play} delay={i * 50} style={[styles.dayBar, { height: Math.max(34, (v / max) * 150), backgroundColor: i === on ? C.purple : C.inner, ...EDGE }]}>
                 <Txt tight size={13} weight="semibold" numberOfLines={1} color={i === on ? C.black : C.ink}>{Math.round(v / 100)}</Txt>
               </Grow>
               <Txt tight size={13} color={C.soft}>{MONDAY_FIRST[i].slice(0, 3)}</Txt>
@@ -231,7 +231,7 @@ function Weekdays({ values, seen }: { values: number[]; seen: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   leaving: { position: 'absolute', left: 16, right: 16, pointerEvents: 'none' },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: C.bg, pointerEvents: 'none' },
   empty: { alignItems: 'center', gap: 4, paddingHorizontal: 32 },
@@ -241,4 +241,4 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 5, height: 180 },
   weekday: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
   dayBar: { alignSelf: 'stretch', borderRadius: 10, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 },
-});
+}));

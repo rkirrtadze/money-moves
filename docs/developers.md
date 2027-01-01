@@ -33,7 +33,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Loans**: the bank's reminder before a loan payment puts the loan among the recurring payments by itself, with its date and amount. It isn't spending until the money is charged. If neither a reminder nor a payment comes the next month, the loan leaves the list.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (Georgian and Latin spelling, both entered in Settings). The other bank's message, which often has no name in it, is matched by amount and day even if it comes later or was already saved.
 - **A home screen that smiles**: the salary is the whole arc and spending fills it with a colour per category, up to the flag. The more is spent, the flatter the smile. The eyes follow what you pick, and a new entry flies into its own colour.
-- **Always dark**, with calmer motion when Reduce Motion is on.
+- **Dark and light**, following the phone's setting: `paint()` in `src/ui/theme.ts` repaints the one shared theme object, styles are built with `themed()`, and the root is remounted. A change is taken only while the app is open. Motion is calmer when Reduce Motion is on.
 
 </details>
 

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { monthIn, monthOn } from '../dates';
 import { money } from '../money';
 import { daysBetween, reason, rule, whenNext, type Recurring } from '../recurring';
@@ -12,7 +12,7 @@ import { MonthLine } from './MonthLine';
 import { Press } from './motion';
 import { SidePage, type SidePageRef, type Stage } from './SidePage';
 import { round } from './StatsParts';
-import { C, CARD } from './theme';
+import { C, CARD, themed } from './theme';
 import { Txt } from './Txt';
 
 /** რამდენით დამთავრდება თვე და რისგან შედგება ეს რიცხვი. */
@@ -71,8 +71,8 @@ function Line({ label, note, amount, first, onPress }: { label: ReactNode; note?
   return onPress ? <Press onPress={onPress} to={0.98} accessibilityRole="button" style={style}>{inside}</Press> : <View accessible style={style}>{inside}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   tip: { ...CARD, padding: 14, marginTop: 16 },
   lines: { ...CARD, paddingHorizontal: 14, marginTop: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, paddingVertical: 8 },
-});
+}));

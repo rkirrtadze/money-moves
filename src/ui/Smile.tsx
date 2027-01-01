@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, interpolateColor, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { Face } from '../faces';
@@ -8,7 +8,7 @@ import type { Smile as Data } from '../smile';
 import { Flag, FLAG } from './Flag';
 import { OUT, SOFT } from './motion';
 import { depthOf, piece, pointAt, THICK, type Frame } from './smileShape';
-import { C, FACE } from './theme';
+import { C, FACE, themed } from './theme';
 import { Txt } from './Txt';
 
 const Arc = Animated.createAnimatedComponent(Path);
@@ -52,6 +52,7 @@ export function Smile({ smile, slices, frame, width, height, picked, dim, openin
   return (
     <View style={[styles.layer, { width, height }]} aria-hidden>
       <Svg width={width} height={height}>
+        {C.light && <Arc animatedProps={track} fill="none" stroke={C.ink} strokeWidth={THICK + 5} strokeLinecap="round" />}
         <Arc animatedProps={track} fill="none" stroke={C.inner} strokeWidth={THICK} strokeLinecap="round" />
         {parts.map((part, i) => (
           <Part key={part.face} {...part} first={i === 0} open={open} depth={depth} frame={frame} on={picked === part.face} dim={dim || (picked !== null && picked !== part.face)} />
@@ -88,14 +89,18 @@ function Part({ face, from, to, first, open, depth, frame, on, dim }: {
   useEffect(() => { a.set(withTiming(from, MOVE)); b.set(withTiming(to, MOVE)); }, [a, b, from, to]);
   useEffect(() => { wide.set(withTiming(on ? 32 : THICK, { duration: 300, easing: SOFT })); }, [wide, on]);
   useEffect(() => { light.set(withTiming(dim ? 0.3 : 1, { duration: 260 })); }, [light, dim]);
-  const drawn = useAnimatedProps(() => ({ d: piece(frame, depth.get(), a.get() * open.get(), b.get() * open.get()), strokeWidth: wide.get(), stroke: interpolateColor(light.get(), [0, 1], [C.inner, FACE[face]]) }));
+  // worklet-ში მხოლოდ ფერები შედის და არა თვითონ თემა
+  const [pale, color] = [C.inner, FACE[face]];
+  const drawn = useAnimatedProps(() => ({ d: piece(frame, depth.get(), a.get() * open.get(), b.get() * open.get()), strokeWidth: wide.get(), stroke: interpolateColor(light.get(), [0, 1], [pale, color]) }));
   // პირველი ფერის მომრგვალებული დასაწყისი
   const cap = useAnimatedProps(() => {
     const { x, y } = pointAt(frame, depth.get(), 0);
-    return { cx: x, cy: y, r: (wide.get() / 2) * Math.min(1, open.get() * 20), fill: interpolateColor(light.get(), [0, 1], [C.inner, FACE[face]]) };
+    return { cx: x, cy: y, r: (wide.get() / 2) * Math.min(1, open.get() * 20), fill: interpolateColor(light.get(), [0, 1], [pale, color]) };
   });
+  const rim = useAnimatedProps(() => ({ d: piece(frame, depth.get(), a.get() * open.get(), b.get() * open.get(), first), strokeWidth: wide.get() + (wide.get() > THICK + 0.5 ? 5 : 0) }));
   return (
     <>
+      {C.light && on && <Arc animatedProps={rim} fill="none" stroke={C.ink} strokeLinecap={first ? 'round' : 'butt'} />}
       {first && <Cap animatedProps={cap} />}
       <Arc animatedProps={drawn} fill="none" />
     </>
@@ -140,14 +145,18 @@ export function Eyes({ x: toX, y: toY, tired, beat, live, gap }: {
   );
 }
 
-const styles = StyleSheet.create({
-  layer: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
-  flag: { position: 'absolute', left: 0, top: 0 },
-  ends: { position: 'absolute', left: 20, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
-  label: { height: 20, borderRadius: 7, paddingHorizontal: 7, justifyContent: 'center' },
-  eyes: { flexDirection: 'row', justifyContent: 'center', pointerEvents: 'none' },
-  eye: { width: 30, height: 40, borderRadius: 15, backgroundColor: C.ink, overflow: 'hidden' },
-  pupil: { position: 'absolute', left: 8, top: 12, width: 14, height: 18, borderRadius: 7, backgroundColor: C.black },
-  glint: { position: 'absolute', right: 2, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: C.ink },
-  lid: { position: 'absolute', left: -6, right: -6, top: -24, height: 22, backgroundColor: C.bg },
+const styles = themed(() => {
+  // თეთრ ფონზე თვალს შავი კიდე სჭირდება
+  const rim = C.light ? 3 : 0;
+  return {
+    layer: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
+    flag: { position: 'absolute', left: 0, top: 0 },
+    ends: { position: 'absolute', left: 20, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
+    label: { height: 20, borderRadius: 7, paddingHorizontal: 7, justifyContent: 'center' },
+    eyes: { flexDirection: 'row', justifyContent: 'center', pointerEvents: 'none' },
+    eye: { width: 30, height: 40, borderRadius: 15, backgroundColor: C.white, overflow: 'hidden', borderWidth: rim, borderColor: C.black },
+    pupil: { position: 'absolute', left: 8 - rim, top: 12 - rim, width: 14, height: 18, borderRadius: 7, backgroundColor: C.black },
+    glint: { position: 'absolute', right: 2, top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: C.white },
+    lid: { position: 'absolute', left: -6, right: -6, top: -24, height: 22, backgroundColor: C.bg, borderBottomWidth: rim, borderColor: C.black },
+  };
 });

@@ -1,10 +1,10 @@
 import { useImperativeHandle, useRef, useEffect, type ComponentRef, type Ref } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { money } from '../money';
 import { colorOf, Glyph, type Drawn } from './Glyph';
 import { OUT, Press, Rise, SPRING } from './motion';
-import { C, mix } from './theme';
+import { C, EDGE, mix, themed } from './theme';
 import { Txt } from './Txt';
 
 const CARD = { width: 96, height: 64 };
@@ -52,8 +52,8 @@ function Card({ item, i, on, dim, opening, onPress }: { item: StripItem; i: numb
       <Rise delay={opening && i < 6 ? 420 + i * 55 : null} y={46} turn={5} ms={560} spring>
         <Press onPress={onPress} to={0.95} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${item.label ?? name} ${money(total)}`}>
           <Animated.View style={lit}>
-            <View style={[styles.card, { backgroundColor: mix(color, C.black, 0.48) }]}>
-              <Animated.View style={[styles.card, { backgroundColor: color }, lifted]}><Glyph {...what} size={40} style={styles.glyph} /></Animated.View>
+            <View style={[styles.card, { backgroundColor: C.light ? C.black : mix(color, C.black, 0.48) }]}>
+              <Animated.View style={[styles.card, { backgroundColor: color, ...EDGE }, lifted]}><Glyph {...what} size={40} style={styles.glyph} /></Animated.View>
             </View>
           </Animated.View>
           <Txt size={15} weight="bold" numberOfLines={1} style={styles.sum}>{money(total)}</Txt>
@@ -64,10 +64,10 @@ function Card({ item, i, on, dim, opening, onPress }: { item: StripItem; i: numb
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   scroll: { flexGrow: 0, height: STRIP_HEIGHT },
   place: { position: 'absolute', left: 16, top: 14, width: CARD.width },
   card: { ...CARD, borderRadius: 14 },
   glyph: { position: 'absolute', right: 11, top: 12 },
   sum: { marginTop: 8, lineHeight: 19 },
-});
+}));
