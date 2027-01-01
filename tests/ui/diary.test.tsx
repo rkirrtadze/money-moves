@@ -25,6 +25,8 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
   db.deleteExpenses(db.loadExpenses().map((e) => e.id));
   db.saveLastSms(0);
+  db.saveOwnNames({ ka: '', latin: '' });
+  db.saveOwnMoves([]);
   await render(<DiaryScreen />);
 });
 afterEach(() => {
@@ -495,6 +497,67 @@ test('პარამეტრებში ჩანს, რა მუშაო�
   expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
 });
 
+test('სახელი და გვარი ორივე დამწერლობით იწერება და ადგილზე რჩება', async () => {
+  const open = async () => {
+    await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+    await fireEvent.press(screen.getByRole('button', { name: /^ბანკის SMS/ }));
+    await settle();
+  };
+  const field = (script: string) => screen.getByLabelText(`შენი სახელი და გვარი ${script}`);
+  await open();
+  await fireEvent.changeText(field('ქართულად'), 'ნინო ბერიძე ');
+  await fireEvent.changeText(field('ლათინურად'), 'Nino Beridze');
+  expect(db.loadOwnNames()).toEqual({ ka: 'ნინო ბერიძე', latin: 'Nino Beridze' });
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  await open();
+  expect([field('ქართულად').props.value, field('ლათინურად').props.value]).toEqual(['ნინო ბერიძე', 'Nino Beridze']);
+});
+
+describe('გადარიცხვა შენს ანგარიშებს შორის', () => {
+  const SENT = 'თანხის გადარიცხვა: 2,400.00 GEL მიმღები: Nino Beridze 24-12-2026 11:48:06';
+  const GOT = 'ჩარიცხვა: GEL 2400.00\nანგარიშზე: GE00LB07***00\n24.12.2026';
+  const OUT = 'გასავალი: GEL287.00\nGE00***1111GEL\n24.12.2026';
+  const come = async (...texts: string[]) => {
+    jest.mocked(takeArrived).mockImplementationOnce((save) => save(texts.map((text) => ({ text, at: Date.now() })), []));
+    await settle();
+  };
+  beforeEach(() => db.saveOwnNames({ ka: '', latin: 'Nino Beridze' }));
+
+  test('SMS-ები ერთად, ცალ-ცალკე ან უკუღმა რომ მოვიდეს, დღიურში არაფერი რჩება', async () => {
+    await come(SENT, GOT);
+    expect(saved()).toEqual([]);
+    await come(SENT);
+    await come(GOT);
+    expect(saved()).toEqual([]);
+    await come(GOT);
+    expect(saved()).toEqual([['ჩარიცხვა', 240000, 'transferIn']]);
+    await come(SENT);
+    expect(saved()).toEqual([]);
+    expect(screen.getByText(/2.400.₾ შენივე ფულია, შემოსავლიდან ამოვიღე/)).toBeTruthy();
+    expect(screen.queryByText(/არ ჩაიწერა/)).toBeNull();
+    await fireEvent.press(screen.getByText('გაუქმება'));
+    expect(saved()).toEqual([['ჩარიცხვა', 240000, 'transferIn']]);
+    // დაბრუნებულს შემდეგი SMS აღარ შლის
+    await come('გადახდა: 5.30 GEL • KFC • ····1111 • 2026-12-24 14:59');
+    expect(saved()).toHaveLength(2);
+  });
+
+  test('სხვისგან მიღებული და სხვა თანხა რჩება', async () => {
+    await come(SENT, 'ჩარიცხვა: GEL2400.00\nმაისურაძე ლევანი\n24.12.2026', GOT.replace('2400', '2500'));
+    expect(saved()).toHaveLength(2);
+  });
+
+  test('სახელი არცერთს უწერია: ხარჯი ქრება, გაუქმება კი ორივეს აბრუნებს', async () => {
+    await come(OUT);
+    expect(saved()).toEqual([['გადარიცხვა', 28700, 'transfer']]);
+    await come(GOT.replace('2400', '287'));
+    expect(saved()).toEqual([]);
+    await fireEvent.press(screen.getByText('გაუქმება'));
+    expect(saved()).toHaveLength(2);
+  });
+});
+
 test('რეგულარული ხელით: ჩანაწერიდან ირთვება და ითიშება', async () => {
   await type('ქირა 800');
   const pick = async (name: string) => {
@@ -558,4 +621,24 @@ test('მანქანის ხარჯი ბარათად ჩან�
   await fireEvent.press(screen.getByLabelText('უკან'));
   await settle();
   expect(screen.queryByLabelText('თვის გზა')).toBeNull();
+});
+
+test('ძველი SMS-ების ჩატვირთვა მხოლოდ დაკლებულს ამატებს და ავტომატურ ჩაწერად არ ითვლება', async () => {
+  const fare = 'Purchase: GEL 25.00\nCard:***2222\nCAR WASH\n24.12.2026';
+  const other = 'Purchase: GEL 40.00\nCard:***2222\nSPAR\n23.12.2026';
+  const arrive = async (text: string, at = Date.now()) => {
+    jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text, at }], [`${at}.txt`]));
+    await act(async () => { await jest.advanceTimersByTimeAsync(3000); });
+  };
+  const old = `MONEYMOVES HISTORY GEL\n@@SMS 2026-12-24T09:00:00+04:00\n${fare}\n@@SMS 2026-12-23T09:00:00+04:00\n${other}`;
+  await arrive(fare);
+  const last = db.loadLastSms();
+  await arrive(old);
+  expect(db.loadExpenses().map((e) => e.amount).sort()).toEqual([2500, 4000]);
+  expect(screen.getByText('უკვე ჩაწერილი იყო: 1')).toBeTruthy();
+  expect(db.loadLastSms()).toBe(last);
+  expect(db.loadHistory()?.newest).toBe(Date.parse('2026-12-24T09:00:00+04:00'));
+  await arrive(old);
+  expect(db.loadExpenses()).toHaveLength(2);
+  expect(screen.getByText('ახალი არაფერია: 2 SMS უკვე ჩაწერილი იყო')).toBeTruthy();
 });

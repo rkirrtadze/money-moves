@@ -57,7 +57,7 @@ test('ხელფასს ქართულადაც ცნობს: დ�
     assert.deepEqual(run(text), ['ხელფასი|3000|income|2026-12-24'], text);
   }
   // საკუთარი სახელი ან იმავე დღეს გადატანილი თანხა ხელფასს არ მალავს
-  assert.equal(parseSms('ჩარიცხვა: GEL 3000.00\nნინო ბერიძე\nდანიშნულება: ხელფასი\n24.12.2026', TODAY, {}, 'Nino Beridze').items[0].category, 'income');
+  assert.equal(parseSms('ჩარიცხვა: GEL 3000.00\nნინო ბერიძე\nდანიშნულება: ხელფასი\n24.12.2026', TODAY, {}, ['Nino Beridze']).items[0].category, 'income');
 });
 
 test('სხვისთვის გადახდილი ხელფასი და სხვა დანიშნულება ხელფასი არ არის', () => {
@@ -72,7 +72,7 @@ test('ჩარიცხვა შემოსავალია', () => {
   const learned = { 'nino beridze': 'gifts', nikora: 'income' } as const;
   assert.equal(parseSms('ჩარიცხვა: GEL20.00\nNino Beridze\n24.12.2026', TODAY, learned).items[0].category, 'transferIn');
   assert.equal(parseSms(TBC, TODAY, learned).items[0].category, 'market');
-  assert.equal(parseSms('ჩარიცხვა: GEL20.00\nნინო ბერიძე\n24.12.2026', TODAY, {}, 'Nino Beridze').skipped[0].reason, 'own');
+  assert.equal(parseSms('ჩარიცხვა: GEL20.00\nნინო ბერიძე\n24.12.2026', TODAY, {}, ['Nino Beridze']).skipped[0].reason, 'own');
 });
 
 test('ერთი და იგივე SMS ერთსა და იმავე id-ს იღებს', () => {
@@ -128,8 +128,8 @@ test('ჰეშ ბანკის, საქართველოს ბან�
 
 test('საკუთარ სახელზე გადარიცხვა ხარჯი არ არის, სხვაზე კი არის', () => {
   const s = SAMPLES[3];
-  assert.equal(parseSms(s, '2026-12-24', {}, 'ბერიძე ნინო').skipped[0].reason, 'own');
-  const other = parseSms(s, '2026-12-24', {}, 'ლევან მაისურაძე').items[0];
+  assert.equal(parseSms(s, '2026-12-24', {}, ['ბერიძე ნინო']).skipped[0].reason, 'own');
+  const other = parseSms(s, '2026-12-24', {}, ['ლევან მაისურაძე']).items[0];
   assert.deepEqual([other.name, other.amount, other.transfer], ['Nino Beridze', 35000, true]);
   // სხვისგან მიღებული იგივე თანხა ხარჯს არ აუქმებს
   assert.equal(parseSms('გასავალი: GEL45.00\nGE00***1111GEL\n12.12.2026\n' + SAMPLES[4], '2026-12-24').items.length, 2);

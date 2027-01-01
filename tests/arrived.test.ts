@@ -6,7 +6,7 @@ import { parseSms } from '../src/parser/sms.ts';
 
 // მონაცემები გამოგონილია.
 const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
-const read = (list: { text: string; at: number }[], known: string[] = [], own = '') => readArrived(list, known, {}, own);
+const read = (list: { text: string; at: number }[], known: string[] = [], own: string[] = []) => readArrived(list, known, {}, own);
 const FARE = 'Purchase: GEL1.00\nCard:***2222\nMETRO\n21.12.2026';
 
 test('SMS თარიღის გარეშე იმ დღეს ეწერება, როცა მოვიდა', () => {
@@ -35,7 +35,7 @@ test('პირადი SMS არ იწერება, თანხიან
 });
 
 test('საკუთარი გადარიცხვა არც აქ ითვლება', () => {
-  const { items, skipped } = read([{ text: 'ჩარიცხვა: GEL20.00\nნინო ბერიძე\n21.12.2026', at: at(21) }], [], 'Nino Beridze');
+  const { items, skipped } = read([{ text: 'ჩარიცხვა: GEL20.00\nნინო ბერიძე\n21.12.2026', at: at(21) }], [], ['Nino Beridze']);
   assert.equal(items.length, 0);
   assert.deepEqual(skipped.map((s) => s.reason), ['own']);
 });

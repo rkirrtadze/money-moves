@@ -19,7 +19,7 @@ const now = (loans: Loan[], today: string, all: Expense[] = []) => loansNow(all,
 
 test('სესხის შეხსენება იკითხება და ხარჯად არ იწერება', () => {
   assert.ok(looksLikeBankSms(REMINDER));
-  const r = readArrived([{ text: REMINDER, at: new Date(2027, 0, 1, 12).getTime() }], [], {}, '');
+  const r = readArrived([{ text: REMINDER, at: new Date(2027, 0, 1, 12).getTime() }], [], {}, []);
   assert.deepEqual([r.items.length, r.skipped.length, r.strange], [0, 0, 0]);
   assert.deepEqual(notices(REMINDER), [['იპოთეკური სესხი', 1234.56, '2027-01-05']]);
   assert.equal(loanLine(due('2027-01-05')), 'რეგულარულს დაემატა: იპოთეკური სესხი 1\u00A0234.56\u00A0₾');

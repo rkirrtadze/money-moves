@@ -1,5 +1,7 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { migrate } from './migrations';
+import type { HistoryLoad } from './history';
+import type { OwnMove, OwnNames } from './own';
 import type { Decision } from './recurring';
 import type { Cash, Currency, Expense, Learned, Loan, Rates } from './types';
 
@@ -80,12 +82,28 @@ export const loadApart = (): string[] => JSON.parse(loadSetting('apart') ?? '[]'
 export const saveApart = (ids: string[]): void => saveSetting('apart', JSON.stringify(ids));
 
 /** მფლობელის სახელი: მასზე გადარიცხვა ხარჯად არ ითვლება. ტელეფონიდან არსად იგზავნება. */
-export const loadOwnName = (): string => loadSetting('ownName') ?? '';
-export const saveOwnName = (name: string): void => saveSetting('ownName', name);
+export function loadOwnNames(): OwnNames {
+  const ka = loadSetting('ownName') ?? '';
+  const latin = loadSetting('ownNameLatin');
+  // ადრე ერთი ველი იყო და სახელი იქ ლათინურადაც შეიძლებოდა ჩაწერილიყო
+  return latin === null && /[a-z]/i.test(ka) ? { ka: '', latin: ka } : { ka, latin: latin ?? '' };
+}
+export function saveOwnNames({ ka, latin }: OwnNames): void {
+  saveSetting('ownName', ka);
+  saveSetting('ownNameLatin', latin);
+}
+
+/** SMS-ები, რომლებშიც მფლობელის სახელი ეწერა: მეორე ბანკის SMS შეიძლება მოგვიანებით მოვიდეს */
+export const loadOwnMoves = (): OwnMove[] => JSON.parse(loadSetting('ownMoves') ?? '[]');
+export const saveOwnMoves = (list: OwnMove[]): void => saveSetting('ownMoves', JSON.stringify(list));
 
 /** როდის მოვიდა ბოლო SMS Shortcuts-იდან, მილიწამებში; null — ჯერ არცერთი */
 export const loadLastSms = (): number | null => Number(loadSetting('lastSms')) || null;
 export const saveLastSms = (at: number): void => saveSetting('lastSms', String(at));
+
+/** როდის ჩაიტვირთა ძველი SMS-ები ბოლოს */
+export const loadHistory = (): HistoryLoad | null => JSON.parse(loadSetting('history') ?? 'null');
+export const saveHistory = (load: HistoryLoad): void => saveSetting('history', JSON.stringify(load));
 
 export const loadCash = (): Cash[] => JSON.parse(loadSetting('cash') ?? '[]');
 export const saveCash = (list: Cash[]): void => saveSetting('cash', JSON.stringify(list));

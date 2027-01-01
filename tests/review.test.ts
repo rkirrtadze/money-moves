@@ -50,7 +50,7 @@ test('ვალუტაში ნაწილის დაბრუნება
 
 test('ქეშბექი ყიდვას არ აკლდება, მეორედ მოსული დაბრუნება კი ცალკეა', () => {
   assert.equal(refundOf('Purchase: 10.00 GEL (*1111) NIKORA დაგიბრუნდათ 0.10 GEL 27/11/26 15:45'), undefined);
-  const twice = readArrived([{ text: REVERSAL, at: 1 }, { text: REVERSAL, at: 1 }], [], {}, '').skipped.map((s) => s.refund!.id);
+  const twice = readArrived([{ text: REVERSAL, at: 1 }, { text: REVERSAL, at: 1 }], [], {}, []).skipped.map((s) => s.refund!.id);
   assert.equal(new Set(twice).size, 2);
 });
 
