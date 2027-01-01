@@ -17,7 +17,7 @@ import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { carMonth } from '../car';
 import { loadKey } from '../key';
-import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period } from '../recurring';
+import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period, type Recurring } from '../recurring';
 import { salaryNow } from '../salary';
 import { aboutEnd, forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
@@ -79,7 +79,7 @@ export function DiaryScreen() {
   const rates = useRates(store);
   const toast = useToast();
   const { hide: hideToast } = toast;
-  const recurring = useRecurring(store.expenses, today);
+  const recurring = useRecurring(store.expenses, store.loans, today);
   const subscribed = useMemo(() => new Set(recurring.list.flatMap((r) => r.payments.map((e) => e.id))), [recurring.list]);
   const twins = useTwins(store, toast, today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -224,6 +224,9 @@ export function DiaryScreen() {
     </>
   ) : null;
   const editing = open?.name === 'edit' ? decisionFor(open.expense, recurring.decided) : undefined;
+  /** სესხს გადაწყვეტილება არ აქვს: ბანკის შეხსენებებიდან მოდის */
+  const debt = open?.name === 'edit' ? recurring.list.find((r) => r.loan && r.payments.some((e) => e.id === open.expense.id)) : undefined;
+  const stopLoan = (r: Recurring) => store.dropLoans((r.loan ?? []).map((l) => l.id));
 
   // ფანჯარა ჩადის და მერე იხურება; ამასობაში სხვა თუ გაიხსნა, მას არ ვეხებით
   const closeOpen = () => setOpen((now) => (now === open ? null : now));
@@ -342,8 +345,13 @@ export function DiaryScreen() {
             learned={store.learned}
             rates={rates}
             today={today}
-            period={editing?.period ?? null}
+            period={debt?.period ?? editing?.period ?? null}
             onSave={(e, period, closed) => {
+              if (debt) {
+                entries.save(open.expense, e, closed ? () => store.addLoans(debt.loan ?? []) : undefined);
+                if (!period) stopLoan(debt);
+                return;
+              }
               const turned = period !== (editing?.period ?? null);
               const key = editing?.key ?? keyFor(e, store.current());
               entries.save(open.expense, e, closed ? () => { if (turned) recurring.decide(editing ?? { key, on: false, period: period! }); } : undefined);
@@ -356,7 +364,7 @@ export function DiaryScreen() {
           />
         )}
         {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={showMonth} onClose={closeOpen} />}
-        {open?.name === 'recurring' && <RecurringSheet recurring={recurring} today={today} onReview={() => setOpen({ name: 'review' })} onClose={closeOpen} />}
+        {open?.name === 'recurring' && <RecurringSheet recurring={recurring} today={today} onStopLoan={stopLoan} onReview={() => setOpen({ name: 'review' })} onClose={closeOpen} />}
         {open?.name === 'review' && (
           <RecurringReview
             list={recurring.suggestions}

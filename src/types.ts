@@ -30,4 +30,6 @@ export type Expense = {
 };
 /** ბანკომატში გატანილი ნაღდი, ლარში: დღიურში არ ჩანს, ხელფასს კი აკლდება */
 export type Cash = Pick<Expense, 'id' | 'amount' | 'date'>;
+/** ბანკის შეხსენება სესხზე: date დაფარვის დღეა. დღიურში არ ჩანს, სანამ თანხა არ ჩამოიჭრება */
+export type Loan = Pick<Expense, 'id' | 'name' | 'amount' | 'foreign' | 'date'>;
 export type Learned = Record<string, CategoryId>;

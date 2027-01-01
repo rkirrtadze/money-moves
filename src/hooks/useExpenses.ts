@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import * as db from '../db';
 import { nameKey } from '../parser/categories';
 import { addDays } from '../dates';
-import type { Cash, Expense, Learned } from '../types';
+import type { Cash, Expense, Learned, Loan } from '../types';
 
 const KEEP_CASH = 92;
 
@@ -11,6 +11,7 @@ export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>(db.loadExpenses);
   const [learned, setLearned] = useState<Learned>(db.loadLearned);
   const [cash, setCash] = useState<Cash[]>(db.loadCash);
+  const [loans, setLoans] = useState<Loan[]>(db.loadLoans);
   // ასინქრონულ პასუხს (Gemini, ბუფერი) ყოველთვის უახლესი სია სჭირდება და არა ის, რაც გაშვებისას იყო
   const latest = useRef(expenses);
 
@@ -54,11 +55,25 @@ export function useExpenses() {
     setCash(next);
   }, []);
 
+  /** ბანკის შეხსენებები სესხზე; ერთი და იგივე SMS მეორედ არ ემატება */
+  const addLoans = useCallback((list: Loan[]) => {
+    if (!list.length) return;
+    const ids = new Set(list.map((l) => l.id));
+    const next = [...db.loadLoans().filter((l) => !ids.has(l.id)), ...list];
+    db.saveLoans(next);
+    setLoans(next);
+  }, []);
+  const dropLoans = useCallback((ids: string[]) => {
+    const next = db.loadLoans().filter((l) => !ids.includes(l.id));
+    db.saveLoans(next);
+    setLoans(next);
+  }, []);
+
   const current = useCallback(() => latest.current, []);
 
   return useMemo(
-    () => ({ expenses, learned, cash, addCash, current, upsert, remove, learn, relearn }),
-    [expenses, learned, cash, addCash, current, upsert, remove, learn, relearn],
+    () => ({ expenses, learned, cash, loans, addCash, addLoans, dropLoans, current, upsert, remove, learn, relearn }),
+    [expenses, learned, cash, loans, addCash, addLoans, dropLoans, current, upsert, remove, learn, relearn],
   );
 }
 

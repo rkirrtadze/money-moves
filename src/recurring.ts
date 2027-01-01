@@ -1,7 +1,7 @@
 import { monthName, monthTo, WEEKDAYS } from './dates.ts';
 import { isIncomeCategory, nameKey } from './parser/categories.ts';
 import { isNameless } from './parser/sms.ts';
-import type { Expense } from './types.ts';
+import type { Expense, Loan } from './types.ts';
 
 // რეგულარული გადახდები: აპი დღიურში თავად პოულობს, მაგრამ მხოლოდ მომხმარებლის თანხმობის შემდეგ ითვლის.
 
@@ -31,6 +31,8 @@ export type Recurring = {
   state: 'waiting' | 'late' | 'lost';
   /** რამდენით გაძვირდა ბოლო გადახდა: ლარში ან თავის ვალუტაში */
   risen: number;
+  /** მხოლოდ სესხს აქვს: ბანკის შეხსენებები, ძველიდან ახლისკენ (loans.ts) */
+  loan?: Loan[];
 };
 
 /** აქ განმეორება ბუნებრივია: ორი გადახდაც საკმარისია */
@@ -68,8 +70,8 @@ const GRACE = 2;
 const LENGTH: Record<Period, number> = { week: 7, month: 30, year: 365 };
 
 /** ვალუტაში გადახდილს ვალუტით ვადარებთ: კურსის ცვლილება გაძვირება არ არის */
-const size = (e: Expense) => e.foreign?.amount ?? e.amount;
-const near = (a: number, b: number, by: number) => Math.abs(a - b) <= Math.max(a, b) * by;
+export const size = (e: Pick<Expense, 'amount' | 'foreign'>) => e.foreign?.amount ?? e.amount;
+export const near = (a: number, b: number, by: number) => Math.abs(a - b) <= Math.max(a, b) * by;
 const mayVary = (e: Expense) => LIKELY.has(e.category);
 const alike = (a: Expense, b: Expense) => near(size(a), size(b), mayVary(b) ? 0.8 : 0.35);
 const onTime = (date: string, before: string, period: Period) => Math.abs(daysBetween(step(before, period), date)) <= SLACK[period];
@@ -113,7 +115,7 @@ function describe(key: string, payments: Expense[], period: Period, today: strin
   };
 }
 
-const byNext = (a: Recurring, b: Recurring) => a.next.localeCompare(b.next) || b.amount - a.amount;
+export const byNext = (a: Recurring, b: Recurring) => a.next.localeCompare(b.next) || b.amount - a.amount;
 
 /** რასაც აპი ამჩნევს და მომხმარებლისთვის ჯერ არ უკითხავს. */
 export function suggest(all: Expense[], decided: Decision[], today: string): Recurring[] {

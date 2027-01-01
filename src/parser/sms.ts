@@ -1,5 +1,7 @@
+import { addDays } from '../dates.ts';
 import { CURRENCIES, isCurrency, type Currency } from '../currencies.ts';
 import { categorize, incomingCategory, isIncomeCategory, nameKey, type CategoryId } from './categories.ts';
+import { aboutLoan, isLoanCharge, isLoanReminder, loanName } from './loan.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
 
@@ -19,7 +21,9 @@ export type SmsExpense = {
 export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
 /** ბანკომატში გატანილი: ხარჯი ჯერ არ არის, მაგრამ ხელფასს აკლდება */
 export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'>;
-export type SmsResult = { items: SmsExpense[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal }[] };
+/** ბანკის შეხსენება სესხზე: date დაფარვის დღეა. ხარჯი ჯერ არ არის. */
+export type LoanNotice = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
+export type SmsResult = { items: SmsExpense[]; loans: LoanNotice[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal }[] };
 
 export const TRANSFER_NAME = 'გადარიცხვა';
 export const INCOME_NAME = 'ჩარიცხვა';
@@ -44,7 +48,7 @@ const DATE = /(?<!\d)(?:(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})|(\d{4})-(\d{2}
 
 /** სიტყვა, რომლითაც ახალი შეტყობინება იწყება: რამდენიმე ერთად ჩასმულის დასაყოფად. */
 const START = new RegExp(
-  String.raw`^(?:${MONEY.source}|purchase|payment|gadaxda|გადახდა|card transaction|sabarate|საბარათე|withdraw|ganagdeba|განაღდება|cash|outgoing|money transfer|transfer|deposit|incoming|charicxva|ჩარიცხვა|თანხის გადარიცხვა|გადარიცხვა|გასავალი|gasavali|reversal|refund|ukugat|თანხის დაბრუნება|conver|კონვერტაცია|bank of georgia|solo|საქართველოს ბანკი|ანგარიშიდან|credo|client|canceled|cancelled|declined|service|ertjeradi|\d{4,8}\s)`,
+  String.raw`^(?:${MONEY.source}|purchase|payment|gadaxda|გადახდა|card transaction|sabarate|საბარათე|withdraw|ganagdeba|განაღდება|cash|outgoing|money transfer|transfer|deposit|incoming|charicxva|ჩარიცხვა|თანხის გადარიცხვა|გადარიცხვა|გასავალი|gasavali|reversal|refund|ukugat|თანხის დაბრუნება|conver|კონვერტაცია|bank of georgia|solo|საქართველოს ბანკი|ანგარიშიდან|credo|client|canceled|cancelled|declined|service|ertjeradi|შეგახსენებ|shega(?:x|kh)seneb|\d{4,8}\s)`,
   'iu',
 );
 
@@ -68,14 +72,25 @@ const flat = (s: string) => s.replace(/[·•∙]{2,}\s?|…\s?(?=\d{4})/g, '***
 
 export const looksLikeBankSms = (text: string): boolean => {
   const f = flat(text);
-  return MONEY.test(f) && BANKISH.test(f);
+  if (!MONEY.test(f)) return false;
+  // ნათქვამს „სესხი დაიფარა 300 ლარი“ არც თარიღი აქვს და არც ვალუტის კოდი
+  return BANKISH.test(f) || (isLoanReminder(f) && f.search(DATE) >= 0) || (isLoanCharge(f) && (/GEL|₾/i.test(f) || f.search(DATE) >= 0));
 };
 
 /** თანხა წერია, მაგრამ ბანკის შეტყობინებას შეიძლება არ ჰგავდეს */
 export const namesMoney = (text: string): boolean => MONEY.test(flat(text));
 
 /** „---“ ხაზს Shortcuts-ის ავტომატიზაცია დებს შეტყობინებებს შორის; მის გარეშე თარიღებით ვყოფთ. */
-export const splitMessages = (text: string): string[] => text.split(/^[ \t]*[-—–]{2,}[ \t]*$/m).flatMap(splitByDate);
+export const splitMessages = (text: string): string[] => text.split(/^[ \t]*[-—–]{2,}[ \t]*$/m).flatMap(splitByDate).flatMap(splitReminder);
+
+/** სესხის შეხსენება თანხით მთავრდება და არა თარიღით: მის მერე ჩასმული შეტყობინება ცალკეა */
+function splitReminder(text: string): string[] {
+  const money = MONEY.exec(text);
+  const end = money ? money.index + money[0].length : 0;
+  const rest = text.slice(end).replace(/^[\s|.,;]+/, '');
+  const ends = end > 0 && isLoanReminder(text.slice(0, end)) && text.slice(0, end).search(DATE) >= 0;
+  return ends && MONEY.test(rest) && START.test(rest) ? [text.slice(0, end), ...splitReminder(rest)] : [text];
+}
 
 function splitByDate(text: string): string[] {
   const f = flat(text);
@@ -95,15 +110,17 @@ function splitByDate(text: string): string[] {
   return out.filter(Boolean);
 }
 
-function findDate(text: string, today: string): string {
+function allDates(text: string): string[] {
   const pad = (s: string) => s.padStart(2, '0');
-  for (const m of [...text.matchAll(DATE)].reverse()) {
+  return [...text.matchAll(DATE)].flatMap((m) => {
     const [y, mo, d] = m[4] ? [m[4], m[5], m[6]] : [m[3].length === 2 ? `20${m[3]}` : m[3], pad(m[2]), pad(m[1])];
-    if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) continue;
-    const iso = `${y}-${mo}-${d}`;
-    return iso > today ? today : iso;
-  }
-  return today;
+    return +mo < 1 || +mo > 12 || +d < 1 || +d > 31 ? [] : [`${y}-${mo}-${d}`];
+  });
+}
+
+function findDate(text: string, today: string): string {
+  const iso = allDates(text).pop() ?? today;
+  return iso > today ? today : iso;
 }
 
 const PRODUCT =
@@ -235,11 +252,30 @@ function readCash(text: string, m: RegExpExecArray | null, today: string, idOf: 
   return { cash: { id: idOf(text), amount, ...(currency && { currency }), date: findDate(text, today) } };
 }
 
+/** დაფარვის დღე SMS-ის დღიდან ამაზე შორს არ არის: სხვა თარიღი ხელშეკრულებისაა */
+const DUE_WITHIN = 45;
+const OWED = /(?:თანხა|შენატანი|გადასახდელი|დასაფარი|გადახდა|tan(?:x|kh)a|shenatani|gadasa(?:x|kh)deli|amount|payment)\s*:?\s*$/iu;
+/** სესხის ნაშთი და ლიმიტი თვის გადასახადი არ არის */
+const REST = /(?:ნაშთი|ძირი|ლიმიტი|ჯარიმა|nashti|balance|limit|principal)\s*:?\s*$/iu;
+
+function readLoan(text: string, today: string, idOf: (text: string) => string): LoanNotice | null {
+  const sums = [...text.matchAll(new RegExp(MONEY.source, 'giu'))].map((m) => ({ m, before: text.slice(Math.max(0, m.index - 30), m.index) }));
+  const m = (sums.find((s) => OWED.test(s.before)) ?? sums.find((s) => !REST.test(s.before)))?.m;
+  const near = allDates(text).filter((d) => d >= addDays(today, -DUE_WITHIN) && d <= addDays(today, DUE_WITHIN));
+  const date = near.find((d) => d >= today) ?? near[0];
+  if (!m || !date) return null;
+  const unit = m[1] ?? m[4];
+  const currency = currencyOf(unit);
+  const amount = toTetri(m[2] ?? m[3]);
+  if (!(amount > 0) || (!currency && !isLari(unit))) return null;
+  return { id: idOf(text), name: loanName(text), amount, ...(currency && { currency }), date };
+}
+
 export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
   // ჩარიცხვები, რომლებიც შეიძლება საკუთარი გადარიცხვის მეორე მხარე იყოს; id-ის გარეშე უკვე გამოტოვებულია
   const incomes: { amount: number; currency?: Currency; date: string; id?: string }[] = [];
   const texts = new Map<string, string>();
-  const result: SmsResult = { items: [], skipped: [] };
+  const result: SmsResult = { items: [], loans: [], skipped: [] };
   const seen: Record<string, number> = {};
   const idOf = (text: string) => {
     const h = hash(text);
@@ -248,8 +284,15 @@ export function parseSms(input: string, today: string, learned: Record<string, C
   };
   for (const text of splitMessages(input)) {
     const skip = (reason: SkipReason) => result.skipped.push({ reason, text });
+    if (isLoanReminder(text)) {
+      const loan = readLoan(text, today, idOf);
+      if (loan) result.loans.push(loan);
+      else skip('unknown');
+      continue;
+    }
     const auto = /shesrulda:\s*(.+?)\s+-\s+\d+\s+amount/i.exec(text); // საქართველოს ბანკის ავტომატური გადახდა
-    const head = text.replace(TAIL, '');
+    // „სესხის დაბრუნება“ მაღაზიის დაბრუნებული თანხა არ არის
+    const head = text.replace(TAIL, '').replace(/(სესხის|ses(?:x|kh)is)\s+(?:დაბრუნება|dabruneba)/iu, '$1');
     const kind = /dagibrund|დაგიბრუნდ/i.test(text) ? 'refund' : SKIP.find(([, re]) => re.test(head))?.[0];
     // დანიშნულება ზოგჯერ ნაშთის მერე წერია, ამიტომ ხელფასს მთელ ტექსტში ვეძებთ
     const salary = SALARY.test(text) && (kind === 'income' || (!kind && !PAID_OUT.test(head)));
@@ -274,15 +317,16 @@ export function parseSms(input: string, today: string, learned: Record<string, C
       skip('own');
       continue;
     }
-    const name = salary ? SALARY_NAME : income ? person || INCOME_NAME : transfer ? person || TRANSFER_NAME : (auto?.[1] ?? findMerchant(text.slice(m.index + m[0].length))) || CARD_NAME;
+    const loan = !income && (!person || aboutLoan(person)) && isLoanCharge(text);
+    const name = loan ? loanName(text) : salary ? SALARY_NAME : income ? person || INCOME_NAME : transfer ? person || TRANSFER_NAME : (auto?.[1] ?? findMerchant(text.slice(m.index + m[0].length))) || CARD_NAME;
     const id = idOf(text);
     texts.set(id, text);
     if (income && !person && !salary) incomes.push({ amount, currency, date, id });
     result.items.push({
       id,
-      name, amount, transfer,
+      name, amount, transfer: transfer && !loan,
       ...(currency && { currency }),
-      category: income ? incomingCategory(name) : transfer ? personCategory(name, learned) : isNameless(name) ? 'unknown' : merchantCategory(name, learned),
+      category: income ? incomingCategory(name) : loan ? categorize(name, learned) ?? 'other' : transfer ? personCategory(name, learned) : isNameless(name) ? 'unknown' : merchantCategory(name, learned),
       date,
     });
   }

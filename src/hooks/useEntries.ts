@@ -7,7 +7,7 @@ import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, moreLike, refundLine, smsLines } from '../messages';
+import { addedLine, loanLine, moreLike, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
 import { categoryLabel, nameKey } from '../parser/categories';
 import { readForm, type FormChoice } from '../parser/form';
@@ -15,7 +15,7 @@ import { NO_NAME, parse, type Parsed } from '../parser/parse';
 import { isNameless, looksLikeBankSms, parseSms, type SmsResult } from '../parser/sms';
 import { refunded } from '../refund';
 import { isIncome } from '../summary';
-import type { Currency, Expense } from '../types';
+import type { Currency, Expense, Loan } from '../types';
 import type { ExpenseStore } from './useExpenses';
 import type { RatesState } from './useRates';
 import type { ToastControls } from './useToast';
@@ -93,6 +93,14 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     return out;
   };
 
+  /** სესხის შეხსენება ხარჯი ჯერ არ არის: რეგულარულ გადახდებში ჩანს. seen — უკვე ვიცოდით */
+  const remember = (notices: SmsResult['loans']) => {
+    const known = new Set(db.loadLoans().map((l) => l.id));
+    const list = notices.filter((l) => !known.has(l.id)).map((l): Loan => ({ id: l.id, name: l.name, date: l.date, ...priced(l) }));
+    store.addLoans(list);
+    return { seen: notices.length - list.length, lines: list.map(loanLine), undo: list.length ? [() => store.dropLoans(list.map((l) => l.id))] : [] };
+  };
+
   const reportSms = (list: Expense[], fresh: SmsResult['items'], lines: string[], undo: (() => void)[]) => {
     const back = () => { undo.forEach((run) => run()); store.remove(list); };
     toast.show(lines, list.length || undo.length ? [{ label: 'გაუქმება', run: back }] : undefined);
@@ -103,24 +111,26 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
 
   /** ჩასმული SMS-ები */
   const addSms = (text: string): Expense[] => {
-    const { items, skipped } = parseSms(text, toISO(new Date()), store.learned, db.loadOwnName());
+    const { items, loans, skipped } = parseSms(text, toISO(new Date()), store.learned, db.loadOwnName());
+    const debts = remember(loans);
     const known = knownIds();
     const fresh = items.filter((p) => !known.has(p.id));
     const list = recordSms(fresh);
     if (list.length) onMonth(list.reduce((d, e) => (e.date > d ? e.date : d), '').slice(0, 7));
     Keyboard.dismiss();
     const back = takeBack(skipped);
-    reportSms(list, fresh, [...smsLines(list, items.length - fresh.length + back.seen, back.skipped), ...back.lines], back.undo);
+    reportSms(list, fresh, [...smsLines(list, items.length - fresh.length + back.seen + debts.seen, back.skipped), ...debts.lines, ...back.lines], [...back.undo, ...debts.undo]);
     return list;
   };
 
   /** თავად მოსული SMS-ები: რასაც მომხმარებელი ახლა აკეთებს, იმას არ ვაწყვეტინებთ */
   const addArrived = (arrived: Arrived[], files?: string[]) => {
-    const { items, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
+    const { items, loans, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
+    const debts = remember(loans);
     const list = recordSms(items, files);
     const back = takeBack(skipped);
-    const lines = [...smsLines(list, 0, back.skipped, strange), ...back.lines];
-    if (lines.length) reportSms(list, items, lines, back.undo);
+    const lines = [...smsLines(list, 0, back.skipped, strange), ...debts.lines, ...back.lines];
+    if (lines.length) reportSms(list, items, lines, [...back.undo, ...debts.undo]);
   };
 
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {

@@ -17,7 +17,7 @@ function freeId(id: string, taken: ReadonlySet<string>): string {
 export function readArrived(list: Arrived[], known: Iterable<string>, learned: Record<string, CategoryId>, ownName: string): ArrivedResult {
   const taken = new Set(known);
   const days = new Map<string, string[]>();
-  const result: ArrivedResult = { items: [], skipped: [], strange: 0 };
+  const result: ArrivedResult = { items: [], loans: [], skipped: [], strange: 0 };
   for (const { text, at } of list) {
     if (looksLikeBankSms(text)) {
       const day = toISO(new Date(at));
@@ -25,7 +25,8 @@ export function readArrived(list: Arrived[], known: Iterable<string>, learned: R
     } else if (namesMoney(text)) result.strange++;
   }
   for (const [day, texts] of days) {
-    const { items, skipped } = parseSms(texts.join('\n---\n'), day, learned, ownName);
+    const { items, loans, skipped } = parseSms(texts.join('\n---\n'), day, learned, ownName);
+    result.loans.push(...loans);
     for (const item of items) {
       const id = freeId(item.id, taken);
       taken.add(id);

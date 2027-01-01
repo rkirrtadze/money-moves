@@ -2,9 +2,12 @@ import { fullMoney, money } from './money.ts';
 import { categoryLabel } from './parser/categories.ts';
 import type { Refund, SkipReason, SmsResult } from './parser/sms.ts';
 import { isIncome } from './summary.ts';
-import type { Expense } from './types.ts';
+import type { Expense, Loan } from './types.ts';
 
 export const addedLine = (e: Expense): string => `დაემატა: ${e.name} ${isIncome(e) ? '+' : ''}${fullMoney(e)} · ${categoryLabel(e.category)}`;
+
+/** სესხის შეხსენება: ხარჯად ჯერ არ იწერება */
+export const loanLine = (l: Loan): string => `რეგულარულს დაემატა: ${l.name} ${fullMoney(l)}`;
 
 /** რომელ ყიდვას მოაკლდა დაბრუნებული თანხა */
 export const refundLine = (refund: Refund, before: Expense, after: Expense | null): string =>

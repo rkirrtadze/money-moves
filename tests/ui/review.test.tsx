@@ -22,6 +22,7 @@ beforeEach(() => {
   for (const id of db.loadIgnored()) db.setIgnored(id, false);
   for (const name of Object.keys(db.loadLearned())) db.forgetLearned(name);
   db.saveApart([]);
+  db.saveLoans([]);
 });
 afterEach(() => { jest.useRealTimers(); jest.mocked(SecureStore.getItem).mockReturnValue(null); });
 
@@ -151,4 +152,35 @@ test('ხმა პაუზაზე თავისით მთავრდ�
   expect(stop).not.toHaveBeenCalled();
   await wait(1000);
   expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test('სესხის შეხსენება რეგულარულ გადახდებში ჩნდება, ჩამოჭრილი ინიშნება, გათიშული ქრება', async () => {
+  await open([e('a', 'ყავა', 5, '2026-12-24', 'cafe')]);
+  await arrive('შეგახსენებთ სესხის დაფარვის\nთარიღს: 28.12.2026\nსესხის ტიპი: იპოთეკური სესხი\nთანხა: GEL 1,200.00');
+  expect(saved()).toHaveLength(1);
+  expect(db.loadLoans()).toEqual([expect.objectContaining({ name: 'იპოთეკური სესხი', amount: 120000, date: '2026-12-28' })]);
+  expect(screen.getByText(/^რეგულარულს დაემატა: იპოთეკური სესხი 1.200.₾/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('გაუქმება'));
+  await wait();
+  expect(db.loadLoans()).toEqual([]);
+  db.saveLoans([{ id: 'sms-l', name: 'იპოთეკური სესხი', amount: 120000, date: '2026-12-28' }]);
+  await screen.unmount();
+  await render(<DiaryScreen />);
+  await wait();
+  await press(/^კიდევ ჩამოიჭრება 1.200.₾$/);
+  await press('იპოთეკური სესხი');
+  expect(screen.getByText('ჩამოიჭრება 28\u00A0დეკემბერს')).toBeTruthy();
+  expect(screen.getByText('ბანკის SMS-იდან ვიცი')).toBeTruthy();
+  expect(screen.queryByText('რამდენ ხანში ერთხელ იხდი')).toBeNull();
+  await press('აღარ ვიხდი');
+  expect(db.loadLoans()).toEqual([]);
+  expect(db.loadDecisions().some((d) => d.key.startsWith('loan'))).toBe(false);
+});
+
+test('ჩამოჭრის SMS სესხს გადახდილად ნიშნავს', async () => {
+  db.saveLoans([{ id: 'sms-l', name: 'იპოთეკური სესხი', amount: 120000, date: '2026-12-24' }]);
+  await open([]);
+  await arrive('გასავალი: GEL1,200.00\nGE00***1111GEL\n24.12.2026');
+  expect(saved()).toEqual([['გადარიცხვა', 1200, 'transfer']]);
+  expect(screen.getByText('დეკემბერში ყველაფერი გადახდილია')).toBeTruthy();
 });
