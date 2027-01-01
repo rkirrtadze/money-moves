@@ -31,6 +31,7 @@ const FACES: Record<Face, Drawing> = {
   gifts: { line: 'M16 48H84V90H16ZM8 28H92V48H8ZM50 28V90M50 28C42 4 20 8 26 28M50 28C58 4 80 8 74 28' },
   transfer: { line: 'M10 34H84L64 14M90 66H16L36 86' },
   transferIn: { line: 'M50 8V60M27 39L50 62L73 39M12 64V90H88V64' },
+  cash: { line: 'M8 24H92V76H8Z', fill: dot(50, 50, 13) + dot(23, 50, 5) + dot(77, 50, 5) },
   other: { fill: dot(20, 50, 11) + dot(50, 50, 11) + dot(80, 50, 11) },
   unknown: { line: 'M29 35A21 21 0 1 1 57 55Q50 59 50 68', fill: dot(50, 86, 7) },
   salary: LARI,

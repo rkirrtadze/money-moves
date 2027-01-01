@@ -29,10 +29,10 @@ export const Row = memo(function Row({ expense: e, note, onOpen }: { expense: Ex
       <View style={{ flex: 1 }}>
         <View style={styles.note}>
           <Txt size={13} weight={nameless ? 'medium' : undefined} color={nameless ? C.purpleText : C.soft} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {note ?? (nameless ? 'აირჩიე კატეგორია' : categoryLabel(e.category))}
+            {note ?? (nameless ? 'აირჩიე კატეგორია' : e.named ? `${money(e.named)} უკვე ჩაწერილია` : e.category === 'cash' ? 'ბანკომატი' : categoryLabel(e.category))}
           </Txt>
           {/* გრძელი სახელი მოიჭრება, ნიშანი კი მთლიანად ჩანს */}
-          {isSmsId(e.id) && <Txt size={13} color={C.soft} style={{ flexShrink: 0 }}>{'\u00A0·\u00A0SMS'}</Txt>}
+          {isSmsId(e.id) && !e.named && <Txt size={13} color={C.soft} style={{ flexShrink: 0 }}>{'\u00A0·\u00A0SMS'}</Txt>}
         </View>
         <View ref={part('name')} collapsable={false}><Txt size={16} weight="semibold" numberOfLines={1}>{e.name}</Txt></View>
       </View>

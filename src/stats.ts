@@ -9,6 +9,7 @@ import type { Expense } from './types.ts';
 export function topPlaces(list: Expense[]) {
   const places = new Map<string, { name: string; face: Face; total: number; count: number }>();
   for (const e of list) {
+    if (e.category === 'cash') continue;
     const k = nameKey(e.name);
     const p = places.get(k) ?? { name: e.name, face: faceOf(e), total: 0, count: 0 };
     p.total += e.amount;
@@ -37,7 +38,7 @@ export function monthStats(list: Expense[], month: string, today: string) {
   return {
     weekdays: weekdays.map((w) => (w.count ? Math.round(w.total / w.count) : 0)),
     places: topPlaces(list),
-    biggest: list.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null),
+    biggest: list.filter((e) => e.category !== 'cash').reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null),
     /** დღე ხარჯის გარეშე, დღემდე */
     freeDays: daily.slice(0, passed).filter((d) => d.total === 0).length,
   };
@@ -107,8 +108,8 @@ export function usualPace(out: Expense[], list: Recurring[], today: string) {
   const from = addDays(today, 1 - WINDOW);
   const usual = out.filter((e) => e.date >= from && e.date <= today && !regular.has(e.id));
   const total = usual.reduce((n, e) => n + e.amount, 0);
-  const biggest = usual.reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
-  const odd = usual.length >= 5 && biggest!.amount > total / 2 ? biggest : null;
+  const biggest = usual.filter((e) => e.category !== 'cash').reduce<Expense | null>((m, e) => (!m || e.amount > m.amount ? e : m), null);
+  const odd = usual.length >= 5 && biggest && biggest.amount > total / 2 ? biggest : null;
   return { known, odd, pace: (total - (odd?.amount ?? 0)) / Math.min(WINDOW, known) };
 }
 

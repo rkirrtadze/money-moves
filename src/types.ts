@@ -27,9 +27,11 @@ export type Expense = {
   date: string;
   /** ms; დღის შიგნით დალაგებისთვის */
   createdAt: number;
+  /** მხოლოდ ნაღდს აქვს: მისი რა ნაწილია უკვე ცალკე ჩაწერილი */
+  named?: number;
 };
-/** ბანკომატში გატანილი ნაღდი, ლარში: დღიურში არ ჩანს, ხელფასს კი აკლდება */
-export type Cash = Pick<Expense, 'id' | 'amount' | 'date'>;
+/** ბანკომატიდან გატანილი ნაღდი, ლარში; back — ანგარიშზე შეტანილი. დღიურში მისი დაუსახელებელი ნაწილი ჩანს, იხ. cash.ts */
+export type Cash = Pick<Expense, 'id' | 'amount' | 'date'> & { createdAt?: number; back?: true };
 /** ბანკის შეხსენება სესხზე: date დაფარვის დღეა. დღიურში არ ჩანს, სანამ თანხა არ ჩამოიჭრება */
 export type Loan = Pick<Expense, 'id' | 'name' | 'amount' | 'foreign' | 'date'>;
 export type Learned = Record<string, CategoryId>;

@@ -1,10 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as db from '../db';
 import { nameKey } from '../parser/categories';
-import { addDays } from '../dates';
 import type { Cash, Expense, Learned, Loan } from '../types';
-
-const KEEP_CASH = 92;
 
 /** ჩანაწერები და ნასწავლი კატეგორიები: ჯერ ბაზაში იწერება, მერე ეკრანზე ჩანს. */
 export function useExpenses() {
@@ -46,11 +43,17 @@ export function useExpenses() {
     setLearned((l) => Object.fromEntries(Object.entries(l).filter(([name]) => name !== key)));
   }, [learn]);
 
-  /** ბანკომატში გატანილი. ხელფასის პერიოდზე ძველი აღარ გვჭირდება; ერთი და იგივე SMS მეორედ არ ემატება */
-  const addCash = useCallback((list: Cash[], today: string) => {
+  /** ბანკომატიდან გატანილი ან უკან შეტანილი. ძველიც რჩება, თორემ გასული თვის ხარჯი შეიცვლებოდა */
+  const addCash = useCallback((list: Cash[]) => {
     if (!list.length) return;
     const ids = new Set(list.map((c) => c.id));
-    const next = [...db.loadCash().filter((c) => !ids.has(c.id)), ...list].filter((c) => c.date >= addDays(today, -KEEP_CASH));
+    const next = [...db.loadCash().filter((c) => !ids.has(c.id)), ...list];
+    db.saveCash(next);
+    setCash(next);
+  }, []);
+
+  const dropCash = useCallback((ids: string[]) => {
+    const next = db.loadCash().filter((c) => !ids.includes(c.id));
     db.saveCash(next);
     setCash(next);
   }, []);
@@ -72,8 +75,8 @@ export function useExpenses() {
   const current = useCallback(() => latest.current, []);
 
   return useMemo(
-    () => ({ expenses, learned, cash, loans, addCash, addLoans, dropLoans, current, upsert, remove, learn, relearn }),
-    [expenses, learned, cash, loans, addCash, addLoans, dropLoans, current, upsert, remove, learn, relearn],
+    () => ({ expenses, learned, cash, loans, addCash, dropCash, addLoans, dropLoans, current, upsert, remove, learn, relearn }),
+    [expenses, learned, cash, loans, addCash, dropCash, addLoans, dropLoans, current, upsert, remove, learn, relearn],
   );
 }
 

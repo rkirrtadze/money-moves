@@ -16,6 +16,7 @@ import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { carMonth } from '../car';
+import { cashEntry, notesOf } from '../cash';
 import { newestBank, readHistory, smsTrouble } from '../history';
 import { loadKey } from '../key';
 import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period, type Recurring } from '../recurring';
@@ -25,6 +26,7 @@ import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
 import { SmsCard, TwinCard, UnknownCard } from './AskCard';
 import { CarPage } from './CarPage';
+import { CashPage } from './CashPage';
 import { ChangesPage } from './ChangesPage';
 import { Dock, dockTop } from './Dock';
 import { EntrySheet, type RowRects } from './EntrySheet';
@@ -101,8 +103,8 @@ export function DiaryScreen() {
   const [opened, setPages] = useState<StatsPage[]>([]);
   const openPage = (page: StatsPage) => setPages((all) => [...all, page]);
   const sidePage = useRef<SidePageRef>(null);
-  /** ხელფასის ან მანქანის გვერდი; from — ბარათის ნახატის ადგილი, საიდანაც გაფრინდა */
-  const [space, setSpace] = useState<{ name: 'salary' | 'car'; from: Rect | null } | null>(null);
+  /** ხელფასის, მანქანის ან ნაღდის გვერდი; from — ბარათის ნახატის ადგილი, საიდანაც გაფრინდა */
+  const [space, setSpace] = useState<{ name: 'salary' | 'car'; from: Rect | null } | { name: 'cash'; month: string } | null>(null);
   const flight = useFlight(diary);
   const entries = useEntries({
     store, rates, toast, apiKey, onMonth: setMonth,
@@ -131,14 +133,16 @@ export function DiaryScreen() {
 
   const { waiting } = flight;
   // სანამ ახალი ხარჯის ნიშანი მოფრინავს, ღიმილი, ხელფასი და მანქანა ელოდება და მის დაშვებაზე ერთად რეაგირებს
-  const settled = useMemo(() => {
+  const landed = useMemo(() => {
     const later = new Set(waiting.map((e) => e.id));
     return later.size ? store.expenses.filter((e) => !later.has(e.id)) : store.expenses;
   }, [store.expenses, waiting]);
+  const notes = useMemo(() => notesOf(store.cash, landed, new Set(twins.list.map((p) => p.said.id))), [store.cash, landed, twins.list]);
+  const settled = useMemo(() => [...landed, ...notes.filter((n) => n.left > 0).map(cashEntry)], [landed, notes]);
   const summary = useMemo(() => monthSummary(settled, month, today), [settled, month, today]);
-  const ahead = useMemo(() => forecast(store.expenses, recurring, today), [store.expenses, recurring, today]);
+  const ahead = useMemo(() => forecast(settled, recurring, today), [settled, recurring, today]);
   // უპასუხო რჩევაც ითვლება: ამ გადახდასაც ჩვეულებრივ დღიურ ხარჯში ვერ ჩავთვლით
-  const salary = useMemo(() => salaryNow(settled, store.cash, [...recurring.list, ...recurring.suggestions], today), [settled, store.cash, recurring, today]);
+  const salary = useMemo(() => salaryNow(settled, [...recurring.list, ...recurring.suggestions], today), [settled, recurring, today]);
   const car = useMemo(() => carMonth(settled, month), [settled, month]);
   // პროგნოზი შეიძლება გვერდის ღიად დარჩენისასაც გაქრეს: ახალი თვე დაიწყო
   const pages = opened.filter((p) => p.name !== 'forecast' || ahead !== 'early');
@@ -147,9 +151,9 @@ export function DiaryScreen() {
     const item = dueThisMonth(recurring.suggestions, today);
     if (!item) return null;
     const list = [...recurring.list, item];
-    const f = forecast(store.expenses, { list, month: recurringMonth(list, today) }, today);
+    const f = forecast(settled, { list, month: recurringMonth(list, today) }, today);
     return f === 'early' ? null : { item, end: aboutEnd(f) };
-  }, [store.expenses, recurring, today]);
+  }, [settled, recurring, today]);
 
   /** ცარიელი პასუხი ნიშნავს, რომ ჩაისვა; სხვა შემთხვევაში აბრუნებს, რა უთხრას მომხმარებელს */
   const paste = async (): Promise<string> => {
@@ -213,6 +217,7 @@ export function DiaryScreen() {
 
   // რიგის ფანჯარა თვითონ რიგიდან იშლება
   const edit = (expense: Expense, parts: RowParts) => {
+    if (expense.category === 'cash') return setSpace({ name: 'cash', month: expense.date.slice(0, 7) });
     const [row, face, name, amount] = [parts.row, parts.face, parts.name, parts.amount].map((node) => rectOf(node, stage.left));
     setOpen({ name: 'edit', expense, from: row && face && name && amount ? { row, face, name, amount } : null });
   };
@@ -260,7 +265,7 @@ export function DiaryScreen() {
             opening={opening}
             onOpen={edit}
             cards={cards}
-            onTopic={(face) => { openPage({ name: 'topic', topic: { face }, month, fromDiary: true }); changeTab('stats'); }}
+            onTopic={(face) => { if (face === 'cash') return setSpace({ name: 'cash', month }); openPage({ name: 'topic', topic: { face }, month, fromDiary: true }); changeTab('stats'); }}
             onSmsSetup={store.expenses.length || lastSms ? undefined : () => setOpen({ name: 'settings', page: 'sms' })}
           />
         </TabPart>
@@ -272,7 +277,7 @@ export function DiaryScreen() {
                 active={tab === 'stats' && !pages.length && !space}
                 ref={stats}
                 span={span}
-                entries={store.expenses}
+                entries={settled}
                 today={today}
                 summary={summary}
                 forecast={ahead}
@@ -312,7 +317,7 @@ export function DiaryScreen() {
                 ref: i === pages.length - 1 ? sidePage : undefined, stage, covered: i < pages.length - 1,
                 onClose: () => setPages((all) => all.filter((p) => p !== page)),
               };
-              if (page.name === 'topic') return <TopicPage key={i} {...common} onLeave={page.fromDiary ? () => changeTab('list') : undefined} topic={page.topic} month={page.month} entries={store.expenses} today={today} onOpen={edit} />;
+              if (page.name === 'topic') return <TopicPage key={i} {...common} onLeave={page.fromDiary ? () => changeTab('list') : undefined} topic={page.topic} month={page.month} entries={settled} today={today} onOpen={edit} />;
               if (page.name === 'changes') return <ChangesPage key={i} {...common} summary={summary} onTopic={(topic) => openPage({ name: 'topic', topic, month })} />;
               return ahead !== 'early' && (
                 <ForecastPage key={i} {...common} forecast={ahead} summary={summary} today={today} asking={asking} onAnswer={(r, on) => recurring.decide({ key: r.key, on, period: r.period })} onRecurring={recurring.list.length ? () => setOpen({ name: 'recurring' }) : undefined} />
@@ -331,6 +336,16 @@ export function DiaryScreen() {
         />
 
         {space?.name === 'salary' && showSalary && <SalaryPage salary={salary} today={today} from={space.from} stage={stage} onClose={() => setSpace(null)} />}
+        {space?.name === 'cash' && (
+          <CashPage
+            notes={notes.filter((n) => n.cash.date.startsWith(space.month) && n.back < n.cash.amount)}
+            today={today}
+            stage={stage}
+            onSay={() => { setSpace(null); listen(); }}
+            onDrop={(c) => { setSpace(null); entries.delCash(c); }}
+            onClose={() => setSpace(null)}
+          />
+        )}
         {space?.name === 'car' && car && <CarPage key={month} car={car} today={today} from={space.from} stage={stage} onClose={() => setSpace(null)} />}
 
         {toast.toast && !flight.busy && <Toast key={toast.toast.id} data={toast.toast} bottom={dockTop(stage.bottom)} onDone={toast.hide} />}
@@ -377,7 +392,7 @@ export function DiaryScreen() {
             onClose={closeOpen}
           />
         )}
-        {open?.name === 'months' && <MonthsSheet months={monthTotals(store.expenses, today)} month={month} onPick={showMonth} onClose={closeOpen} />}
+        {open?.name === 'months' && <MonthsSheet months={monthTotals(settled, today)} month={month} onPick={showMonth} onClose={closeOpen} />}
         {open?.name === 'recurring' && <RecurringSheet recurring={recurring} today={today} onStopLoan={stopLoan} onReview={() => setOpen({ name: 'review' })} onClose={closeOpen} />}
         {open?.name === 'review' && (
           <RecurringReview

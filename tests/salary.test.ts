@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CategoryId } from '../src/parser/categories.ts';
 import { parseSms } from '../src/parser/sms.ts';
+import { cashEntry, notesOf } from '../src/cash.ts';
 import { suggest } from '../src/recurring.ts';
 import { nextPayday, paydays, salaryNow, salaryWords } from '../src/salary.ts';
 import type { Cash, Expense } from '../src/types.ts';
@@ -16,7 +17,8 @@ const spend = (date: string, lari: number, sms = true) => entry('ნიკორ
 /** ყოველ დღე ერთი და იგივე თანხა */
 const daily = (from: number, to: number, lari: number, month = '2026-12') =>
   Array.from({ length: to - from + 1 }, (_, i) => spend(`${month}-${String(from + i).padStart(2, '0')}`, lari));
-const now = (all: Expense[], today: string, cash: Cash[] = []) => salaryNow(all, cash, suggest(all, [], today), today);
+const now = (all: Expense[], today: string, cash: Cash[] = []) =>
+  salaryNow([...all, ...notesOf(cash, all).map(cashEntry)], suggest(all, [], today), today);
 const dates = (all: Expense[], today = '2026-12-20') => paydays(all, today).map((p) => p.date);
 
 test('სიტყვა „salary“ პირველივე ჯერზე საკმარისია', () => {
@@ -86,13 +88,14 @@ test('რეგულარული, რომელიც კიდევ ჩ�
 test('გატანილი ნაღდი აკლდება, ხელით ჩაწერილი ხარჯი კი მასში ითვლება', () => {
   const all = [pay('2026-12-10'), spend('2026-12-12', 30, false), spend('2026-12-12', 100)];
   const s = now(all, '2026-12-13', [{ id: 'sms-c', date: '2026-12-11', amount: 20000 }, { id: 'sms-old', date: '2026-12-01', amount: 90000 }])!;
-  assert.deepEqual([s.left / 100, s.cash / 100], [2700, 170]);
+  assert.equal(s.left / 100, 2700);
 });
 
-test('SMS-იდან მხოლოდ გატანა იკითხება, შეტანა არა', () => {
-  const cash = (t: string) => parseSms(t, '2026-12-14').skipped.map((s) => s.cash && [s.cash.amount, s.cash.date]);
-  assert.deepEqual(cash('SOLO: Withdrawal: GEL 100.00 Card: **** 2222 Remaining balance: GEL 44.35 14.12.2026'), [[10000, '2026-12-14']]);
-  assert.deepEqual(cash('Cash deposit: GEL 100.00 Card: **** 2222 14.12.2026'), [undefined]);
+test('SMS-იდან გატანაც იკითხება და შეტანაც, ანაბარი კი არა', () => {
+  const cash = (t: string) => parseSms(t, '2026-12-14').skipped.map((s) => s.cash && [s.cash.amount, s.cash.date, !!s.cash.back]);
+  assert.deepEqual(cash('SOLO: Withdrawal: GEL 100.00 Card: **** 2222 Remaining balance: GEL 44.35 14.12.2026'), [[10000, '2026-12-14', false]]);
+  assert.deepEqual(cash('Cash deposit: GEL 100.00 Card: **** 2222 14.12.2026'), [[10000, '2026-12-14', true]]);
+  assert.deepEqual(cash('ანაბარზე თანხის შეტანა: GEL 100.00 14.12.2026'), [undefined]);
 });
 
 test('პატარა ფილის სიტყვა მოკლეა და ყოველ მდგომარეობას თავისი აქვს', () => {
