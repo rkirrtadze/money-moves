@@ -183,8 +183,8 @@ export function Home({ ref, today, summary, salary, landed, active, stage, openi
                 <Press onPress={onSmsSetup} accessibilityRole="button" style={styles.setup}>
                   <Chip face="telecom" />
                   <View style={{ flex: 1 }}>
-                    <Txt size={16} weight="semibold">ბანკის SMS-ები თავისით ჩაიწერება</Txt>
-                    <Txt size={14} color={C.soft}>საკმარისია, ერთხელ დააყენო</Txt>
+                    <Txt size={16} weight="semibold">შენ გადაიხადე, მე ჩავწერ</Txt>
+                    <Txt size={14} color={C.soft}>ჩართე ბანკის SMS-ები</Txt>
                   </View>
                   <Glyph mark="next" size={14} color={C.soft} />
                 </Press>

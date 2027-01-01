@@ -229,6 +229,10 @@ const LATIN: Record<string, string> = {
 const latinWords = (s: string) =>
   s.toLowerCase().replace(/[ა-ჰ]/g, (c) => LATIN[c] ?? c).replace(/ph/g, 'p').replace(/q/g, 'k').split(/[^a-z]+/).filter(Boolean).sort().join(' ');
 
+/** ქართული სახელი ისე, როგორც ბანკი ლათინურად წერს: „ნინო ბერიძე“ → „Nino Beridze“ */
+export const latinName = (s: string): string =>
+  s.replace(/[ა-ჰ]/g, (c) => (c === 'ყ' ? 'q' : LATIN[c] ?? c)).replace(/(^|[\s-])([a-z])/g, (_, gap: string, c: string) => gap + c.toUpperCase());
+
 /** ერთი და იგივე სახელი ქართულად თუ ლათინურად, ნებისმიერი თანმიმდევრობით. */
 export const samePerson = (a: string, b: string): boolean => latinWords(b) !== '' && latinWords(a) === latinWords(b);
 

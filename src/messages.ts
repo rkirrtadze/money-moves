@@ -18,6 +18,9 @@ export const refundLine = (refund: Refund, before: Expense, after: Expense | nul
 /** უკვე ჩაწერილი, რომელიც მეორე ბანკის SMS-ით შენივე ფული აღმოჩნდა */
 export const ownLine = (e: Expense): string => `${fullMoney(e)} შენივე ფულია, ${isIncome(e) ? 'შემოსავლიდან' : 'ხარჯიდან'} ამოვიღე`;
 
+/** სახელი რომ გავიგეთ, დღიურიდან ამოღებული გადარიცხვები */
+export const ownRemoved = (n: number): string => `შენს ანგარიშებს შორის გადატანილი ფული დღიურიდან ამოვიღე: ${n} ჩანაწერი`;
+
 /** ძველი SMS-ების ჩატვირთვა. რაც ჩვეულებრივ არ იწერება, აქ არ ჩამოვთვლით: სამ თვეში ასეთი ბევრია. */
 export function oldLines(added: Expense[], seen: number, skipped: SmsResult['skipped'], other: number): string[] {
   const lost = skipped.filter((s) => s.reason === 'unknown' || s.reason === 'currency');

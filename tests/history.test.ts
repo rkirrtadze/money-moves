@@ -45,4 +45,6 @@ test('გვეუბნება, როცა SMS-ები აღარ მ�
   // ბანკიც დუმდა: ჩატვირთვის მერე აღარ ვაწუხებთ
   assert.equal(smsTrouble(at(20), { at: at(24), newest: at(20) }, '2026-12-24'), null);
   assert.deepEqual(smsTrouble(at(20), { at: at(24), newest: at(22) }, '2026-12-24'), { kind: 'missed' });
+  // თავიდან ჩართვის მერე ძველ დანაკარგს აღარ ვახსენებთ
+  assert.equal(smsTrouble(at(20), { at: at(24), newest: at(22) }, '2026-12-24', at(24, 13)), null);
 });

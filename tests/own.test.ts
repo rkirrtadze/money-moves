@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readArrived } from '../src/arrived.ts';
 import { nameless, pairOwn, type Nameless, type OwnMove } from '../src/own.ts';
-import { parseSms } from '../src/parser/sms.ts';
+import { guessOwner, ownTransfers } from '../src/ownName.ts';
+import { latinName, parseSms, samePerson } from '../src/parser/sms.ts';
+import type { Expense } from '../src/types.ts';
 
 // მონაცემები გამოგონილია.
 const OWN = ['ნინო ბერიძე', 'Nino Beridze'];
@@ -67,4 +69,22 @@ test('ორი ერთნაირი საკუთარი გადა�
   const ids = (known: string[] = []) => readArrived([{ text: SENT, at: 1 }], known, {}, OWN).skipped.map((s) => s.own!.id);
   const first = ids();
   assert.deepEqual(ids(first), [`${first[0]}-2`]);
+});
+
+test('მფლობელის სახელს წყვილი გადარიცხვებიდან ვხვდებით, სხვისას კი არ ვურევთ', () => {
+  let n = 0;
+  const sms = (name: string, category: Expense['category'], amount: number, date = '2026-12-20'): Expense => ({ id: `sms-${++n}`, name, category, amount, date, createdAt: n });
+  const pair = [sms('BERIDZE NINO', 'transfer', 5000), sms('ჩარიცხვა', 'transferIn', 5000, '2026-12-21')];
+  const friend = [sms('ლევან მაისურაძე', 'transfer', 700), sms('ლევან მაისურაძე', 'transferIn', 900)];
+  assert.equal(guessOwner([...friend, ...pair]), 'BERIDZE NINO');
+  assert.equal(guessOwner(friend), null);
+  assert.equal(guessOwner([sms('ნინო ბერიძე', 'transfer', 300), sms('NINO BERIDZE', 'transferIn', 300)]), 'ნინო ბერიძე');
+  // ფული ჯერ მოვიდა და მეორე დღეს გავიდა: ეს ერთი გადარიცხვა არ არის
+  assert.equal(guessOwner([sms('ლევანი', 'transferIn', 300), sms('გადარიცხვა', 'transfer', 300, '2026-12-21')]), null);
+  assert.deepEqual(ownTransfers([...friend, ...pair], ['ნინო ბერიძე', '']).map(({ id: _, ...m }) => m), [{ out: true, amount: 5000, date: '2026-12-20' }]);
+});
+
+test('სახელი ლათინურად', () => {
+  assert.equal(latinName('ნინო ყიფიანი-ჭავჭავაძე'), 'Nino Qipiani-Chavchavadze');
+  assert.ok(samePerson(latinName('ნინო ყიფიანი'), 'ნინო ყიფიანი'));
 });

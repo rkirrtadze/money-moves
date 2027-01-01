@@ -110,6 +110,7 @@ export function DiaryScreen() {
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   const [lastSms, setLastSms] = useState(db.loadLastSms);
+  const [smsSetup, setSmsSetup] = useState(db.loadSmsSetup);
   const [history, setHistory] = useState(db.loadHistory);
   useSmsInbox((list, files) => {
     const fresh = list.filter((sms) => readHistory(sms.text) === null);
@@ -122,12 +123,11 @@ export function DiaryScreen() {
     if (fresh.length === list.length) return;
     // ძველებიდან მხოლოდ ის ემატება, რაც აკლია, ამიტომ ახლები პირველი იწერება
     const old = list.flatMap((sms) => readHistory(sms.text) ?? []);
-    const load = { at: list[list.length - 1].at, newest: newestBank(old) };
+    const load = { at: list[list.length - 1].at, newest: newestBank(old), added: entries.addOld(old, files) };
     db.saveHistory(load);
     setHistory(load);
-    entries.addOld(old, files);
   });
-  const trouble = month === today.slice(0, 7) ? smsTrouble(lastSms, history, today) : null;
+  const trouble = month === today.slice(0, 7) ? smsTrouble(lastSms, history, today, smsSetup) : null;
 
   const { waiting } = flight;
   // სანამ ახალი ხარჯის ნიშანი მოფრინავს, ღიმილი, ხელფასი და მანქანა ელოდება და მის დაშვებაზე ერთად რეაგირებს
@@ -407,7 +407,11 @@ export function DiaryScreen() {
             today={today}
             lastSms={lastSms}
             history={history}
-            missed={trouble?.kind === 'missed'}
+            trouble={trouble}
+            setup={smsSetup}
+            expenses={store.expenses}
+            onSetup={() => { const at = Date.now(); db.saveSmsSetup(at); setSmsSetup(at); }}
+            onOwner={entries.setOwner}
             onKey={setApiKey}
             onClose={closeOpen}
           />

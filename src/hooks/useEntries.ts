@@ -7,9 +7,10 @@ import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, loanLine, moreLike, oldLines, ownLine, refundLine, smsLines } from '../messages';
+import { addedLine, loanLine, moreLike, oldLines, ownLine, ownRemoved, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
-import { nameless, pairOwn } from '../own';
+import { nameless, pairOwn, type OwnNames } from '../own';
+import { ownTransfers } from '../ownName';
 import { categoryLabel, nameKey } from '../parser/categories';
 import { readForm, type FormChoice } from '../parser/form';
 import { NO_NAME, parse, type Parsed } from '../parser/parse';
@@ -178,7 +179,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
   };
 
   /** ხელით ჩატვირთული ძველი SMS-ები: ემატება მხოლოდ ის, რაც დღიურს აკლდა */
-  const addOld = (old: Arrived[], files?: string[]) => {
+  const addOld = (old: Arrived[], files?: string[]): number => {
     const { items, loans, skipped, seen } = readOld(old, knownIds(), store.learned, ownNames());
     const debts = remember(loans);
     const own = sortOwn(items, skipped);
@@ -186,6 +187,21 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     const back = takeBack(own.skipped);
     const more = [...own.lines, ...debts.lines, ...back.lines];
     reportSms(list, own.fresh, [...oldLines(list, seen, back.skipped, more.length), ...more], [...own.undo, ...back.undo, ...debts.undo]);
+    return list.length;
+  };
+
+  /** მფლობელის სახელი. უკვე ჩაწერილი გადარიცხვებიც სწორდება: შენს ანგარიშებს შორის გადატანილი დღიურიდან ამოდის, მეორე მხარიანად. */
+  const setOwner = (names: OwnNames) => {
+    db.saveOwnNames(names);
+    const moves = ownTransfers(store.current(), Object.values(names));
+    if (!moves.length) return;
+    const before = store.current();
+    const ids = new Set(moves.map((m) => m.id));
+    const mine = before.filter((e) => ids.has(e.id));
+    store.remove(mine);
+    const other = sortOwn([], moves.map((own) => ({ reason: 'own', text: '', own })));
+    const gone = before.length - store.current().length;
+    toast.show([ownRemoved(gone)], [{ label: 'გაუქმება', run: () => { other.undo.forEach((run) => run()); store.upsert(mine); } }]);
   };
 
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
@@ -268,5 +284,5 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show([`წაიშალა: ${e.name} ${money(e.amount)}`], [{ label: 'დაბრუნება', run: back }]);
   };
 
-  return { add, addForm, addSms, addArrived, addOld, save, del };
+  return { add, addForm, addSms, addArrived, addOld, setOwner, save, del };
 }

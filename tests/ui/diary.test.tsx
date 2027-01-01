@@ -25,6 +25,8 @@ beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2026, 11, 24, 12) });
   db.deleteExpenses(db.loadExpenses().map((e) => e.id));
   db.saveLastSms(0);
+  db.saveSmsSetup(0);
+  db.saveHistory(null as never);
   db.saveOwnNames({ ka: '', latin: '' });
   db.saveOwnMoves([]);
   await render(<DiaryScreen />);
@@ -352,31 +354,85 @@ test('Shortcuts-ის გადმოცემული SMS თავად ი
   expect(screen.getByLabelText(NAME).props.value).toBe('ყავა');
 });
 
-test('მთავარი გვერდიდან SMS-ების დაყენება იხსნება, პირველი SMS-ის მერე კი ჩანს, რომ მუშაობს', async () => {
-  await fireEvent.press(screen.getByText('ბანკის SMS-ები თავისით ჩაიწერება'));
+const arriveAt = async (text: string, at: number) => {
+  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text, at }], [`${at}.txt`]));
   await settle();
+};
+const press = async (label: string | RegExp) => { await fireEvent.press(screen.getByRole('button', { name: label })); await settle(); };
+
+test('მთავარი გვერდიდან SMS-ების ჩართვა იხსნება, პირველი SMS-ის მერე კი ჩანს, რომ იწერება', async () => {
+  await fireEvent.press(screen.getByText('შენ გადაიხადე, მე ჩავწერ'));
+  await settle();
+  // Expo Go-ში მზა Shortcut ვერ აეწყობა: რჩება ხელით აწყობა
+  await press('ჩართვა');
   expect(screen.getByText(/Allow Running When Locked/)).toBeTruthy();
-  jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text: 'ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', at: new Date(2026, 11, 24, 9, 5).getTime() }], []));
-  await settle();
-  expect(screen.getByText('მუშაობს')).toBeTruthy();
-  expect(screen.getByText('ბოლო SMS: დღეს, 09:05')).toBeTruthy();
-  expect(screen.queryByText('ბანკის SMS-ები თავისით ჩაიწერება')).toBeNull();
-  expect(screen.queryByText(/Allow Running When Locked/)).toBeNull();
+  await press('მზადაა');
+  expect(screen.getByText(/ველოდები პირველ SMS-ს/)).toBeTruthy();
+  jest.setSystemTime(Date.now() + 60_000);
+  await arriveAt('ჩარიცხვა: GEL1.00\nმაისურაძე ლევანი\n24.12.2026', Date.now());
+  expect(screen.getByText('ხარჯები თავისით იწერება')).toBeTruthy();
+  expect(screen.getByText(/^ბოლო SMS: დღეს/)).toBeTruthy();
 });
 
-test('დაყენებულ აპში ღილაკი მზა Shortcut-ს აწყობს, შეცდომისას კი ხელახლა ცდა შეიძლება', async () => {
+describe('დაყენებულ აპში', () => {
   const app = { bundleId: 'com.example.app', teamId: 'ABCDE12345' };
-  jest.mocked(appIdentity).mockReturnValueOnce(app);
-  jest.mocked(installShortcut).mockRejectedValueOnce(new Error('signer 503'));
-  await fireEvent.press(screen.getByText('ბანკის SMS-ები თავისით ჩაიწერება'));
-  await settle();
-  await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
-  await settle();
-  expect(screen.getByText(/ვერ მოვამზადე/)).toBeTruthy();
-  await fireEvent.press(screen.getByText('Shortcut-ის დაყენება'));
-  await settle();
-  expect(screen.queryByText(/ვერ მოვამზადე/)).toBeNull();
-  expect(installShortcut).toHaveBeenLastCalledWith(app);
+  beforeEach(() => { jest.mocked(appIdentity).mockReturnValue(app); });
+  afterEach(() => { jest.mocked(appIdentity).mockReturnValue(null); });
+
+  test('ჩართვა ნაბიჯ-ნაბიჯ: Shortcut, ძველი SMS-ები და ნაპოვნი სახელი', async () => {
+    jest.mocked(installShortcut).mockRejectedValueOnce(new Error('signer 503'));
+    await fireEvent.press(screen.getByText('შენ გადაიხადე, მე ჩავწერ'));
+    await settle();
+    await press('ჩართვა');
+    await press('Shortcut-ის დამატება');
+    expect(screen.getByText(/ვერ მოვამზადე/)).toBeTruthy();
+    await press('Shortcut-ის დამატება');
+    expect(installShortcut).toHaveBeenLastCalledWith(app);
+    await press('ჩავრთე');
+    await press('უკან');
+    await press('ჩავრთე');
+    await press('ჩავრთე');
+    expect(db.loadSmsSetup()).not.toBeNull();
+    await press('Shortcut-ის დამატება');
+    await press('SMS-ების წაკითხვა');
+    jest.setSystemTime(Date.now() + 60_000);
+    await arriveAt(`MONEYMOVES HISTORY GEL
+@@SMS 2026-12-20T09:00:00+04:00
+თანხის გადარიცხვა: 2,400.00 GEL მიმღები: ნინო ბერიძე 20-12-2026 08:48:06
+@@SMS 2026-12-21T09:00:00+04:00
+ჩარიცხვა: GEL 2400.00
+ანგარიშზე: GE00LB07***00
+21.12.2026
+@@SMS 2026-12-22T09:00:00+04:00
+Purchase: GEL 25.00
+Card:***2222
+CAR WASH
+22.12.2026`, Date.now());
+    expect(screen.getByText('დავამატე 3 ჩანაწერი')).toBeTruthy();
+    await press('გაგრძელება');
+    expect(screen.getByText('ნინო ბერიძე')).toBeTruthy();
+    await press('კი, მე ვარ');
+    expect(db.loadOwnNames()).toEqual({ ka: 'ნინო ბერიძე', latin: 'Nino Beridze' });
+    expect(db.loadExpenses().map((e) => e.name)).toEqual(['CAR WASH']);
+    expect(screen.getByText(/დღიურიდან ამოვიღე: 2 ჩანაწერი/, { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByText('გაუქმება', { includeHiddenElements: true }));
+    expect(db.loadExpenses()).toHaveLength(3);
+  });
+
+  test('როცა SMS-ები შეწყდა, თავიდან ჩართვა სამი ნაბიჯია და მერე პირველ SMS-ს ველოდებით', async () => {
+    db.saveLastSms(new Date(2026, 11, 22, 9).getTime());
+    db.saveHistory({ at: Date.now(), newest: new Date(2026, 11, 23, 9).getTime() });
+    await screen.unmount();
+    await render(<DiaryScreen />);
+    await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+    await press(/^ბანკის SMS/);
+    expect(screen.getByText('SMS-ები აღარ მოდის')).toBeTruthy();
+    await press('თავიდან ჩართვა');
+    await press('უკვე დავამატე');
+    await press('ჩავრთე');
+    await press('ჩავრთე');
+    expect(screen.getByText(/ველოდები პირველ SMS-ს/)).toBeTruthy();
+  });
 });
 
 test('სახელში ნახსენები თანხა ცარიელ ველშიც ჩანს', async () => {
@@ -497,21 +553,24 @@ test('პარამეტრებში ჩანს, რა მუშაო�
   expect(screen.getByText('ბოლო: დღეს, 09:05')).toBeTruthy();
 });
 
-test('სახელი და გვარი ორივე დამწერლობით იწერება და ადგილზე რჩება', async () => {
-  const open = async () => {
-    await fireEvent.press(screen.getByLabelText('პარამეტრები'));
-    await fireEvent.press(screen.getByRole('button', { name: /^ბანკის SMS/ }));
-    await settle();
-  };
-  const field = (script: string) => screen.getByLabelText(`შენი სახელი და გვარი ${script}`);
-  await open();
-  await fireEvent.changeText(field('ქართულად'), 'ნინო ბერიძე ');
-  await fireEvent.changeText(field('ლათინურად'), 'Nino Beridze');
-  expect(db.loadOwnNames()).toEqual({ ka: 'ნინო ბერიძე', latin: 'Nino Beridze' });
+test('სახელის ლათინურს აპი თავად წერს, შესწორებული კი ადგილზე რჩება', async () => {
+  db.saveLastSms(Date.now());
   await screen.unmount();
   await render(<DiaryScreen />);
-  await open();
-  expect([field('ქართულად').props.value, field('ლათინურად').props.value]).toEqual(['ნინო ბერიძე', 'Nino Beridze']);
+  await fireEvent.press(screen.getByLabelText('პარამეტრები'));
+  await press(/^ბანკის SMS/);
+  await press(/^სახელი და გვარი/);
+  await fireEvent.changeText(screen.getByLabelText('სახელი და გვარი ქართულად'), 'ჯანო ჭიჭუა ');
+  expect(screen.getByText('Jano Chichua ')).toBeTruthy();
+  await press('შენახვა');
+  expect(db.loadOwnNames()).toEqual({ ka: 'ჯანო ჭიჭუა', latin: 'Jano Chichua' });
+  await press(/^სახელი და გვარი/);
+  await press('ლათინურის შესწორება');
+  await fireEvent.changeText(screen.getByLabelText('სახელი და გვარი ლათინურად'), 'Jano Tchitchua');
+  await press('შენახვა');
+  expect(db.loadOwnNames()).toEqual({ ka: 'ჯანო ჭიჭუა', latin: 'Jano Tchitchua' });
+  await press(/^სახელი და გვარი/);
+  expect(screen.getByText('Jano Tchitchua')).toBeTruthy();
 });
 
 describe('გადარიცხვა შენს ანგარიშებს შორის', () => {
