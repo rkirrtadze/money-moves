@@ -112,7 +112,10 @@ const CARD =
   /^(?:(?:from\s+account|card(?:\s+N)?|barat\p{L}*(?:\s+N)?|ბარათ\p{L}*|account|angarish\p{L}*|ანგარიშ\p{L}*)\s*:?\s*)?(?:\(?\*+\s?\d{2,4}\)?|\*{0,4}\d{4}(?=\s)|GE\d{2}[A-Z\d*]*)\s*/iu;
 const LABEL = /^(?:from\s+account|card|barat\p{L}*|ბარათ\p{L}*|account|merchant|obiekti|ობიექტი|service|recipient|details?)\s*(?:N\s*)?:?\s*/iu;
 
-const NAMED = /(?:merchant|obiekti|ობიექტი|object|service|site)\s*:\s*(.+)$/iu;
+const NAMED = /(?:merchant|obiekti|ობიექტი|object|service|(?<!\p{L})(?:სერვისი|servisi)|site)\s*:\s*(.+)$/iu;
+
+/** მომსახურების გადახდაში სახელის მერე აბონენტის ნომერი წერია: „სერვისი: მაგთი იდენტიფიკატორი: 5…“ */
+const SUBSCRIBER = /[\s,;|]+(?:იდენტიფიკა|identifi[ck]a|identifier|აბონენტ|abonent)\p{L}*(?:\s+(?:ნომერი|nomeri|number))?\s*(?::.*|N?\s*\d.*)?$/iu;
 
 /** გადახდის შუამავალი: ნამდვილი ობიექტი ვარსკვლავის მერე წერია („KEEPZ.ME LLC*GRINVOSH“) */
 const AGENT = /^keepz(?:\.\w+)?(?:\s+llc)?\s*\*\s*(?=\p{L})/iu;
@@ -127,7 +130,7 @@ function findMerchant(rest: string): string {
     s = s.replace(CARD, '').replace(PRODUCT, '').replace(LABEL, '').replace(/^[\s|:.,;-]+/, '');
     if (s === before) break;
   }
-  s = s.split('|')[0].split('>')[0].replace(/["„“”]/g, '');
+  s = s.replace(SUBSCRIBER, '').split('|')[0].split('>')[0].replace(/["„“”]/g, '');
   s = s.replace(/\s+(?:#|N)\s?\d+.*$/i, '').replace(/(\p{L}.*?)\s+\d{2,}\s*$/u, '$1'); // ფილიალის ნომერი
   s = s.replace(/\s+(?:TBILISI|BATUMI|KUTAISI|RUSTAVI|GORI|TELAVI|ZUGDIDI)?\s*(?:GE|GEO)$/i, '');
   return s.replace(AGENT, '').replace(/[\s,.;:*-]+$/, '').trim();
