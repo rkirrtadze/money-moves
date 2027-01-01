@@ -1,13 +1,14 @@
 import { useRef } from 'react';
 import { Keyboard } from 'react-native';
 import { readArrived, readOld } from '../arrived';
+import { notesOf } from '../cash';
 import { addDays, toISO } from '../dates';
 import * as db from '../db';
 import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, loanLine, moreLike, oldLines, ownLine, ownRemoved, refundLine, smsLines } from '../messages';
+import { addedLine, cashBackLine, cashLines, fromCashLine, loanLine, moreLike, oldLines, ownLine, ownRemoved, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
 import { nameless, pairOwn, type OwnNames } from '../own';
 import { ownTransfers } from '../ownName';
@@ -17,7 +18,8 @@ import { NO_NAME, parse, type Parsed } from '../parser/parse';
 import { isNameless, looksLikeBankSms, parseSms, type SmsResult } from '../parser/sms';
 import { refunded } from '../refund';
 import { isIncome } from '../summary';
-import type { Currency, Expense, Loan } from '../types';
+import { findTwins } from '../twins';
+import type { Cash, Currency, Expense, Loan } from '../types';
 import type { ExpenseStore } from './useExpenses';
 import type { RatesState } from './useRates';
 import type { ToastControls } from './useToast';
@@ -63,7 +65,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     });
   };
 
-  const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored(), ...db.loadOwnMoves().map((m) => m.id)]);
+  const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored(), ...db.loadOwnMoves().map((m) => m.id), ...db.loadCash().map((c) => c.id)]);
   const ownNames = () => Object.values(db.loadOwnNames());
 
   const entriesOf = (items: SmsResult['items']): Expense[] => {
@@ -107,12 +109,33 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     };
   };
 
-  /** დაბრუნებული თანხა თავის ყიდვას აკლდება, გატანილი ნაღდი კი ხელფასს. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
+  /** ბანკომატიდან გატანილი ხარჯია, ანგარიშზე შეტანილი კი მას აკლდება. idle — შეტანილი, რომელსაც გატანა არ ჰქონდა */
+  const sortCash = (all: SmsResult['skipped']) => {
+    const known = new Set([...db.loadIgnored(), ...db.loadCash().map((c) => c.id)]);
+    const fresh = all.flatMap((s) => (s.cash && !known.has(s.cash.id) ? [{ s, cash: s.cash }] : []));
+    const now = Date.now();
+    const list = fresh.map(({ cash: c }, i): Cash => ({ id: c.id, date: c.date, amount: priced(c).amount, createdAt: now + i, ...(c.back && { back: true }) }));
+    const returned = () => notesOf(db.loadCash(), store.current()).reduce((n, x) => n + x.back, 0);
+    const before = returned();
+    store.addCash(list);
+    const back = returned() - before;
+    const taken = list.filter((c) => !c.back);
+    return {
+      taken: taken.length,
+      seen: all.filter((s) => s.cash).length - fresh.length,
+      idle: back > 0 ? [] : fresh.filter(({ cash }) => cash.back).map(({ s }) => s),
+      lines: [...cashLines(taken), ...(back > 0 ? [cashBackLine(back)] : [])],
+      undo: taken.length || back > 0 ? [() => store.dropCash(list.map((c) => c.id))] : [],
+    };
+  };
+
+  /** დაბრუნებული თანხა თავის ყიდვას აკლდება. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
   const takeBack = (all: SmsResult['skipped']) => {
-    store.addCash(all.flatMap(({ cash }) => (cash ? [{ id: cash.id, date: cash.date, amount: priced(cash).amount }] : [])), toISO(new Date()));
+    const cash = sortCash(all);
     const known = new Set(db.loadIgnored());
-    const out = { skipped: [] as SmsResult['skipped'], lines: [] as string[], seen: 0, undo: [] as (() => void)[] };
+    const out = { ...cash, skipped: [...cash.idle] };
     for (const s of all) {
+      if (s.cash) continue;
       const { refund } = s;
       if (refund && known.has(refund.id)) { out.seen++; continue; }
       const hit = refund && refunded(store.current(), refund);
@@ -187,7 +210,7 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     const back = takeBack(own.skipped);
     const more = [...own.lines, ...debts.lines, ...back.lines];
     reportSms(list, own.fresh, [...oldLines(list, seen, back.skipped, more.length), ...more], [...own.undo, ...back.undo, ...debts.undo]);
-    return list.length;
+    return list.length + back.taken;
   };
 
   /** მფლობელის სახელი. უკვე ჩაწერილი გადარიცხვებიც სწორდება: შენს ანგარიშებს შორის გადატანილი დღიურიდან ამოდის, მეორე მხარიანად. */
@@ -204,6 +227,15 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show([ownRemoved(gone)], [{ label: 'გაუქმება', run: () => { other.undo.forEach((run) => run()); store.upsert(mine); } }]);
   };
 
+  /** ახლა ჩაწერილიდან რამდენი მოაკლდა გატანილ ნაღდს */
+  const fromCash = (list: Expense[]): number => {
+    const ids = new Set(list.map((e) => e.id));
+    const all = store.current();
+    const twins = new Set(findTwins(all, db.loadApart(), toISO(new Date())).map((p) => p.said.id));
+    const left = (entries: Expense[]) => notesOf(db.loadCash(), entries, twins).reduce((n, x) => n + x.left, 0);
+    return left(all.filter((e) => !ids.has(e.id))) - left(all);
+  };
+
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
     const created = Date.now();
     const list = items.map((p, i): Expense => ({
@@ -216,6 +248,8 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     Keyboard.dismiss();
 
     const lines = smsLines(list, 0, []);
+    const from = fromCash(list);
+    if (from > 0) lines.push(fromCashLine(from, list.reduce((n, e) => n + (isIncome(e) ? 0 : e.amount), 0)));
     if (leftover.length) lines.push(`თანხა აკლია და არ ჩავწერე: ${leftover.join(', ')}`);
     const unknown = items.findIndex((p) => p.category === null);
     const choose = () => {
@@ -284,5 +318,14 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show([`წაიშალა: ${e.name} ${money(e.amount)}`], [{ label: 'დაბრუნება', run: back }]);
   };
 
-  return { add, addForm, addSms, addArrived, addOld, setOwner, save, del };
+  /** გატანილი ხარჯიდან ამოდის: იმავე SMS-ის ხელახლა ჩატვირთვისას აღარ ბრუნდება */
+  const delCash = (c: Cash) => {
+    store.dropCash([c.id]);
+    db.setIgnored(c.id, true);
+    buzzTap();
+    const back = () => { store.addCash([c]); db.setIgnored(c.id, false); };
+    toast.show([`ხარჯიდან ამოვიღე: ნაღდი ${money(c.amount)}`], [{ label: 'დაბრუნება', run: back }]);
+  };
+
+  return { add, addForm, addSms, addArrived, addOld, setOwner, save, del, delCash };
 }

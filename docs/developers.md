@@ -27,7 +27,8 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Month-end forecast**: what is spent, the recurring payments still due and your usual pace add up to an estimate, with how much a day is left before last month's total. It waits for the 8th, or for enough entries.
 - **What changed**: once a month is over, which categories went above the previous month and which did not, with the number of purchases behind it. While the month is running, that place in Statistics shows how much is left until the salary.
 - **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
-- **Salary pocket**: the app finds the salary among incoming payments by itself (the word for salary in the bank SMS or its payment purpose, in Georgian, Latin letters or English, or the same sender paying a similar sum about monthly, from the second one). A pocket of banknotes gets emptier as you spend: it shows what is left, how much a day that makes and until which day it lasts. Recurring payments still due and cash withdrawals are counted in. Nothing is typed in, and there is no card until a salary is recognised.
+- **Salary pocket**: the app finds the salary among incoming payments by itself (the word for salary in the bank SMS or its payment purpose, in Georgian, Latin letters or English, or the same sender paying a similar sum about monthly, from the second one). A pocket of banknotes gets emptier as you spend: it shows what is left, how much a day that makes and until which day it lasts. Recurring payments still due are counted in, and so is cash taken from an ATM. Nothing is typed in, and there is no card until a salary is recognised.
+- **Cash from an ATM** is spending on the day it was taken out, under **ნაღდი** (Cash). Whatever you then say or type in lari is cut out of it (the latest withdrawal first, up to 30 days back), so the month's total doesn't grow twice. Cash put back into an account is taken off. Tap it to see a banknote cut into what you have named so far (`src/cash.ts`).
 - **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road with a roadside board for each payment. Drag it and the car drives there and acts it out, taking petrol or a wash; a new bank SMS adds a board and the car drives to it. It only shows what is already in the diary, and there is no card in a month without car spending.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Loans**: the bank's reminder before a loan payment puts the loan among the recurring payments by itself, with its date and amount. It isn't spending until the money is charged. If neither a reminder nor a payment comes the next month, the loan leaves the list.
@@ -129,7 +130,9 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Reminder of a loan payment | Nothing yet: the loan appears among recurring payments, due on the day the bank names |
 | Loan payment charged | Spending under the loan's name, and the loan is marked paid for that month |
 | Refund from a shop | Taken off the purchase it belongs to; skipped with a note if that purchase isn't in the diary |
-| Between your own accounts, cash, currencies without a rate | Skipped, with a note saying so |
+| Cash from an ATM | Spending under **ნაღდი** (Cash); what you then record by voice or by hand comes out of it |
+| Cash put into an account | Taken off the withdrawal before it; skipped with a note if there was none |
+| Between your own accounts, currencies without a rate | Skipped, with a note saying so |
 
 iOS doesn't let apps read SMS. In the installed app a Shortcuts automation hands each message over instead:
 

@@ -97,6 +97,8 @@ export function Categories({ faces, note, before, seen, onTopic }: {
 }
 
 export function Places({ places, width, seen, onTopic }: { places: ReturnType<typeof topPlaces>; width: number; seen: number; onTopic: (topic: Topic) => void }) {
+  // თვეში მხოლოდ ნაღდი თუა, ადგილი ჯერ არცერთი ვიცით
+  if (!places.length) return null;
   return (
     <Section title="სად ხარჯავ ყველაზე მეტს" seen={seen}>
       {() => places.map((p) => (

@@ -29,8 +29,8 @@ function parseDays(list: Arrived[], learned: Record<string, CategoryId>, ownName
 
 /** id-ს ყველა ნაწილი იღებს, საიდანაც ჩანაწერი ან ცვლილება კეთდება */
 function rename(part: SmsResult['skipped'][number], idOf: (id: string) => string): SmsResult['skipped'][number] {
-  const { refund, own } = part;
-  return { ...part, ...(refund && { refund: { ...refund, id: idOf(refund.id) } }), ...(own && { own: { ...own, id: idOf(own.id) } }) };
+  const { refund, own, cash } = part;
+  return { ...part, ...(refund && { refund: { ...refund, id: idOf(refund.id) } }), ...(own && { own: { ...own, id: idOf(own.id) } }), ...(cash && { cash: { ...cash, id: idOf(cash.id) } }) };
 }
 
 /** Shortcuts-ის გადმოცემული SMS-ები. ეს ახალი შეტყობინებებია: ნაცნობი ტექსტიც ახალი გადახდაა. */

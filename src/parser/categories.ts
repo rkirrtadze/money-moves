@@ -1,6 +1,6 @@
 export type CategoryId =
   | 'fuel' | 'market' | 'cafe' | 'transport' | 'utilities' | 'telecom' | 'health'
-  | 'home' | 'car' | 'clothes' | 'beauty' | 'education' | 'travel' | 'fun' | 'gifts' | 'transfer' | 'other' | 'unknown' | 'income' | 'transferIn';
+  | 'home' | 'car' | 'clothes' | 'beauty' | 'education' | 'travel' | 'fun' | 'gifts' | 'transfer' | 'cash' | 'other' | 'unknown' | 'income' | 'transferIn';
 
 export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'fuel', label: 'საწვავი' },
@@ -19,6 +19,8 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
   { id: 'fun', label: 'გართობა და გამოწერა' },
   { id: 'gifts', label: 'საჩუქრები' },
   { id: 'transfer', label: 'გადარიცხვა' },
+  // ბანკომატიდან გატანილი, რომლის ხარჯიც ჯერ არ ჩაწერილა
+  { id: 'cash', label: 'ნაღდი' },
   { id: 'other', label: 'სხვა' },
   // ბანკის SMS, რომელსაც არც მაღაზია უწერია და არც მიმღები
   { id: 'unknown', label: 'უცნობი' },
@@ -31,14 +33,14 @@ export const CATEGORIES: { id: CategoryId; label: string }[] = [
 export const isIncomeCategory = (id: CategoryId) => id === 'income' || id === 'transferIn';
 
 /** კატეგორიები, რომლებსაც ხარჯს ვურჩევთ */
-export const SPENDING = CATEGORIES.filter((c) => c.id !== 'unknown' && !isIncomeCategory(c.id));
+export const SPENDING = CATEGORIES.filter((c) => c.id !== 'unknown' && c.id !== 'cash' && !isIncomeCategory(c.id));
 
 export const categoryLabel = (id: CategoryId) =>
   CATEGORIES.find((c) => c.id === id)?.label ?? 'სხვა';
 
 // სიტყვის ფუძე იწარმოება სახელობითიდან (ბოლო ხმოვნის გარეშე).
 // ორწერტილის შემდეგ — დამატებითი ფუძეები, როცა ბრუნებისას ფუძე იკუმშება.
-const WORDS: Record<Exclude<CategoryId, 'transfer' | 'transferIn' | 'other' | 'unknown'>, string> = {
+const WORDS: Record<Exclude<CategoryId, 'transfer' | 'transferIn' | 'cash' | 'other' | 'unknown'>, string> = {
   fuel: 'ბენზინი საწვავი:საწვავ დიზელი სოლარკა გაზგასამართი ბენზოგასამართი ვისოლი სოკარი ლუკოილი რომპეტროლი',
   market:
     'მარკეტი სუპერმარკეტი მაღაზია პროდუქტი საყიდლები:საყიდლ:საყიდელ ნიკორა კარფური სპარი მაგნიტი აგროჰაბი ორინაბიჯი ევროპროდუქტი გუდვილი ფრესკო ბაზარი:ბაზრ პური ყველი რძე კვერცხი ხორცი ქათამი:ქათმ თევზი ხილი ბოსტნეული კარტოფილი პომიდორი:პომიდვრ კიტრი ხახვი:ხახვ ვაშლი ბანანი შაქარი:შაქრ კარაქი:კარაქ მაწონი:მაწვნ არაჟანი ბრინჯი მაკარონი წყალი ნაბეღლავი ბორჯომი წვენი შოკოლადი ნაყინი სიგარეტი თამბაქო',

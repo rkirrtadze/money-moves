@@ -43,7 +43,7 @@ export const CARD = { ...EDGE, borderRadius: 18, backgroundColor: C.card };
 export const FACE: Record<Face, string> = {
   market: '#0EEC7D', car: '#FF5470', fuel: '#FFB62E', travel: '#20D1D1', cafe: '#A575FF', clothes: '#FF86CC', education: '#C5F23A',
   utilities: '#FFE345', beauty: '#D5B8FF', health: '#FF7D4F', transport: '#4FA3FF', telecom: '#8EDCFF', home: '#FFCB9A', fun: '#EE5BFF',
-  gifts: '#FFA3A3', transfer: '#B6C2D9', transferIn: '#8BF5C0', other: '#C9C9CF', unknown: '#F5F5F5', salary: '#0EEC7D', income: '#0EEC7D',
+  gifts: '#FFA3A3', transfer: '#B6C2D9', transferIn: '#8BF5C0', cash: '#D8A36A', other: '#C9C9CF', unknown: '#F5F5F5', salary: '#0EEC7D', income: '#0EEC7D',
 };
 
 export const KIND: Record<CarKind, string> = {

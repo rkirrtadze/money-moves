@@ -7,7 +7,7 @@ import { isNameless } from './parser/sms.ts';
 import { after, daysBetween, median, plusMonths, type Recurring } from './recurring.ts';
 import { usualPace } from './stats.ts';
 import { isIncome } from './summary.ts';
-import type { Cash, Expense } from './types.ts';
+import type { Expense } from './types.ts';
 
 // ხელფასი: აპი ჩარიცხვებში თავად პოულობს და ითვლის, რამდენი დარჩა და გეყოფა თუ არა შემდეგამდე. არაფერი იწერება ხელით.
 
@@ -19,7 +19,6 @@ export type Salary = {
   /** რეგულარული, რომელიც შემდეგ ხელფასამდე კიდევ ჩამოიჭრება */ ahead: number;
   /** დღეში რამდენი შეიძლება დაიხარჯოს */ perDay: number;
   /** ბოლო დღე, რომელსაც ფული ეყოფა; მხოლოდ მაშინ, როცა ხელფასამდე ვერ აღწევს */ until: string;
-  /** გატანილი ნაღდი, რომელიც დარჩენილს აკლია */ cash: number;
   mood: 'ok' | 'short' | 'empty' | 'late';
 };
 type Payday = { date: string; at: number; amount: number };
@@ -75,18 +74,8 @@ export function nextPayday(list: Payday[]): string {
   return Math.abs(daysBetween(last, next) - 30) > 9 ? plusMonths(last, 1) : next;
 }
 
-/** ხელით ჩაწერილი ნაღდით გადახდილიც შეიძლება იყოს: ორჯერ რომ არ დაითვალოს, გატანილს აკლდება */
-function cashSpent(cash: Cash[], out: Expense[]): Expense[] {
-  const list = [...cash].sort((a, b) => a.date.localeCompare(b.date));
-  return list.map((c, i): Expense => {
-    const end = list[i + 1]?.date ?? '9999';
-    const written = out.reduce((n, e) => n + (!isSmsId(e.id) && e.date >= c.date && e.date < end ? e.amount : 0), 0);
-    return { ...c, amount: Math.max(0, c.amount - written), name: 'ნაღდი', category: 'other', createdAt: Infinity };
-  });
-}
-
 /** null — ხელფასი ჯერ ვერ ვიცანით, ან დიდი ხანია აღარ მოსულა */
-export function salaryNow(all: Expense[], cash: Cash[], regular: Recurring[], today: string): Salary | null {
+export function salaryNow(all: Expense[], regular: Recurring[], today: string): Salary | null {
   const list = paydays(all, today);
   if (!list.length) return null;
   const last = list[list.length - 1];
@@ -95,9 +84,7 @@ export function salaryNow(all: Expense[], cash: Cash[], regular: Recurring[], to
   if (days < -PATIENCE) return null;
 
   const sum = (items: Expense[]) => items.reduce((n, e) => n + e.amount, 0);
-  const spent = all.filter((e) => !isIncome(e));
-  const taken = cashSpent(cash, spent);
-  const out = [...spent, ...taken];
+  const out = all.filter((e) => !isIncome(e));
   // ხელფასის დღეს, მის მოსვლამდე დახარჯული ძველი ფული იყო
   const mine = (e: Expense) => e.date > last.date || (e.date === last.date && e.createdAt >= last.at);
   const left = lari(Math.max(0, last.amount - sum(out.filter(mine))));
@@ -116,7 +103,6 @@ export function salaryNow(all: Expense[], cash: Cash[], regular: Recurring[], to
     since: last.date, next, days, amount: last.amount, left, ahead, mood,
     perDay: days > 0 && free > 0 ? lari(free / days) : 0,
     until: mood === 'short' ? addDays(today, lasts) : next,
-    cash: lari(sum(taken.filter(mine))),
   };
 }
 

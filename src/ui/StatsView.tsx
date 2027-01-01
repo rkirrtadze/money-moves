@@ -156,7 +156,7 @@ function MonthStats({ entries, today, summary, forecast, salary, width, seen, on
             {() => (
               <View style={facts}>
                 <Fact value={round(perDay)} label="დღეში საშუალოდ" />
-                <Fact value={round(s.biggest!.amount)} label={`ყველაზე დიდი: ${s.biggest!.name}`} />
+                {s.biggest && <Fact value={round(s.biggest.amount)} label={`ყველაზე დიდი: ${s.biggest.name}`} />}
                 <Fact value={String(out.items.length)} label="ჩაწერილი ხარჯი" />
                 <Fact value={String(s.freeDays)} label="დღე ხარჯის გარეშე" />
               </View>

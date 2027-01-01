@@ -21,7 +21,8 @@ export type SmsExpense = {
 /** ობიექტის დაბრუნებული თანხა: თავის ყიდვას აკლდება */
 export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
 /** ბანკომატში გატანილი: ხარჯი ჯერ არ არის, მაგრამ ხელფასს აკლდება */
-export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'>;
+/** back — პირიქით, ნაღდი ანგარიშზე შეიტანეს */
+export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'> & { back?: true };
 /** ბანკის შეხსენება სესხზე: date დაფარვის დღეა. ხარჯი ჯერ არ არის. */
 export type LoanNotice = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
 export type SmsResult = { items: SmsExpense[]; loans: LoanNotice[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal; own?: OwnMove }[] };
@@ -202,8 +203,10 @@ function hash(s: string): string {
 
 const TRANSFER = /outgoing|გასავალი\s*:|gasavali\s*:|money transfer|ანგარიშიდან გასავალი|angarishidan gasavali|გადარიცხვა|gadaricxva|თანხის ჩამოჭრა/i;
 
-/** ანგარიშზე შეტანილი ნაღდი გატანა არ არის */
+/** ანგარიშზე შეტანილი ნაღდი გატანას აკლდება */
 const PUT_IN = /deposit|\bcash in\b|shetana|შეტანა/i;
+/** ანაბარზე გადატანილი ნაღდი არ არის */
+const SAVINGS = /ანაბ[ა-ჰ]*|\banab/i;
 
 /** ხელფასი ბანკის სიტყვებით ან დანიშნულებაში: ქართულად, ლათინური ასოებით ან ინგლისურად */
 const SALARY = /ხელფას|შრომის ანაზღაურებ|\b(?:sa)?(?:x|kh|h)el(?:f|ph|p)as|\bshromis anaz(?:g|gh|r)aureb|\bsalar(?:y|ies)\b|\bpayroll\b/i;
@@ -248,12 +251,13 @@ function readRefund(text: string, m: RegExpExecArray | null, today: string, idOf
 }
 
 function readCash(text: string, m: RegExpExecArray | null, today: string, idOf: (text: string) => string): { cash?: Withdrawal } {
-  if (!m || PUT_IN.test(text)) return {};
+  const back = PUT_IN.test(text);
+  if (!m || (back && SAVINGS.test(text))) return {};
   const unit = m[1] ?? m[4];
   const currency = currencyOf(unit);
   const amount = toTetri(m[2] ?? m[3]);
   if (!(amount > 0) || (!currency && !isLari(unit))) return {};
-  return { cash: { id: idOf(text), amount, ...(currency && { currency }), date: findDate(text, today) } };
+  return { cash: { id: idOf(text), amount, ...(currency && { currency }), date: findDate(text, today), ...(back && { back: true as const }) } };
 }
 
 /** დაფარვის დღე SMS-ის დღიდან ამაზე შორს არ არის: სხვა თარიღი ხელშეკრულებისაა */

@@ -23,7 +23,7 @@ const TONE = { ok: C.green, warn: C.yellow, none: C.red };
 
 /** ხელფასი: რამდენი დარჩა, რამდენ დღეში მოვა შემდეგი და ეყოფა თუ არა. ბოლო ნახვის მერე დახარჯული ჯიბიდან თვალწინ გადის. */
 export function SalaryPage({ salary, today, from, stage, onClose }: { salary: Salary; today: string; from: Rect | null; stage: Stage; onClose: () => void }) {
-  const { left, amount, since, next, until, perDay, mood, cash } = salary;
+  const { left, amount, since, next, until, perDay, mood } = salary;
   const [shown, setShown] = useState(() => {
     const seen = db.loadPocket();
     return seen?.since === since && seen.left > left ? seen.left : left;
@@ -74,7 +74,6 @@ export function SalaryPage({ salary, today, from, stage, onClose }: { salary: Sa
           </View>
         </FlagLine>
       </Part>
-      {cash > 0 && <Part order={3}><Txt size={13} color={C.soft} style={styles.cash}>ბანკომატიდან გამოტანილი {money(cash)} უკვე გამოვაკელი.</Txt></Part>}
     </Space>
   );
 }
@@ -99,5 +98,4 @@ const styles = themed(() => ({
   until: { position: 'absolute', top: 0, width: 80, marginLeft: -40, alignItems: 'center' },
   track: { flex: 1, borderRadius: 11, overflow: 'hidden', backgroundColor: C.track, ...EDGE },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  cash: { textAlign: 'center', marginTop: 18 },
 }));

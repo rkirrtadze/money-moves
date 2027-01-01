@@ -2,12 +2,25 @@ import { fullMoney, money } from './money.ts';
 import { categoryLabel } from './parser/categories.ts';
 import type { Refund, SkipReason, SmsResult } from './parser/sms.ts';
 import { isIncome } from './summary.ts';
-import type { Expense, Loan } from './types.ts';
+import type { Cash, Expense, Loan } from './types.ts';
 
 export const addedLine = (e: Expense): string => `დაემატა: ${e.name} ${isIncome(e) ? '+' : ''}${fullMoney(e)} · ${categoryLabel(e.category)}`;
 
 /** სესხის შეხსენება: ხარჯად ჯერ არ იწერება */
 export const loanLine = (l: Loan): string => `რეგულარულს დაემატა: ${l.name} ${fullMoney(l)}`;
+
+/** ბანკომატიდან გატანილი; ბევრს ცალ-ცალკე აღარ ჩამოვთვლით */
+export const cashLines = (taken: Cash[]): string[] =>
+  taken.length > 3
+    ? [`დაემატა ნაღდი, ${taken.length} გატანა, სულ ${money(taken.reduce((n, c) => n + c.amount, 0))}`]
+    : taken.map((c) => `დაემატა: ნაღდი ${money(c.amount)}`);
+
+/** ანგარიშზე შეტანილი ნაღდი */
+export const cashBackLine = (amount: number): string => `${money(amount)} ანგარიშზე დააბრუნე, ხარჯს მოვაკელი`;
+
+/** ხმით ან ხელით ჩაწერილიდან რამდენი მოაკლდა გატანილ ნაღდს */
+export const fromCashLine = (from: number, whole: number): string =>
+  from < whole ? `აქედან ${money(from)} ნაღდს მოვაკელი` : 'ნაღდს მოვაკელი, ხარჯი იგივეა';
 
 /** რომელ ყიდვას მოაკლდა დაბრუნებული თანხა */
 export const refundLine = (refund: Refund, before: Expense, after: Expense | null): string =>

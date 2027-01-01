@@ -29,6 +29,7 @@ beforeEach(async () => {
   db.saveHistory(null as never);
   db.saveOwnNames({ ka: '', latin: '' });
   db.saveOwnMoves([]);
+  db.saveCash([]);
   await render(<DiaryScreen />);
 });
 afterEach(() => {
@@ -648,11 +649,43 @@ test('ხელფასის SMS-ის მერე ბარათი თა
   await fireEvent.press(screen.getByLabelText(/^ხელფასიდან დარჩა 2.800/));
   await settle();
   expect(screen.getByText('ხელფასი მოვიდა!')).toBeTruthy();
-  expect(screen.getByText(/ბანკომატიდან გამოტანილი 200/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('უკან'));
   await settle();
   expect(screen.queryByText('ხელფასი მოვიდა!')).toBeNull();
-  db.saveCash([]);
+});
+
+test('ბანკომატიდან გატანილი ხარჯია, ხმით ჩაწერილი მას აკლდება, დაბრუნებული და ამოღებული კი ხარჯი აღარ არის', async () => {
+  const sms = async (text: string) => {
+    jest.mocked(Clipboard.getStringAsync).mockResolvedValueOnce(text);
+    await openAdd();
+    await fireEvent.press(screen.getByLabelText('SMS-ის ჩასმა'));
+    await settle();
+  };
+  const spent = (n: string) => expect(screen.getByLabelText(new RegExp(`^დეკემბრის ხარჯი ${n}`))).toBeTruthy();
+  const out = 'Withdrawal: GEL 300.00 Card: **** 2222 Balance: GEL 2800.00 24.12.2026';
+  await sms(out);
+  expect(screen.getByText(/^დაემატა: ნაღდი 300/)).toBeTruthy();
+  spent('300');
+  await sms(out);
+  expect(db.loadCash()).toHaveLength(1);
+  spent('300');
+  await type('ბაზარი 45');
+  expect(screen.getByText('ნაღდს მოვაკელი, ხარჯი იგივეა')).toBeTruthy();
+  spent('300');
+  await sms('Cash deposit: GEL 100.00 Card: **** 2222 24.12.2026');
+  expect(screen.getByText(/^100.₾ ანგარიშზე დააბრუნე, ხარჯს მოვაკელი/)).toBeTruthy();
+  spent('200');
+
+  await fireEvent.press(screen.getByText(/^45.₾ უკვე ჩაწერილია/));
+  await settle();
+  expect(screen.getByText('არ ვიცი, რაში დახარჯე')).toBeTruthy();
+  expect(screen.getByText(/100.₾ დააბრუნე$/)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('ხარჯიდან ამოღება'));
+  await settle();
+  spent('45');
+  await sms(out);
+  spent('45');
+  expect(db.loadCash().filter((c) => !c.back)).toEqual([]);
 });
 
 test('მანქანის ხარჯი ბარათად ჩანს, გვერდზე კი გაჩერებებად', async () => {
