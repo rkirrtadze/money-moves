@@ -1,5 +1,5 @@
 import type { Decision } from './recurring';
-import type { Cash, Expense, Learned, Rates } from './types';
+import type { Cash, Expense, Learned, Loan, Rates } from './types';
 
 // ბრაუზერის ვერსია მხოლოდ სწრაფი ნახვისთვისაა: მონაცემები localStorage-შია და ტელეფონს არ უკავშირდება.
 const read = <T,>(key: string, empty: T): T => {
@@ -48,6 +48,9 @@ export const saveLastSms = (at: number): void => write('lastSms', at);
 
 export const loadCash = (): Cash[] => read<Cash[]>('cash', []);
 export const saveCash = (list: Cash[]): void => write('cash', list);
+
+export const loadLoans = (): Loan[] => read<Loan[]>('loans', []);
+export const saveLoans = (list: Loan[]): void => write('loans', list);
 
 export const loadPocket = (): { since: string; left: number } | null => read<{ since: string; left: number } | null>('pocket', null);
 export const savePocket = (seen: { since: string; left: number }): void => write('pocket', seen);

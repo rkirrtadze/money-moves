@@ -29,7 +29,7 @@ test('ერთნაირი SMS მეორედ ცალკე გად�
 
 test('პირადი SMS არ იწერება, თანხიანზე გვეუბნება', () => {
   const r = read([{ text: 'ხვალ 20 ლარი მომიტანე', at: at(21) }, { text: 'angel, სად ხარ?', at: at(21) }]);
-  assert.deepEqual(r, { items: [], skipped: [], strange: 1 });
+  assert.deepEqual(r, { items: [], loans: [], skipped: [], strange: 1 });
   assert.deepEqual(smsLines([], 0, r.skipped, r.strange), ['1 SMS ბანკისას არ ჰგავს და არ ჩავწერე']);
   assert.deepEqual(smsLines([], 0, [], 0), []);
 });

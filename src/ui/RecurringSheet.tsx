@@ -18,7 +18,7 @@ import { Txt } from './Txt';
 const inOwn = (r: Recurring, amount: number) => (r.last.foreign ? foreignMoney(r.last.foreign.currency, amount) : money(amount));
 
 /** რეგულარული გადახდები: რა დარჩა ამ თვეში, რა უკვე გადახდილია, და თითოეულის გვერდი. */
-export function RecurringSheet({ recurring, today, onReview, onClose }: { recurring: RecurringState; today: string; onReview: () => void; onClose: () => void }) {
+export function RecurringSheet({ recurring, today, onStopLoan, onReview, onClose }: { recurring: RecurringState; today: string; onStopLoan: (r: Recurring) => void; onReview: () => void; onClose: () => void }) {
   const sheet = useSheet(onClose);
   const [key, setKey] = useState<string | null>(null);
   const [back, setBack] = useState(false);
@@ -28,7 +28,7 @@ export function RecurringSheet({ recurring, today, onReview, onClose }: { recurr
       <SheetScroll key={item?.key ?? 'list'} style={styles.body} contentContainerStyle={styles.content}>
         <Rise delay={item || back ? 0 : null} x={item ? 44 : -44} ms={380}>
           {item
-            ? <Detail item={item} today={today} onPeriod={(period) => recurring.decide({ key: item.key, on: true, period })} onStop={() => { setBack(true); recurring.decide({ key: item.key, on: false, period: item.period }); }} />
+            ? <Detail item={item} today={today} onPeriod={(period) => recurring.decide({ key: item.key, on: true, period })} onStop={() => { setBack(true); if (item.loan) onStopLoan(item); else recurring.decide({ key: item.key, on: false, period: item.period }); }} />
             : <List recurring={recurring} today={today} onReview={onReview} onOpen={(r) => setKey(r.key)} />}
         </Rise>
       </SheetScroll>
@@ -50,7 +50,7 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
         </Press>
       )}
       {list.length === 0 ? (
-        <Txt color={C.soft} style={{ marginTop: 12 }}>აქ გამოჩნდება, რასაც ყოველთვიურად იხდი: ინტერნეტი, დარბაზი, გამოწერები. თავად ვიპოვი, როცა გადახდა რამდენჯერმე გამეორდება.</Txt>
+        <Txt color={C.soft} style={{ marginTop: 12 }}>აქ გამოჩნდება, რასაც ყოველთვიურად იხდი: ინტერნეტი, დარბაზი, გამოწერები, სესხი. თავად ვიპოვი, როცა გადახდა რამდენჯერმე გამეორდება.</Txt>
       ) : (
         <>
           <Txt size={14} color={C.soft} style={{ marginTop: 8 }}>{monthIn(today)} კიდევ ჩამოიჭრება</Txt>
@@ -164,8 +164,9 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
         </View>
       </View>
 
-      <Txt size={20} weight="bold" accessibilityRole="header" style={{ marginTop: 26 }}>{title}</Txt>
-      <View style={styles.history}>
+      {/* სესხზე, რომელიც აქ ჯერ არ ჩამოჭრილა, მხოლოდ შეხსენება გვაქვს */}
+      {shown.length > 0 && <Txt size={20} weight="bold" accessibilityRole="header" style={{ marginTop: 26 }}>{title}</Txt>}
+      {shown.length > 0 && <View style={styles.history}>
         {shown.map((e, i) => (
           <View key={e.id} accessible style={styles.column}>
             <Grow axis="y" play delay={80 + i * 60} style={[styles.pillar, { height: 52 + (size(e) / max) * 100, backgroundColor: i === shown.length - 1 ? FACE[face] : C.inner }]}>
@@ -174,12 +175,21 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
             <Txt tight size={12} color={C.soft}>{Number(e.date.slice(8))} {monthName(e.date.slice(0, 7)).slice(0, 3)}</Txt>
           </View>
         ))}
-      </View>
+      </View>}
 
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 26, marginBottom: 10 }}>რამდენ ხანში ერთხელ იხდი</Txt>
-      <PeriodSwitch value={item.period} onChange={onPeriod} />
+      {item.loan ? (
+        <View style={styles.bank}>
+          <Txt weight="semibold">ბანკის SMS-იდან ვიცი</Txt>
+          <Txt size={14} color={C.soft}>თუ მომავალ თვეს არც შეხსენება მოვა და არც თანხა ჩამოიჭრება, სიიდან თავად ამოვიღებ.</Txt>
+        </View>
+      ) : (
+        <>
+          <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 26, marginBottom: 10 }}>რამდენ ხანში ერთხელ იხდი</Txt>
+          <PeriodSwitch value={item.period} onChange={onPeriod} />
+        </>
+      )}
       <Press onPress={onStop} accessibilityRole="button" style={styles.stop}><Txt size={16} weight="semibold" color={C.red}>აღარ ვიხდი</Txt></Press>
-      <Txt size={13} color={C.soft} style={{ marginTop: 8, textAlign: 'center' }}>სიიდან გაქრება, ჩანაწერები კი დღიურში დარჩება.</Txt>
+      <Txt size={13} color={C.soft} style={{ marginTop: 8, textAlign: 'center' }}>{item.loan ? 'სიიდან გაქრება. ბანკი თუ ისევ შეგახსენებს, დავაბრუნებ.' : 'სიიდან გაქრება, ჩანაწერები კი დღიურში დარჩება.'}</Txt>
     </>
   );
 }
@@ -219,5 +229,6 @@ const styles = StyleSheet.create({
   history: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 14 },
   column: { flex: 1, maxWidth: 90, alignItems: 'center', gap: 6 },
   pillar: { alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 },
+  bank: { ...CARD, backgroundColor: C.field, padding: 14, gap: 4, marginTop: 20 },
   stop: { height: 56, borderRadius: 18, marginTop: 24, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' },
 });

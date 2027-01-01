@@ -30,6 +30,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Salary pocket**: the app finds the salary among incoming payments by itself (the word for salary in the bank SMS or its payment purpose, in Georgian, Latin letters or English, or the same sender paying a similar sum about monthly, from the second one). A pocket of banknotes gets emptier as you spend: it shows what is left, how much a day that makes and until which day it lasts. Recurring payments still due and cash withdrawals are counted in. Nothing is typed in, and there is no card until a salary is recognised.
 - **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road with a roadside board for each payment. Drag it and the car drives there and acts it out, taking petrol or a wash; a new bank SMS adds a board and the car drives to it. It only shows what is already in the diary, and there is no card in a month without car spending.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
+- **Loans**: the bank's reminder before a loan payment puts the loan among the recurring payments by itself, with its date and amount. It isn't spending until the money is charged. If neither a reminder nor a payment comes the next month, the loan leaves the list.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
 - **A home screen that smiles**: the salary is the whole arc and spending fills it with a colour per category, up to the flag. The more is spent, the flatter the smile. The eyes follow what you pick, and a new entry flies into its own colour.
 - **Always dark**, with calmer motion when Reduce Motion is on.
@@ -124,6 +125,8 @@ Parsing amounts, dates and bank messages happens on the phone. If the amount in 
 | Card payment that names no shop | Spending, category **უცნობი** (Unknown) until you pick one |
 | Incoming money | Income, category **ჩარიცხვა** (Received); a salary stays **შემოსავალი** (Income) |
 | Any of the 42 currencies the National Bank quotes | Spending or income in lari, at the National Bank's rate for that day |
+| Reminder of a loan payment | Nothing yet: the loan appears among recurring payments, due on the day the bank names |
+| Loan payment charged | Spending under the loan's name, and the loan is marked paid for that month |
 | Refund from a shop | Taken off the purchase it belongs to; skipped with a note if that purchase isn't in the diary |
 | Between your own accounts, cash, currencies without a rate | Skipped, with a note saying so |
 

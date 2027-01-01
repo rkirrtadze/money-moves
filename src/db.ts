@@ -1,7 +1,7 @@
 import { openDatabaseSync } from 'expo-sqlite';
 import { migrate } from './migrations';
 import type { Decision } from './recurring';
-import type { Cash, Currency, Expense, Learned, Rates } from './types';
+import type { Cash, Currency, Expense, Learned, Loan, Rates } from './types';
 
 // წაშლა რბილია (deleted_at), updated_at კი მომავალი სინქრონიზაციისთვის ინახება.
 // პირველ გამოყენებაზე იხსნება: შეცდომას ErrorScreen აჩვენებს და თავიდან ცდა ნამდვილად თავიდან იწყებს.
@@ -89,6 +89,9 @@ export const saveLastSms = (at: number): void => saveSetting('lastSms', String(a
 
 export const loadCash = (): Cash[] => JSON.parse(loadSetting('cash') ?? '[]');
 export const saveCash = (list: Cash[]): void => saveSetting('cash', JSON.stringify(list));
+
+export const loadLoans = (): Loan[] => JSON.parse(loadSetting('loans') ?? '[]');
+export const saveLoans = (list: Loan[]): void => saveSetting('loans', JSON.stringify(list));
 
 /** რამდენი დარჩენილი ნახა ბოლოს ხელფასის გვერდზე: მას შემდეგ დახარჯული იქ თვალწინ გადის ჯიბიდან */
 export const loadPocket = (): { since: string; left: number } | null => JSON.parse(loadSetting('pocket') ?? 'null');
