@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CURRENCIES } from '../src/currencies.ts';
-import { buildShortcut, MONEY_PATTERN, readIdentity } from '../src/shortcut.ts';
+import { buildHistoryShortcut, buildShortcut, MONEY_PATTERN, readIdentity } from '../src/shortcut.ts';
 
 const profile = (appId: string) => `0\u0082binary<?xml version="1.0"?><plist><dict>
 <key>ApplicationIdentifierPrefix</key>
@@ -56,4 +56,20 @@ test('აპს მხოლოდ ვალუტიანი SMS გადა�
     assert.ok(money.test(`Payment 20.00 ${code}. SHOP`), code);
   }
   for (const text of ['Your code is 123456.', 'ხვალ 5-ზე შევხვდეთ.', 'angel, 5 წუთში მოვალ.', 'Try again. 20 trying', '20 people. All good.']) assert.ok(!money.test(text), text);
+});
+
+test('ძველი SMS-ების Shortcut ხელით ეშვება და აპს ერთხელ, მხოლოდ ვალუტიანებს გადასცემს', () => {
+  const xml = buildHistoryShortcut({ bundleId: 'com.example.app', teamId: 'ABCDE12345' });
+  const order = [...xml.matchAll(/<key>WFWorkflowActionIdentifier<\/key><string>(?:is\.workflow\.actions\.)?(.+?)</g)].map((m) => m[1]);
+  assert.deepEqual(order, [
+    'com.apple.MobileSMS.MessageEntity', 'repeat.each', 'text.match', 'conditional', 'format.date', 'gettext', 'appendvariable', 'conditional', 'repeat.each',
+    'gettext', 'com.example.app.SaveSmsIntent',
+  ]);
+  assert.ok(!xml.includes('WFWorkflowTriggers'));
+  // ყოველი ცვლადი არსებულ მოქმედებას უთითებს და ტექსტში თავის ადგილას დგას
+  const made = new Set([...xml.matchAll(/<key>UUID<\/key><string>(.+?)</g)].map((m) => m[1]));
+  for (const [, uuid] of xml.matchAll(/<key>OutputUUID<\/key><string>(.+?)</g)) assert.ok(made.has(uuid), uuid);
+  for (const [, text, ranges] of xml.matchAll(/<key>string<\/key><string>([^<]*)<\/string><key>attachmentsByRange<\/key><dict>(.*?)<\/dict><\/dict>/gs)) {
+    for (const [, at] of ranges.matchAll(/<key>\{(\d+), 1\}<\/key>/g)) assert.equal(text[Number(at)], '\uFFFC');
+  }
 });

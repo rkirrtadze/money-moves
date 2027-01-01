@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { dayTitle } from '../dates';
+import type { smsTrouble } from '../history';
 import { fullMoney, money } from '../money';
 import type { Twins } from '../twins';
 import { Chip } from './Glyph';
@@ -48,6 +49,21 @@ export function UnknownCard({ count, total, share, onSort }: { count: number; to
         <Txt size={13} color={C.soft}>{money(total)}, ხარჯის {share}%</Txt>
       </View>
       <Go>დალაგება</Go>
+    </Press>
+  );
+}
+
+/** SMS-ები აღარ მოდის: ან Shortcut გაჩერდა, ან ბანკს არაფერი მოუწერია */
+export function SmsCard({ trouble, onOpen }: { trouble: NonNullable<ReturnType<typeof smsTrouble>>; onOpen: () => void }) {
+  const missed = trouble.kind === 'missed';
+  return (
+    <Press onPress={onOpen} to={0.98} accessibilityRole="button" style={[styles.card, styles.row]}>
+      <Chip mark="sms" color={C.cyan} />
+      <View style={{ flex: 1 }}>
+        <Txt weight="semibold">{missed ? 'SMS-ები თავისით აღარ მოდის' : `${trouble.days} დღეა, SMS არ მოსულა`}</Txt>
+        <Txt size={13} color={C.soft}>{missed ? 'Shortcut თავიდან დააყენე' : 'ნახე, რამე ხომ არ აკლია'}</Txt>
+      </View>
+      <Go>ნახვა</Go>
     </Press>
   );
 }

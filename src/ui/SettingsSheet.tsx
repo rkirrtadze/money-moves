@@ -4,7 +4,8 @@ import { ActivityIndicator, Linking, TextInput, View } from 'react-native';
 import { addDays, clock, toISO } from '../dates';
 import * as db from '../db';
 import { checkKey, GeminiError } from '../gemini';
-import { appIdentity, installShortcut } from '../installShortcut';
+import { HISTORY_MONTHS, type HistoryLoad } from '../history';
+import { appIdentity, installHistory, installShortcut, runHistory } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
 import { shortDate } from '../recurring';
 import { Chip, Glyph, type Mark } from './Glyph';
@@ -46,6 +47,9 @@ type Props = {
   today: string;
   /** ბოლო SMS Shortcuts-იდან, მილიწამებში */
   lastSms: number | null;
+  history: HistoryLoad | null;
+  /** ბანკმა მოგვწერა, Shortcut-მა კი SMS აღარ გადმოგვცა */
+  missed: boolean;
   onKey: (key: string | null) => void;
   onClose: () => void;
 };
@@ -56,7 +60,7 @@ function when(at: Date, today: string) {
   return `${day === today ? 'დღეს' : day === addDays(today, -1) ? 'გუშინ' : shortDate(day)}, ${clock(at)}`;
 }
 
-export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }: Props) {
+export function SettingsSheet({ start, apiKey, today, lastSms, history, missed, onKey, onClose }: Props) {
   const sheet = useSheet(onClose);
   const [page, setPage] = useState(start);
   const last = lastSms === null ? null : when(new Date(lastSms), today);
@@ -67,11 +71,11 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
           {page === null && (
             <>
               <Option color={C.purple} mark="mic" title={TITLES.voice} note="თქვი და ჩაიწერება" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
-              <Option color={C.cyan} mark="sms" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
+              <Option color={C.cyan} mark="sms" title={TITLES.sms} note={missed ? 'თავისით აღარ მოდის' : last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last && !missed} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
-          {page === 'sms' && <SmsPage today={today} lastSms={lastSms} />}
+          {page === 'sms' && <SmsPage today={today} lastSms={lastSms} history={history} missed={missed} />}
         </Rise>
       </SheetScroll>
     </Sheet>
@@ -180,12 +184,53 @@ function SmsSetup() {
   );
 }
 
-function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) {
+const OLD_STEPS = [
+  'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*. ეს მხოლოდ ერთხელ სჭირდება.',
+  'დაბრუნდი აქ და დააჭირე *SMS-ების ჩატვირთვას*.',
+  'iPhone შეტყობინებებზე წვდომას გკითხავს: დააჭირე *Always Allow*.',
+];
+
+/** ბოლო თვეების SMS-ები ერთად: მეორე Shortcut, ხელით გასაშვები */
+function OldSms({ today, history }: { today: string; history: HistoryLoad | null }) {
+  const [app] = useState(appIdentity);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  const byHand = <Note>დააკოპირე, აპში დააჭირე „+“-ს, მერე კი ღილაკს „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი მეორედ არ დაემატება.</Note>;
+  if (!app) return byHand;
+  const install = () => {
+    setBusy(true);
+    setFailed('');
+    installHistory(app).catch(() => setFailed('Shortcut ვერ მოვამზადე. შეამოწმე ინტერნეტი და კიდევ სცადე.')).finally(() => setBusy(false));
+  };
+  const load = () => {
+    setFailed('');
+    runHistory().catch(() => setFailed('Shortcuts ვერ გავხსენი. გახსენი თავად და გაუშვი MoneyMoves-SMS.'));
+  };
+  const setup = <><Button label="ჩამტვირთავის დაყენება" busy={busy} disabled={busy} onPress={install} /><Steps list={OLD_STEPS} /></>;
+  return (
+    <>
+      <Note>ბოლო {HISTORY_MONTHS} თვის ბანკის SMS-ებს ერთად ჩავწერ. რაც უკვე წერია, მეორედ არ დაემატება. შეტყობინება, რომელშიც თანხა არ წერია, აპამდე არ მოდის.</Note>
+      {!history && setup}
+      <Button label="SMS-ების ჩატვირთვა" primary onPress={load} />
+      {!!failed && <Txt size={14} color={C.red} accessibilityRole="alert">{failed}</Txt>}
+      <Note>{history ? `ბოლოს ჩაიტვირთა: ${when(new Date(history.at), today)}` : 'ერთი-ორი წუთი შეიძლება დასჭირდეს. მანამდე Shortcuts არ დახურო.'}</Note>
+      {history && <More label="თავიდან დაყენება">{setup}</More>}
+      <More label="ხელით ჩასმა">{byHand}</More>
+    </>
+  );
+}
+
+function SmsPage({ today, lastSms, history, missed }: { today: string; lastSms: number | null; history: HistoryLoad | null; missed: boolean }) {
   const last = lastSms === null ? null : new Date(lastSms);
   return (
     <>
       <Txt size={17} weight="bold" accessibilityRole="header">ავტომატური ჩაწერა</Txt>
-      {last ? (
+      {missed ? (
+        <>
+          <Txt>ბანკის ახალი SMS-ები აპში თავისით აღარ მოდის. წაშალე Shortcuts-ში ძველი MoneyMoves და თავიდან დააყენე:</Txt>
+          <SmsSetup />
+        </>
+      ) : last ? (
         <>
           <View style={styles.works}>
             <Chip mark="ok" color={C.green} size={48} />
@@ -202,11 +247,11 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
           <SmsSetup />
         </>
       )}
+      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
+      <OldSms today={today} history={history} />
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>შენი სახელი და გვარი</Txt>
       <OwnNameFields />
       <Note>ბანკი სახელს ხან ქართულად წერს, ხან ლათინურად. შენს ანგარიშებს შორის გადატანილი ფული არც ხარჯად ჩაითვლება და არც შემოსავლად. სახელი მხოლოდ ამ ტელეფონში ინახება.</Note>
-      <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
-      <Note>დააკოპირე, აპში დააჭირე „+“-ს, მერე კი ღილაკს „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი მეორედ არ დაემატება.</Note>
     </>
   );
 }

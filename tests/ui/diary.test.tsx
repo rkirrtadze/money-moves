@@ -622,3 +622,23 @@ test('მანქანის ხარჯი ბარათად ჩან�
   await settle();
   expect(screen.queryByLabelText('თვის გზა')).toBeNull();
 });
+
+test('ძველი SMS-ების ჩატვირთვა მხოლოდ დაკლებულს ამატებს და ავტომატურ ჩაწერად არ ითვლება', async () => {
+  const fare = 'Purchase: GEL 25.00\nCard:***2222\nCAR WASH\n24.12.2026';
+  const other = 'Purchase: GEL 40.00\nCard:***2222\nSPAR\n23.12.2026';
+  const arrive = async (text: string, at = Date.now()) => {
+    jest.mocked(takeArrived).mockImplementationOnce((save) => save([{ text, at }], [`${at}.txt`]));
+    await act(async () => { await jest.advanceTimersByTimeAsync(3000); });
+  };
+  const old = `MONEYMOVES HISTORY GEL\n@@SMS 2026-12-24T09:00:00+04:00\n${fare}\n@@SMS 2026-12-23T09:00:00+04:00\n${other}`;
+  await arrive(fare);
+  const last = db.loadLastSms();
+  await arrive(old);
+  expect(db.loadExpenses().map((e) => e.amount).sort()).toEqual([2500, 4000]);
+  expect(screen.getByText('უკვე ჩაწერილი იყო: 1')).toBeTruthy();
+  expect(db.loadLastSms()).toBe(last);
+  expect(db.loadHistory()?.newest).toBe(Date.parse('2026-12-24T09:00:00+04:00'));
+  await arrive(old);
+  expect(db.loadExpenses()).toHaveLength(2);
+  expect(screen.getByText('ახალი არაფერია: 2 SMS უკვე ჩაწერილი იყო')).toBeTruthy();
+});
