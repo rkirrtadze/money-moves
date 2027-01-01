@@ -14,7 +14,7 @@ function freeId(id: string, taken: ReadonlySet<string>): string {
 }
 
 /** Shortcuts-ის გადმოცემული SMS-ები. თარიღის გარეშე მოსული იმ დღეს ეწერება, როცა მოვიდა, და არა აპის გახსნის დღეს. */
-export function readArrived(list: Arrived[], known: Iterable<string>, learned: Record<string, CategoryId>, ownName: string): ArrivedResult {
+export function readArrived(list: Arrived[], known: Iterable<string>, learned: Record<string, CategoryId>, ownNames: string[]): ArrivedResult {
   const taken = new Set(known);
   const days = new Map<string, string[]>();
   const result: ArrivedResult = { items: [], loans: [], skipped: [], strange: 0 };
@@ -25,7 +25,7 @@ export function readArrived(list: Arrived[], known: Iterable<string>, learned: R
     } else if (namesMoney(text)) result.strange++;
   }
   for (const [day, texts] of days) {
-    const { items, loans, skipped } = parseSms(texts.join('\n---\n'), day, learned, ownName);
+    const { items, loans, skipped } = parseSms(texts.join('\n---\n'), day, learned, ownNames);
     result.loans.push(...loans);
     for (const item of items) {
       const id = freeId(item.id, taken);
@@ -33,10 +33,12 @@ export function readArrived(list: Arrived[], known: Iterable<string>, learned: R
       result.items.push({ ...item, id });
     }
     for (const s of skipped) {
-      if (!s.refund) { result.skipped.push(s); continue; }
-      const id = freeId(s.refund.id, taken);
+      const { refund, own } = s;
+      const part = refund ?? own;
+      if (!part) { result.skipped.push(s); continue; }
+      const id = freeId(part.id, taken);
       taken.add(id);
-      result.skipped.push({ ...s, refund: { ...s.refund, id } });
+      result.skipped.push({ ...s, ...(refund && { refund: { ...refund, id } }), ...(own && { own: { ...own, id } }) });
     }
   }
   return result;

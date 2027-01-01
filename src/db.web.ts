@@ -1,3 +1,4 @@
+import type { OwnMove, OwnNames } from './own';
 import type { Decision } from './recurring';
 import type { Cash, Expense, Learned, Loan, Rates } from './types';
 
@@ -40,8 +41,11 @@ export const loadSmsFiles = (): string[] => [];
 export const loadApart = (): string[] => read<string[]>('apart', []);
 export const saveApart = (ids: string[]): void => write('apart', ids);
 
-export const loadOwnName = (): string => read('ownName', '');
-export const saveOwnName = (name: string): void => write('ownName', name);
+export const loadOwnNames = (): OwnNames => read<OwnNames>('ownNames', { ka: '', latin: '' });
+export const saveOwnNames = (names: OwnNames): void => write('ownNames', names);
+
+export const loadOwnMoves = (): OwnMove[] => read<OwnMove[]>('ownMoves', []);
+export const saveOwnMoves = (list: OwnMove[]): void => write('ownMoves', list);
 
 export const loadLastSms = (): number | null => read<number | null>('lastSms', null);
 export const saveLastSms = (at: number): void => write('lastSms', at);

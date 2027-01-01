@@ -203,10 +203,31 @@ function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) 
         </>
       )}
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>შენი სახელი და გვარი</Txt>
-      <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
-      <Note>შენსავე სახელზე გადარიცხული ფული ხარჯად არ ჩაითვლება, SMS-ში ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ ტელეფონში ინახება.</Note>
+      <OwnNameFields />
+      <Note>ბანკი სახელს ხან ქართულად წერს, ხან ლათინურად. შენს ანგარიშებს შორის გადატანილი ფული არც ხარჯად ჩაითვლება და არც შემოსავლად. სახელი მხოლოდ ამ ტელეფონში ინახება.</Note>
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
       <Note>დააკოპირე, აპში დააჭირე „+“-ს, მერე კი ღილაკს „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი მეორედ არ დაემატება.</Note>
+    </>
+  );
+}
+
+function OwnNameFields() {
+  const [names, setNames] = useState(db.loadOwnNames);
+  const change = (next: Partial<typeof names>) => {
+    const all = { ...names, ...next };
+    setNames(all);
+    db.saveOwnNames({ ka: all.ka.trim(), latin: all.latin.trim() });
+  };
+  return (
+    <>
+      <View style={{ gap: 6 }}>
+        <Note>ქართულად</Note>
+        <Field value={names.ka} onChangeText={(ka) => change({ ka })} placeholder="მაგ. ნინო ბერიძე" accessibilityLabel="შენი სახელი და გვარი ქართულად" />
+      </View>
+      <View style={{ gap: 6 }}>
+        <Note>ლათინურად</Note>
+        <Field value={names.latin} onChangeText={(latin) => change({ latin })} placeholder="მაგ. Nino Beridze" autoCapitalize="words" accessibilityLabel="შენი სახელი და გვარი ლათინურად" />
+      </View>
     </>
   );
 }

@@ -15,6 +15,9 @@ export const refundLine = (refund: Refund, before: Expense, after: Expense | nul
     ? `${before.name}: ნაწილი დაგიბრუნდა, ხარჯში ${fullMoney(after)} დარჩა`
     : `${before.name}: ${refund.currency ? fullMoney(before) : money(refund.amount)} დაგიბრუნდა, ხარჯიდან ამოვიღე`;
 
+/** უკვე ჩაწერილი, რომელიც მეორე ბანკის SMS-ით შენივე ფული აღმოჩნდა */
+export const ownLine = (e: Expense): string => `${fullMoney(e)} შენივე ფულია, ${isIncome(e) ? 'შემოსავლიდან' : 'ხარჯიდან'} ამოვიღე`;
+
 /** იმავე სახელის სხვა ჩანაწერები ძველ კატეგორიაში დარჩა */
 export const moreLike = (e: Expense, n: number): string => `„${e.name}“ კიდევ ${n > 1 ? `${n}-ჯერ` : 'ერთხელ'} წერია. იქაც „${categoryLabel(e.category)}“ იყოს?`;
 

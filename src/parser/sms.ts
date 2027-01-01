@@ -1,6 +1,7 @@
 import { addDays } from '../dates.ts';
 import { CURRENCIES, isCurrency, type Currency } from '../currencies.ts';
 import { categorize, incomingCategory, isIncomeCategory, nameKey, type CategoryId } from './categories.ts';
+import { INCOME_NAME, TRANSFER_NAME, type OwnMove } from '../own.ts';
 import { aboutLoan, isLoanCharge, isLoanReminder, loanName } from './loan.ts';
 
 // ბანკის SMS → ხარჯი ან შემოსავალი. ყველაფერი ტელეფონზე მუშავდება. ფორმატები: საქართველოს ბანკი, TBC, კრედო, ლიბერთი, ბაზისი, ჰეშ ბანკი.
@@ -23,10 +24,9 @@ export type Refund = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'd
 export type Withdrawal = Pick<SmsExpense, 'id' | 'amount' | 'currency' | 'date'>;
 /** ბანკის შეხსენება სესხზე: date დაფარვის დღეა. ხარჯი ჯერ არ არის. */
 export type LoanNotice = Pick<SmsExpense, 'id' | 'name' | 'amount' | 'currency' | 'date'>;
-export type SmsResult = { items: SmsExpense[]; loans: LoanNotice[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal }[] };
+export type SmsResult = { items: SmsExpense[]; loans: LoanNotice[]; skipped: { reason: SkipReason; text: string; refund?: Refund; cash?: Withdrawal; own?: OwnMove }[] };
 
-export const TRANSFER_NAME = 'გადარიცხვა';
-export const INCOME_NAME = 'ჩარიცხვა';
+export { INCOME_NAME, TRANSFER_NAME };
 const CARD_NAME = 'ბარათით გადახდა';
 /** ზოგადი სახელი: ერთის კატეგორია მეორეზე არაფერს ამბობს, ამიტომ არ ვიმახსოვრებთ. */
 export const isNameless = (name: string) => [TRANSFER_NAME, INCOME_NAME, CARD_NAME].includes(name);
@@ -271,9 +271,9 @@ function readLoan(text: string, today: string, idOf: (text: string) => string): 
   return { id: idOf(text), name: loanName(text), amount, ...(currency && { currency }), date };
 }
 
-export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownName = ''): SmsResult {
-  // ჩარიცხვები, რომლებიც შეიძლება საკუთარი გადარიცხვის მეორე მხარე იყოს; id-ის გარეშე უკვე გამოტოვებულია
-  const incomes: { amount: number; currency?: Currency; date: string; id?: string }[] = [];
+export function parseSms(input: string, today: string, learned: Record<string, CategoryId> = {}, ownNames: string[] = []): SmsResult {
+  // ჩარიცხვები, რომლებიც შეიძლება საკუთარი გადარიცხვის მეორე მხარე იყოს
+  const incomes: { amount: number; currency?: Currency; date: string; id: string }[] = [];
   const texts = new Map<string, string>();
   const result: SmsResult = { items: [], loans: [], skipped: [] };
   const seen: Record<string, number> = {};
@@ -312,9 +312,8 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const date = findDate(text, today);
     const transfer = !income && TRANSFER.test(head);
     const person = transfer || income ? personName(text.slice(m.index + m[0].length)) : '';
-    if (person && !salary && samePerson(person, ownName)) {
-      if (income) incomes.push({ amount, currency, date });
-      skip('own');
+    if (person && !salary && ownNames.some((name) => samePerson(person, name))) {
+      result.skipped.push({ reason: 'own', text, own: { id: idOf(text), out: transfer, amount, ...(currency && { currency }), date } });
       continue;
     }
     const loan = !income && (!person || aboutLoan(person)) && isLoanCharge(text);
@@ -337,7 +336,7 @@ export function parseSms(input: string, today: string, learned: Record<string, C
     const i = incomes.findIndex((x) => x.amount === e.amount && x.currency === e.currency && x.date === e.date);
     if (i < 0) continue;
     const [other] = incomes.splice(i, 1);
-    for (const id of [e.id, other.id]) if (id) own.add(id);
+    own.add(e.id).add(other.id);
   }
   for (const id of own) result.skipped.push({ reason: 'own', text: texts.get(id)! });
   result.items = result.items.filter((e) => !own.has(e.id));

@@ -31,7 +31,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road with a roadside board for each payment. Drag it and the car drives there and acts it out, taking petrol or a wash; a new bank SMS adds a board and the car drives to it. It only shows what is already in the diary, and there is no card in a month without car spending.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Loans**: the bank's reminder before a loan payment puts the loan among the recurring payments by itself, with its date and amount. It isn't spending until the money is charged. If neither a reminder nor a payment comes the next month, the loan leaves the list.
-- **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
+- **Own transfers don't count**: money moved between your own accounts is recognised by your name (Georgian and Latin spelling, both entered in Settings). The other bank's message, which often has no name in it, is matched by amount and day even if it comes later or was already saved.
 - **A home screen that smiles**: the salary is the whole arc and spending fills it with a colour per category, up to the flag. The more is spent, the flatter the smile. The eyes follow what you pick, and a new entry flies into its own colour.
 - **Always dark**, with calmer motion when Reduce Motion is on.
 

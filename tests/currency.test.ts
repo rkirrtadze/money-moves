@@ -42,7 +42,7 @@ test('„+“ ფანჯარაში არჩეული ვალუტ�
 });
 
 test('ბანკის SMS უცხო ვალუტით', () => {
-  const run = (s: string, own = '') => parseSms(s, TODAY, {}, own);
+  const run = (s: string, own: string[] = []) => parseSms(s, TODAY, {}, own);
   assert.deepEqual(run('Deposit: 200.00USD (*1111) ACME LLC Bal: 210.00 USD 22/12/26 10:54').items.map((p) => [p.amount, p.currency, p.category]), [[20000, 'USD', 'transferIn']]);
   assert.deepEqual(run('Purchase: EUR 7.20 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').items.map(show), ['SOME SHOP|7.2|EUR']);
   assert.deepEqual(run('Purchase: TRY 90.00 Card: **** 2222 SOME SHOP Balance: GEL 100.00 22.12.2026').items.map(show), ['SOME SHOP|90|TRY']);

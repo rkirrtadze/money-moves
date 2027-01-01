@@ -1,14 +1,15 @@
 import { useRef } from 'react';
 import { Keyboard } from 'react-native';
 import { readArrived } from '../arrived';
-import { toISO } from '../dates';
+import { addDays, toISO } from '../dates';
 import * as db from '../db';
 import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, loanLine, moreLike, refundLine, smsLines } from '../messages';
+import { addedLine, loanLine, moreLike, ownLine, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
+import { nameless, pairOwn } from '../own';
 import { categoryLabel, nameKey } from '../parser/categories';
 import { readForm, type FormChoice } from '../parser/form';
 import { NO_NAME, parse, type Parsed } from '../parser/parse';
@@ -19,6 +20,9 @@ import type { Currency, Expense, Loan } from '../types';
 import type { ExpenseStore } from './useExpenses';
 import type { RatesState } from './useRates';
 import type { ToastControls } from './useToast';
+
+/** ამდენ დღეს გვახსოვს SMS, რომელშიც მფლობელის სახელი ეწერა */
+const KEEP_OWN = 92;
 
 type Options = {
   store: ExpenseStore;
@@ -58,15 +62,48 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     });
   };
 
-  const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored()]);
+  const knownIds = () => new Set([...store.current().map((e) => e.id), ...db.loadIgnored(), ...db.loadOwnMoves().map((m) => m.id)]);
+  const ownNames = () => Object.values(db.loadOwnNames());
 
-  const recordSms = (fresh: SmsResult['items'], files?: string[]): Expense[] => {
+  const entriesOf = (items: SmsResult['items']): Expense[] => {
     const created = Date.now();
-    const list = fresh.map((p, i): Expense => ({
-      id: p.id, name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i,
-    }));
+    return items.map((p, i) => ({ id: p.id, name: p.name, ...priced(p), category: p.category ?? 'other', date: p.date, createdAt: created + i }));
+  };
+  const recordSms = (fresh: SmsResult['items'], files?: string[]): Expense[] => {
+    const list = entriesOf(fresh);
     if (list.length || files?.length) store.upsert(list, files);
     return list;
+  };
+
+  /** შენს ანგარიშებს შორის გადატანილი ფული არც ხარჯია და არც შემოსავალი: მეორე ბანკის SMS ახლა მოვიდა თუ უკვე ჩაწერილი იყო */
+  const sortOwn = (items: SmsResult['items'], skipped: SmsResult['skipped']) => {
+    const saved = db.loadOwnMoves();
+    const known = new Set(saved.map((m) => m.id));
+    const moves = [...saved, ...skipped.flatMap(({ own }) => (own && !known.has(own.id) ? [own] : []))];
+    const old = store.current().filter((e) => isSmsId(e.id));
+    const { hits, used } = pairOwn(moves, [...items.flatMap((p) => nameless(p, true)), ...old.flatMap((e) => nameless(e, false))]);
+    const mine = new Set(hits);
+    const done = new Set(used);
+    const since = addDays(toISO(new Date()), -KEEP_OWN);
+    if (moves.length) db.saveOwnMoves(moves.filter((m) => m.date >= since).map((m) => (done.has(m.id) ? { ...m, used: true } : m)));
+
+    const wrong = old.filter((e) => mine.has(e.id));
+    const dropped = items.filter((p) => mine.has(p.id));
+    if (wrong.length) store.remove(wrong);
+    for (const id of hits) db.setIgnored(id, true);
+    const back = () => {
+      store.upsert([...wrong, ...entriesOf(dropped)]);
+      for (const id of hits) db.setIgnored(id, false);
+    };
+    const all = [...skipped, ...dropped.map((): SmsResult['skipped'][number] => ({ reason: 'own', text: '' }))];
+    // ამოღებულ ჩანაწერზე თავისი ხაზი ჩანს: იმავე გადარიცხვას მეორედ აღარ ვახსენებთ
+    let told = wrong.length;
+    return {
+      fresh: items.filter((p) => !mine.has(p.id)),
+      skipped: all.filter((s) => s.reason !== 'own' || told-- <= 0),
+      lines: wrong.map(ownLine),
+      undo: wrong.length ? [back] : [],
+    };
   };
 
   /** დაბრუნებული თანხა თავის ყიდვას აკლდება, გატანილი ნაღდი კი ხელფასს. რასაც ყიდვა ვერ ვუპოვეთ, skipped-ში რჩება. */
@@ -111,26 +148,33 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
 
   /** ჩასმული SMS-ები */
   const addSms = (text: string): Expense[] => {
-    const { items, loans, skipped } = parseSms(text, toISO(new Date()), store.learned, db.loadOwnName());
+    const { items, loans, skipped } = parseSms(text, toISO(new Date()), store.learned, ownNames());
     const debts = remember(loans);
     const known = knownIds();
-    const fresh = items.filter((p) => !known.has(p.id));
+    const unseen = items.filter((p) => !known.has(p.id));
+    const own = sortOwn(unseen, skipped);
+    const { fresh } = own;
     const list = recordSms(fresh);
     if (list.length) onMonth(list.reduce((d, e) => (e.date > d ? e.date : d), '').slice(0, 7));
     Keyboard.dismiss();
-    const back = takeBack(skipped);
-    reportSms(list, fresh, [...smsLines(list, items.length - fresh.length + back.seen + debts.seen, back.skipped), ...debts.lines, ...back.lines], [...back.undo, ...debts.undo]);
+    const back = takeBack(own.skipped);
+    reportSms(
+      list, fresh,
+      [...smsLines(list, items.length - unseen.length + back.seen + debts.seen, back.skipped), ...own.lines, ...debts.lines, ...back.lines],
+      [...own.undo, ...back.undo, ...debts.undo],
+    );
     return list;
   };
 
   /** თავად მოსული SMS-ები: რასაც მომხმარებელი ახლა აკეთებს, იმას არ ვაწყვეტინებთ */
   const addArrived = (arrived: Arrived[], files?: string[]) => {
-    const { items, loans, skipped, strange } = readArrived(arrived, knownIds(), store.learned, db.loadOwnName());
+    const { items, loans, skipped, strange } = readArrived(arrived, knownIds(), store.learned, ownNames());
     const debts = remember(loans);
-    const list = recordSms(items, files);
-    const back = takeBack(skipped);
-    const lines = [...smsLines(list, 0, back.skipped, strange), ...debts.lines, ...back.lines];
-    if (lines.length) reportSms(list, items, lines, [...back.undo, ...debts.undo]);
+    const own = sortOwn(items, skipped);
+    const list = recordSms(own.fresh, files);
+    const back = takeBack(own.skipped);
+    const lines = [...smsLines(list, 0, back.skipped, strange), ...own.lines, ...debts.lines, ...back.lines];
+    if (lines.length) reportSms(list, own.fresh, lines, [...own.undo, ...back.undo, ...debts.undo]);
   };
 
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
