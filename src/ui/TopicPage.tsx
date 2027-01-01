@@ -5,10 +5,11 @@ import { faceLabel } from '../faces';
 import { topicMonths, type Topic } from '../stats';
 import { comparison } from '../summary';
 import type { Expense } from '../types';
+import { Big } from './Big';
 import { Row, type RowParts } from './Row';
 import { SidePage, type SidePageRef, type Stage } from './SidePage';
-import { Bars, Big, Fact, facts, More, round } from './StatsParts';
-import { useTheme } from './theme';
+import { Bars, Fact, facts, More, round } from './StatsParts';
+import { C, CARD, FACE } from './theme';
 import { Txt } from './Txt';
 
 /** ამდენი ჩანაწერი ჩანს, სანამ „ყველას“ დააჭერენ */
@@ -21,7 +22,6 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
   ref?: Ref<SidePageRef>; topic: Topic; entries: Expense[]; /** რომელი თვიდან გაიხსნა */ month: string; today: string; stage: Stage; covered: boolean;
   onOpen: (e: Expense, parts: RowParts) => void; onClose: () => void; onLeave?: () => void;
 }) {
-  const t = useTheme();
   const months = useMemo(() => topicMonths(entries, topic, month, today), [entries, topic, month, today]);
   const [picked, setPicked] = useState(month);
   const [all, setAll] = useState(false);
@@ -36,24 +36,27 @@ export function TopicPage({ ref, topic, entries, month, today, stage, covered, o
   return (
     <SidePage ref={ref} title={topic.name ?? faceLabel(topic.face)} face={topic.face} stage={stage} covered={covered} onClose={onClose} onLeave={onLeave}>
       <Big amount={total} />
-      <Txt size={14} color={t.softOnGlow}>{change ? `${period}, ${change.text}` : period}</Txt>
+      <Txt size={14} color={C.soft}>{change ? `${period}, ${change.text}` : period}</Txt>
       <Bars
         items={months.map((m) => ({ key: m.month, label: monthName(m.month).slice(0, 3), full: monthTitle(m.month), total: m.total }))}
         on={picked}
         height={104}
+        color={FACE[topic.face]}
         onPick={(m) => { setPicked(m); setAll(false); }}
       />
       {items.length ? (
         <>
           <View style={[facts, { marginTop: 14 }]}>
-            <Fact value={String(items.length)} label="ჩანაწერი" />
-            <Fact value={round(total / items.length)} label="საშუალოდ ერთი" />
+            <Fact on={C.card} value={String(items.length)} label="ჩანაწერი" />
+            <Fact on={C.card} value={round(total / items.length)} label="საშუალო თანხა" />
           </View>
-          <Txt size={20} weight="bold" accessibilityRole="header" style={{ marginTop: 26, marginBottom: 4 }}>ჩანაწერები</Txt>
+          <View style={{ ...CARD, marginTop: 4, padding: 14, paddingBottom: 8 }}>
+          <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginBottom: 4 }}>ჩანაწერები</Txt>
           {shown.map((e) => <Row key={e.id} expense={e} note={dayTitle(e.date, today).replace(WEEKDAY, '')} onOpen={onOpen} />)}
-          {shown.length < items.length && <More text={`ყველას ჩვენება, კიდევ ${items.length - shown.length}`} onPress={() => setAll(true)} />}
+          {shown.length < items.length && <More text={`კიდევ ${items.length - shown.length} ჩანაწერის ჩვენება`} onPress={() => setAll(true)} />}
+          </View>
         </>
-      ) : <Txt color={t.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში არ არის.</Txt>}
+      ) : <Txt color={C.soft} style={{ marginTop: 26, textAlign: 'center' }}>ამ თვეში ჩანაწერი არ არის.</Txt>}
     </SidePage>
   );
 }

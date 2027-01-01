@@ -1,29 +1,25 @@
 import { isRunningInExpoGo } from 'expo';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { addDays, clock, dayTitle, toISO } from '../dates';
+import { addDays, clock, toISO } from '../dates';
 import * as db from '../db';
-import type { Face } from '../faces';
 import { checkKey, GeminiError } from '../gemini';
 import { appIdentity, installShortcut } from '../installShortcut';
 import { deleteKey, saveKey } from '../key';
 import { shortDate } from '../recurring';
-import { Icon } from './Icon';
-import type { IconName } from './iconPaths';
+import { Chip, Glyph, type Mark } from './Glyph';
 import { Press, Rise } from './motion';
 import { Sheet, SheetScroll, useSheet } from './Sheet';
-import { font, useTheme } from './theme';
-import { Tint } from './Tint';
+import { C, font } from './theme';
 import { Txt } from './Txt';
 
 export type SettingsPage = 'voice' | 'sms';
-const TITLES: Record<SettingsPage, string> = { voice: 'ხმა და AI', sms: 'ბანკის SMS-ები' };
+const TITLES: Record<SettingsPage, string> = { voice: 'ხმით ჩაწერა', sms: 'ბანკის SMS-ები' };
 
 const AFTER_BUTTON = [
-  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
+  'თუ Shortcuts-ში ძველი MoneyMoves გაქვს, ჯერ ის წაშალე, თორემ SMS ორჯერ ჩაიწერება.',
   'ჩამონათვალში აირჩიე *Shortcuts*, მერე *Add Shortcut*.',
-  'დამატებული Shortcut გამორთულია: გახსენი, *When I receive a message where*-ის გვერდით ისარს დააჭირე და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული უნდა იყოს.',
+  'ახალი Shortcut გამორთული დაგხვდება. გახსენი, დააჭირე ისარს *When I receive a message where*-ის გვერდით და ჩართე *Enabled* (ზოგან *Automation* ჰქვია). *Confirm Before Run* გამორთული დატოვე.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
 ];
 
@@ -31,8 +27,8 @@ const AFTER_BUTTON = [
 const BY_HAND = [
   'გახსენი Shortcuts და დააჭირე *+*. თუ აღწერის ველი გაიხსნა, დააჭირე *Edit*.',
   'აირჩიე *Automation*, მერე *Message*.',
-  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*. ხელით აწყობილი მხოლოდ ლარიან SMS-ებს გადმოსცემს.',
-  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დარჩეს, *Confirm Before Run* კი გამორთული.',
+  '*Sender* შეცვალე *Message*-ით და contains-ის გვერდით ჩაწერე *GEL*. ასე აწყობილი მხოლოდ ლარში გადახდილს ჩაწერს.',
+  'დააჭირე ისარს ამ ხაზის გვერდით: *Enabled* (ზოგან *Automation*) ჩართული დატოვე, *Confirm Before Run* კი გამორთული.',
   'ქვემოთ მოძებნე *MoneyMoves* და დაამატე *SMS-ის ჩაწერა*. SMS-ის ადგილას აირჩიე *Shortcut Input*.',
   'დააჭირე ⓘ-ს, მერე *Privacy*, და ჩართე *Allow Running When Locked*.',
   'დაბრუნდი უკან, Shortcut თავისით შეინახება.',
@@ -40,7 +36,7 @@ const BY_HAND = [
 
 const ERRORS: Record<string, string> = {
   'bad-key': 'Google-მა ეს გასაღები არ მიიღო. თავიდან დააკოპირე და ჩასვი.',
-  network: 'ინტერნეტთან კავშირი ვერ დამყარდა. კიდევ სცადე.',
+  network: 'ინტერნეტი არ არის. შეამოწმე და კიდევ სცადე.',
 };
 
 type Props = {
@@ -67,11 +63,11 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
   return (
     <Sheet title={page ? TITLES[page] : 'პარამეტრები'} name="პარამეტრები" sheet={sheet} full={page !== null} onBack={page ? () => setPage(null) : undefined}>
       <SheetScroll style={{ flexGrow: 0, flexShrink: 1 }}>
-        <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={[styles.page, page && styles.inner]}>
+        <Rise key={page ?? 'menu'} delay={page === start ? null : 0} x={page ? 44 : -44} ms={380} style={page ? [styles.page, styles.inner] : styles.menu}>
           {page === null && (
             <>
-              <Option face="telecom" icon="mic" title={TITLES.voice} note="ხარჯს ხმით ჩაწერ" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
-              <Option face="utilities" icon="clipboard-paste" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
+              <Option color={C.purple} mark="mic" title={TITLES.voice} note="თქვი და ჩაიწერება" done={!!apiKey} delay={300} onPress={() => setPage('voice')} />
+              <Option color={C.cyan} mark="sms" title={TITLES.sms} note={last ? `ბოლო: ${last}` : 'თავისით ჩაიწერება'} done={!!last} delay={400} onPress={() => setPage('sms')} />
             </>
           )}
           {page === 'voice' && <VoicePage apiKey={apiKey} onKey={onKey} onSaved={sheet.close} />}
@@ -83,7 +79,6 @@ export function SettingsSheet({ start, apiKey, today, lastSms, onKey, onClose }:
 }
 
 function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (key: string | null) => void; onSaved: () => void }) {
-  const t = useTheme();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -107,16 +102,16 @@ function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (
   };
   return (
     <>
-      <Txt>ქართულ ხმას ტექსტად Google Gemini გადაიყვანს, უცნობ სიტყვას კი კატეგორიას შეურჩევს.</Txt>
-      <Note>Google-ს ეგზავნება მხოლოდ ჩაწერილი ხმა და უცნობი სახელი. უფასო გეგმაზე Google ამ მონაცემებს თავისი პროდუქტების გასაუმჯობესებლად იყენებს.</Note>
+      <Txt>ნათქვამს ტექსტად Google Gemini აქცევს. უცნობ სახელს კატეგორიასაც ის ურჩევს.</Txt>
+      <Note>Google-ს მხოლოდ შენი ხმა და უცნობი სახელები ეგზავნება. უფასო გეგმაზე ის მათ თავისი პროდუქტების გასაუმჯობესებლად იყენებს.</Note>
       {apiKey ? (
         <>
-          <Txt weight="semibold">გასაღები შენახულია ამ ტელეფონში.</Txt>
+          <Txt weight="semibold">გასაღები მხოლოდ ამ ტელეფონში ინახება.</Txt>
           <Button label="გასაღების წაშლა" danger onPress={remove} />
         </>
       ) : (
         <>
-          <Button label="გასაღების შექმნა Google-ზე" link onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
+          <Button label="გასაღების შექმნა Google-ში" link onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
           <View style={{ gap: 6 }}>
             <Note>გასაღები</Note>
             <Field
@@ -128,7 +123,7 @@ function VoicePage({ apiKey, onKey, onSaved }: { apiKey: string | null; onKey: (
               autoCapitalize="none"
               wrong={!!error}
             />
-            {!!error && <Txt size={14} color={t.danger} accessibilityLiveRegion="polite">{error}</Txt>}
+            {!!error && <Txt size={14} color={C.red} accessibilityLiveRegion="polite">{error}</Txt>}
           </View>
           <Button label="შემოწმება და შენახვა" primary busy={busy} disabled={!value.trim() || busy} onPress={save} />
         </>
@@ -152,13 +147,12 @@ function Steps({ list }: { list: string[] }) {
 
 /** სათაური, რომელზე დაჭერაც ქვემოთ მოთავსებულს ხსნის */
 function More({ label, children }: { label: string; children: ReactNode }) {
-  const t = useTheme();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Press onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={styles.more}>
-        <Txt weight="medium" color={t.soft}>{label}</Txt>
-        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="chevron-down" size={18} color={t.soft} /></View>
+        <Txt weight="medium" color={C.soft}>{label}</Txt>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Glyph mark="down" size={14} color={C.soft} /></View>
       </Press>
       {open && children}
     </>
@@ -166,7 +160,6 @@ function More({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function SmsSetup() {
-  const t = useTheme();
   const [app] = useState(appIdentity);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -179,84 +172,68 @@ function SmsSetup() {
   return (
     <>
       <Button label="Shortcut-ის დაყენება" primary busy={busy} disabled={busy} onPress={install} />
-      {failed && <Txt size={14} color={t.danger} accessibilityRole="alert">Shortcut ვერ მომზადდა. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
+      {failed && <Txt size={14} color={C.red} accessibilityRole="alert">Shortcut ვერ მოვამზადე. შეამოწმე ინტერნეტი და კიდევ სცადე, ან ხელით ააწყვე.</Txt>}
       <Steps list={AFTER_BUTTON} />
-      <Note>iPhone ხელმოწერილ Shortcut-ს ითხოვს, ხელს უფასო სერვისი Shortcuty აწერს. SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
+      <Note>iPhone-ს ხელმოწერილი Shortcut სჭირდება, ხელს კი უფასო სერვისი Shortcuty აწერს. შენი SMS-ები და ხარჯები მას არ ეგზავნება.</Note>
       <More label="ხელით აწყობა"><Steps list={BY_HAND} /></More>
     </>
   );
 }
 
 function SmsPage({ today, lastSms }: { today: string; lastSms: number | null }) {
-  const t = useTheme();
   const last = lastSms === null ? null : new Date(lastSms);
   return (
     <>
       <Txt size={17} weight="bold" accessibilityRole="header">ავტომატური ჩაწერა</Txt>
       {last ? (
         <>
-          <View style={[styles.works, { backgroundColor: t.fill }]}>
-            <View style={styles.circle}><Tint face="income" radius={24} /><Icon name="check" /></View>
+          <View style={styles.works}>
+            <Chip mark="ok" color={C.green} size={48} />
             <View style={{ flex: 1 }}>
               <Txt size={16} weight="semibold">მუშაობს</Txt>
-              <Note>ბოლო SMS მოვიდა: {dayTitle(toISO(last), today)}, {clock(last)}</Note>
+              <Note>ბოლო SMS: {when(last, today)}</Note>
             </View>
           </View>
           <More label="თავიდან დაყენება"><SmsSetup /></More>
         </>
       ) : (
         <>
-          <Txt>ბანკის SMS მოსვლისთანავე ჩაიწერება, ჩასმა აღარ დაგჭირდება. ერთხელ დააყენე:</Txt>
+          <Txt>ბანკის SMS მოსვლისთანავე თავისით ჩაიწერება. საკმარისია, ერთხელ დააყენო:</Txt>
           <SmsSetup />
         </>
       )}
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>შენი სახელი და გვარი</Txt>
       <Field defaultValue={db.loadOwnName()} onChangeText={(v) => db.saveOwnName(v.trim())} placeholder="როგორც ბანკი წერს" accessibilityLabel="შენი სახელი და გვარი" />
-      <Note>შენს სახელზე გადარიცხვა ხარჯად არ ჩაითვლება, ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ მოწყობილობაში ინახება.</Note>
+      <Note>შენსავე სახელზე გადარიცხული ფული ხარჯად არ ჩაითვლება, SMS-ში ქართულად ეწერება თუ ლათინურად. სახელი მხოლოდ ამ ტელეფონში ინახება.</Note>
       <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginTop: 10 }}>ძველი SMS-ები</Txt>
-      <Note>დააკოპირე და აპში ჩასვი: „+“, მერე „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი აღარ განმეორდება.</Note>
+      <Note>დააკოპირე, აპში დააჭირე „+“-ს, მერე კი ღილაკს „SMS“. რამდენიმე ერთადაც შეიძლება, უკვე ჩაწერილი მეორედ არ დაემატება.</Note>
     </>
   );
 }
 
 function Note({ children }: { children: ReactNode }) {
-  const t = useTheme();
-  return <Txt size={14} color={t.soft}>{children}</Txt>;
+  return <Txt size={14} color={C.soft}>{children}</Txt>;
 }
 
 /** მწვანე ნიშანი: შემობრუნებით ხტება ადგილზე */
-function Tick({ delay }: { delay: number }) {
-  return (
-    <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring style={[styles.tick, { boxShadow: '0px 4px 12px rgba(44,138,88,0.35)' }]}>
-      <Svg width={28} height={28} viewBox="0 0 28 28" aria-hidden>
-        <Defs>
-          <LinearGradient id="tick" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#4FC48A" />
-            <Stop offset="1" stopColor="#23784C" />
-          </LinearGradient>
-        </Defs>
-        <Circle cx={14} cy={14} r={14} fill="url(#tick)" />
-        <Path d="M8.4 14.6l3.8 3.8 7.6-8" stroke="#FFFFFF" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </Svg>
-    </Rise>
-  );
-}
+const Tick = ({ delay }: { delay: number }) => (
+  <Rise delay={delay} scale={0.3} turn={-50} ms={420} spring><Chip mark="ok" color={C.green} size={28} glyph={19} /></Rise>
+);
 
-function Option({ face, icon, title, note, done, delay, onPress }: {
-  face: Face; icon: IconName; title: string; note: string;
+function Option({ color, mark, title, note, done, delay, onPress }: {
+  color: string; mark: Mark; title: string; note: string;
   /** უკვე მუშაობს */
   done: boolean; /** როდის გამოჩნდეს ნიშანი */ delay: number; onPress: () => void;
 }) {
-  const t = useTheme();
   return (
     <Press onPress={onPress} accessibilityRole="button" accessibilityValue={{ text: done ? 'ჩართულია' : 'არ არის ჩართული' }} style={styles.option}>
-      <View style={styles.circle}><Tint face={face} radius={24} /><Icon name={icon} /></View>
+      <Chip mark={mark} color={color} size={48} />
       <View style={{ flex: 1 }}>
         <Txt size={16} weight="semibold">{title}</Txt>
         <Note>{note}</Note>
       </View>
-      {done ? <Tick delay={delay} /> : <View style={[styles.tick, styles.todo, { borderColor: t.dash }]} />}
-      <Icon name="chevron-right" size={18} color={t.soft} />
+      {done ? <Tick delay={delay} /> : <View style={styles.todo} />}
+      <Glyph mark="next" size={14} color={C.soft} />
     </Press>
   );
 }
@@ -264,15 +241,14 @@ function Option({ face, icon, title, note, done, delay, onPress }: {
 function Button({ label, primary, danger, link, busy, disabled, style, onPress }: {
   label: string; primary?: boolean; danger?: boolean; link?: boolean; busy?: boolean; disabled?: boolean; style?: object; onPress: () => void;
 }) {
-  const t = useTheme();
-  const color = primary ? t.bg : danger ? t.danger : t.ink;
+  const color = primary ? C.black : danger ? C.red : C.ink;
   return (
     <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={link ? 'link' : 'button'}
       accessibilityState={{ disabled, busy }}
-      style={[styles.button, { backgroundColor: primary ? t.ink : t.fill, opacity: disabled && !busy ? 0.4 : 1 }, style]}
+      style={[styles.button, { backgroundColor: primary ? C.purple : C.field, opacity: disabled && !busy ? 0.4 : 1 }, style]}
     >
       {busy ? <ActivityIndicator color={color} /> : <Txt size={16} weight="semibold" color={color} style={{ textAlign: 'center' }}>{label}</Txt>}
     </Press>
@@ -280,28 +256,27 @@ function Button({ label, primary, danger, link, busy, disabled, style, onPress }
 }
 
 function Field({ wrong, ...rest }: ComponentProps<typeof TextInput> & { wrong?: boolean }) {
-  const t = useTheme();
   return (
     <TextInput
-      placeholderTextColor={t.soft}
+      placeholderTextColor={C.soft}
       autoCorrect={false}
-      selectionColor={t.accent}
+      keyboardAppearance="dark"
+      selectionColor={C.purple}
       {...rest}
-      style={[styles.field, { backgroundColor: t.fill, color: t.ink, borderColor: wrong ? t.danger : t.fill, fontFamily: font.medium }]}
+      style={[styles.field, { backgroundColor: C.field, color: C.ink, borderColor: wrong ? C.red : C.field, fontFamily: font.medium }]}
     />
   );
 }
 
 const styles = StyleSheet.create({
   page: { gap: 14 },
+  menu: { gap: 4 },
   // შიდა გვერდი ტექსტით იწყება და თავის ღილაკებს არ უნდა ეკვროდეს
   inner: { paddingTop: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62 },
-  circle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  tick: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  todo: { borderWidth: 1.5, borderStyle: 'dashed' },
-  works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 12, borderRadius: 18, backgroundColor: C.field },
+  todo: { width: 28, height: 28, borderRadius: 9, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.dim },
+  works: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: C.field },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
-  field: { height: 56, borderRadius: 20, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
-  button: { minHeight: 56, paddingHorizontal: 16, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  field: { height: 56, borderRadius: 18, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 17, outlineWidth: 0, outlineStyle: 'solid' },
+  button: { minHeight: 56, paddingHorizontal: 16, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

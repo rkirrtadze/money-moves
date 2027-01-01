@@ -1,55 +1,40 @@
-// ჯიბის ფორმა 300×330 ველზე. fat: −0.35 ცარიელია, 1 სავსე; gap: რამდენად ღიაა პირი.
+// ბრტყელი ჯიბე 220×230 ველზე. full: 0 ცარიელია, 1 სავსე; sag: რამდენად იწევა ქვემოთ პირი.
 
-export const FIELD = { width: 300, height: 330 };
-/** კუპიურები: ადგილი ჯიბეში და დახრა */
-export const NOTES = [
-  { color: '#8FE0B0', x: -52, turn: -13 }, { color: '#9CC9FF', x: 48, turn: 11 }, { color: '#FFD27A', x: -18, turn: -5 }, { color: '#C9B6FF', x: 24, turn: 6 },
-  { color: '#FFB7A3', x: -68, turn: -19 }, { color: '#8FE0B0', x: 66, turn: 18 }, { color: '#9CC9FF', x: 2, turn: 1 },
-];
-export type Mood = 'ok' | 'short' | 'empty' | 'late';
+export const FIELD = { width: 220, height: 230 };
+export const NOTES = 6;
+/** ამის ქვემოთ კუპიურას ჯიბე ფარავს */
+export const MOUTH = 140;
 
-/** როგორ გამოიყურება ჯიბე, როცა ხელფასის ეს ნაწილი დარჩა */
-export function pose(part: number, mood: Mood) {
+/** რამდენი კუპიურა ჩანს: სავსე ჯიბიდან ყველა, ბოლო ლარამდე კი ერთი მაინც */
+export const notesIn = (left: number, amount: number) => (left <= 0 || amount <= 0 ? 0 : Math.min(NOTES, Math.ceil((left / amount) * NOTES)));
+export const fullness = (left: number, amount: number) => Math.max(0, Math.min(1, 0.12 + (amount > 0 ? left / amount : 0) * 1.5));
+
+/** სად დგას i-ური კუპიურა, როცა ჯიბეში n ცალია; სათავე ქვემოთ აქვს, ამიტომ მარაოსავით იშლება */
+export function notePose(i: number, n: number) {
+  if (i >= n) return { x: 110, y: 252, turn: 0 };
+  const c = i - (n - 1) / 2;
+  const tight = n > 4;
   return {
-    fat: mood === 'empty' ? -0.35 : Math.max(-0.2, Math.min(1.1, (Math.sqrt(part) - 0.45) * 2)),
-    mouth: { ok: 1, short: -0.6, empty: -1.2, late: 0.15 }[mood],
-    worry: mood === 'short' || mood === 'empty' ? 1 : 0,
-    notes: mood === 'empty' ? 0 : Math.max(1, Math.min(NOTES.length, Math.round(part * NOTES.length))),
+    x: 110 + c * (tight ? 12 : 19),
+    y: 178 - 36 * Math.min(1, (n - 1) / 3) + Math.abs(c) * 6 - (i % 2) * 5,
+    turn: n === 1 ? 7 : c * (tight ? 10 : 13),
   };
 }
 
 const p = (n: number) => {
   'worklet';
-  return Math.round(n * 10) / 10;
+  return Math.round(n * 100) / 100;
 };
 
-export function shape(fat: number, gap: number) {
+export function shape(full: number, sag: number) {
   'worklet';
-  const b = 4 + 34 * fat;
-  const l = 62 - fat * 8;
-  const r = 238 + fat * 8;
-  const o = gap * 16;
-  const in_ = 26 - fat * 14;
-  const k = 13;
+  const side = -7 + 16 * full;
+  const lip = 6 + 14 * full;
+  const low = -7 + 9 * full;
+  const y = sag;
   return {
-    body: `M${p(l)} 108C${p(l - b)} 170 ${p(l - b * 1.1)} 232 ${p(l + in_)} 274Q150 ${p(318 + fat * 5)} ${p(r - in_)} 274C${p(r + b * 1.1)} 232 ${p(r + b)} 170 ${p(r)} 108Q150 ${p(108 + o * 1.6)} ${p(l)} 108Z`,
-    back: `M${p(l + 2)} 112Q150 ${p(88 - o)} ${p(r - 2)} 112V130H${p(l + 2)}Z`,
-    stitch: `M${p(l + k)} 146C${p(l - b * 0.8 + k)} 178 ${p(l - b + k)} 230 ${p(l + in_ + 10)} 266Q150 ${p(304 + fat * 5)} ${p(r - in_ - 10)} 266C${p(r + b - k)} 230 ${p(r + b * 0.8 - k)} 178 ${p(r - k)} 146M${p(l + 6)} 125Q150 ${p(126 + o * 2)} ${p(r - 6)} 125`,
-    hem: `M${p(l - 5)} 104Q150 ${p(104 + o * 2)} ${p(r + 5)} 104Q${p(r + 9)} 118 ${p(r + 4)} 134Q150 ${p(136 + o * 2)} ${p(l - 4)} 134Q${p(l - 9)} 118 ${p(l - 5)} 104Z`,
+    front: `M14 ${p(82 + y)}Q110 ${p(82 + lip + y)} 206 ${p(82 + y)}C${p(206 + side * 1.7)} 106 206 126 206 150Q206 174 186 ${p(186 + low)}L122 ${p(222 + low)}Q110 ${p(228 + low)} 98 ${p(222 + low)}L34 ${p(186 + low)}Q14 174 14 150C14 126 ${p(14 - side * 1.7)} 106 14 ${p(82 + y)}Z`,
+    stitch: `M26 ${p(98 + y)}C${p(26 - side * 1.5)} 118 26 130 26 149Q26 167 42 ${p(177 + low)}L103 ${p(211 + low)}Q110 ${p(215 + low)} 117 ${p(211 + low)}L178 ${p(177 + low)}Q194 167 194 149C194 130 ${p(194 + side * 1.5)} 118 194 ${p(98 + y)}`,
+    hem: `M26 ${p(97 + y)}Q110 ${p(97 + lip + y)} 194 ${p(97 + y)}`,
   };
-}
-
-/** ღიმილი (1), სწორი (0) ან შეწუხებული (−1); გახსნილ ჯიბეს პირიც ღია აქვს */
-export function mouthPath(mood: number, gap: number) {
-  'worklet';
-  const open = Math.max(0, gap) * 13;
-  const y = p(226 - mood * 3);
-  const line = `M126 ${y}Q150 ${p(226 + mood * 19 + open * 2)} 174 ${y}`;
-  return mood > 0.5 || open > 2 ? `${line}Q150 ${p(226 + mood * 3 - open)} 126 ${y}Z` : line;
-}
-
-export function browPath(worry: number) {
-  'worklet';
-  const [low, mid, high] = [p(148 - worry * 2), p(142 - worry * 9), p(148 - worry * 13)];
-  return `M96 ${low}Q114 ${mid} 132 ${high}M168 ${high}Q186 ${mid} 204 ${low}`;
 }

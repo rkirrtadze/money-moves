@@ -15,13 +15,11 @@ Say „ყავა 5 და ტაქსი 12“ or paste a bank SMS; the app 
 
 <br />
 
-<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: spending and income of the month, a column per category and the latest entries" />
+<img src="docs/screenshots/diary.jpg" width="30%" alt="The diary: the month's spending as a smile, one colour per category, with the salary and the car below" />
 &nbsp;
-<img src="docs/screenshots/voice-result.jpg" width="30%" alt="After speaking: coffee 5 lari and petrol 60 lari rise above the bottom bar" />
+<img src="docs/screenshots/salary.jpg" width="30%" alt="The salary pocket: what is left, how much a day and whether it lasts until the next salary" />
 &nbsp;
-<img src="docs/screenshots/statistics.jpg" width="30%" alt="Statistics: spending through the month compared with the previous one" />
-&nbsp;
-<img src="docs/screenshots/category.jpg" width="30%" alt="One category: its six months, the average and the entries of the picked month" />
+<img src="docs/screenshots/car.jpg" width="30%" alt="The road of the month: a roadside board for every payment for the car" />
 
 </div>
 
@@ -47,7 +45,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 | | Way in | What happens |
 | :-- | :-- | :-- |
-| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns into blue waves that follow your voice, and recording ends by itself after a pause | Several purchases in one sentence become separate entries, each with its amount and category |
+| 🎙️ **Voice** | Tap the microphone and talk; the bottom bar turns purple with bars that follow your voice, and recording ends by itself after a pause | Several purchases in one sentence become separate entries, each with its amount and category |
 | ➕ **By hand** | The **+** button | Name, amount, category and date; the category is suggested as you type |
 | 💬 **Bank SMS** | Arrive by themselves through Shortcuts, or copy them and **+** → **SMS** | One or many at once; purchases, transfers and incoming money are told apart, and a message is never counted twice. If the same purchase was also spoken, the app asks whether it is one |
 
@@ -59,19 +57,19 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Undo everywhere**: a new entry can be taken back and a deleted one restored from the message above the bottom bar.
 - **Learns your categories**: change the category of a name once and the app remembers it, and offers to change the older entries of that name too.
 - **Dollars and euros**: say, type or paste them; the entry is saved in lari at the National Bank of Georgia's rate for that day, with the original amount under it.
-- **Spending and income**: both sums stand side by side on the home screen. Tap a sum to see only its side. Statistics are about spending only.
-- **Month against month**: a dashed outline on each column shows the same category in the whole previous month. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
+- **Spending and income**: the month's spending is the big number on the home screen and the income stands under it. Tap the income to see only incoming money. Statistics are about spending only.
+- **Month against month**: pick a category to see its total for the previous month, and a dotted line in Statistics shows that month day by day. While a month is still running you see last month's total; "more" or "less" appears only once it is over.
 - **Statistics**: the running total as a line you can drag along, a daily average, the biggest purchase, days without spending, weekdays and places.
 - **Week, month or year**: switch the period at the top; tap a day for its entries, a month to open it.
 - **Month-end forecast**: what is spent, the recurring payments still due and your usual pace add up to an estimate, with how much a day is left before last month's total. It waits for the 8th, or for enough entries.
-- **What changed**: which categories went above the previous month and which did not, with the number of purchases behind it.
+- **What changed**: once a month is over, which categories went above the previous month and which did not, with the number of purchases behind it. While the month is running, that place in Statistics shows how much is left until the salary.
 - **What is behind a number**: tap a category or a place in Statistics to see its last six months and the entries of any of them, and correct an entry right there.
-- **Salary pocket**: the app finds the salary among incoming payments by itself (the word for salary in the bank SMS or its payment purpose, in Georgian, Latin letters or English, or the same sender paying a similar sum about monthly, from the second one). A pocket with a face shows what is left, the days to the next salary and whether the money will last. Recurring payments still due and cash withdrawals are counted in. Nothing is typed in, and there is no card until a salary is recognised.
-- **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road through Tbilisi with a stop for each payment. Drag it and the car drives back, showing what was spent by that day; a new bank SMS adds a stop and the car drives there. It only shows what is already in the diary, and there is no card in a month without car spending.
+- **Salary pocket**: the app finds the salary among incoming payments by itself (the word for salary in the bank SMS or its payment purpose, in Georgian, Latin letters or English, or the same sender paying a similar sum about monthly, from the second one). A pocket of banknotes gets emptier as you spend: it shows what is left, how much a day that makes and until which day it lasts. Recurring payments still due and cash withdrawals are counted in. Nothing is typed in, and there is no card until a salary is recognised.
+- **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road with a roadside board for each payment. Drag it and the car drives there and acts it out, taking petrol or a wash; a new bank SMS adds a board and the car drives to it. It only shows what is already in the diary, and there is no card in a month without car spending.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Own transfers don't count**: money moved between your own accounts is recognised by your name (entered in Settings) or by a matching incoming amount on the same day.
-- **A live home screen**: each column sends up a soft beam of light in its own colour, the beam of a picked category brightens while the others dim, and a new entry lights its column up; every icon has its own small act, and a row unfolds into its edit sheet.
-- **Light and dark**, following the phone, and calmer motion when Reduce Motion is on.
+- **A home screen that smiles**: the salary is the whole arc and spending fills it with a colour per category, up to the flag. The more is spent, the flatter the smile. The eyes follow what you pick, and a new entry flies into its own colour.
+- **Always dark**, with calmer motion when Reduce Motion is on.
 
 </details>
 
@@ -79,10 +77,16 @@ One phone app with no account and no server of its own. The interface is in Geor
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The bottom bar turned into blue waves while listening" /><br /><sub><b>Listening</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/voice-listening.jpg" alt="The bottom bar turned purple while listening" /><br /><sub><b>Listening</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/voice-result.jpg" alt="After speaking: petrol 60 lari and coffee 5 lari rise above the bottom bar" /><br /><sub><b>What it understood</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/add.jpg" alt="Adding an entry by hand" /><br /><sub><b>Adding by hand</b></sub></td>
     <td align="center" width="25%"><img src="docs/screenshots/months.jpg" alt="Choosing a month from columns with totals" /><br /><sub><b>Choosing a month</b></sub></td>
-    <td align="center" width="25%"><img src="docs/screenshots/diary-dark.jpg" alt="The diary in dark mode" /><br /><sub><b>Dark mode</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/statistics.jpg" alt="Spending through the month compared with the previous one" /><br /><sub><b>Statistics</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/category.jpg" alt="One category: its six months, the average and the entries" /><br /><sub><b>One category</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/forecast.jpg" alt="The month-end estimate and what it is made of" /><br /><sub><b>Month-end forecast</b></sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/recurring.jpg" alt="Recurring payments: what is still due and what is paid" /><br /><sub><b>Recurring payments</b></sub></td>
   </tr>
 </table>
 
@@ -108,7 +112,7 @@ In Windows PowerShell use `npm.cmd` instead of `npm` if scripts are blocked.
 iPhone dictation has no Georgian, so the app records the phrase and Google's Gemini turns it into text.
 
 1. Create a free key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. In the app open **პარამეტრები** (Settings) → **ხმა და AI** and paste it.
+2. In the app open **პარამეტრები** (Settings) → **ხმით ჩაწერა** and paste it.
 
 The key is stored in the phone's Keychain and never goes into the code. Everything else works without it.
 
@@ -247,7 +251,7 @@ flowchart TB
 │   ├── summary.ts          Month totals and comparison
 │   └── stats.ts            Statistics
 ├── plugins/                The Shortcuts action (Swift) and its Expo config plugin
-├── assets/                 Fonts, category pictures, icons
+├── assets/                 Fonts, shop logos, icons
 ├── docs/                   Images in this README
 └── tests/                  Logic tests, and screens in tests/ui
 ```
@@ -297,12 +301,10 @@ The project needs an Expo Go that supports SDK 58. Update Expo Go from the store
 
 <br />
 
-Check the microphone permission, the internet connection and the key in **პარამეტრები** → **ხმა და AI**. The free Gemini plan has a limit; if it is reached, wait a little or add the entry with **+**.
+Check the microphone permission, the internet connection and the key in **პარამეტრები** → **ხმით ჩაწერა**. The free Gemini plan has a limit; if it is reached, wait a little or add the entry with **+**.
 
 </details>
 
 ## Credits
 
 - **AFChunky** font: [Rubik](https://github.com/googlefonts/rubik) and [FiraGO](https://github.com/bBoxType/FiraGO) merged into one file, SIL Open Font License 1.1 ([licences](assets/fonts/)).
-- **Category pictures**: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), MIT ([licence](assets/faces/README.md)).
-- **Line icons**: [Lucide](https://lucide.dev), ISC.

@@ -4,7 +4,6 @@ import * as db from '../../src/db';
 import { takeArrived } from '../../src/inbox';
 import { startSpeech } from '../../src/speech';
 import type { Expense } from '../../src/types';
-import { snapHead } from '../../src/ui/DiaryHead';
 import { DiaryScreen } from '../../src/ui/DiaryScreen';
 
 const wait = (ms = 6000) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
@@ -37,14 +36,14 @@ test('შუაღამეს ახალი თვე თავისით �
 test('ხმით და SMS-ით ჩაწერილი ერთდება, გაუქმება ორივეს აბრუნებს', async () => {
   await open([e('v', 'ვისოლი', 60, '2026-12-24', 'fuel')]);
   await arrive('60.00GEL\n(*1111)\nWISSOL\nBalance: 518.20GEL\n24/12/26 09:42');
-  expect(screen.getByText(/ორჯერ წერია. ერთი ყიდვაა/)).toBeTruthy();
+  expect(screen.getByText(/ორჯერ წერია. ერთი და იგივეა/)).toBeTruthy();
   await press('კი, ერთია');
   expect(saved()).toEqual([['ვისოლი', 60, 'fuel']]);
   expect(screen.queryByText(/ორჯერ წერია/)).toBeNull();
   await fireEvent.press(screen.getByText('გაუქმება'));
   await wait();
   expect(saved()).toHaveLength(2);
-  await press('ორი იყო');
+  await press('არა, ორია');
   expect(screen.queryByText(/ორჯერ წერია/)).toBeNull();
   expect(db.loadApart()).toEqual(['v']);
 });
@@ -54,7 +53,7 @@ test('დაბრუნებული თანხა ხარჯს აკ�
   await arrive('Reversal: 5.00 GEL (*1111) JETSHR Balance: 461.34 GEL 24/12/26 10:45', '7.txt');
   expect(saved()).toEqual([]);
   expect(db.loadSmsFiles()).toEqual(['7.txt']);
-  expect(screen.getByText(/^დაბრუნდა: JETSHR 5/)).toBeTruthy();
+  expect(screen.getByText(/^JETSHR: 5.*დაგიბრუნდა/)).toBeTruthy();
   await fireEvent.press(screen.getByText('გაუქმება'));
   expect(saved()).toEqual([['JETSHR', 5, 'transport']]);
   expect(db.loadIgnored()).toEqual([]);
@@ -70,7 +69,7 @@ test('შენახვის გარეშე დახურვა ცვ�
   await fireEvent.press(screen.getByLabelText('დახურვა'));
   await wait(1000);
   expect(saved().map((x) => x[2]).sort()).toEqual(['gifts', 'other', 'other']);
-  expect(screen.getByText('„ORBI“ კიდევ 2-ჯერ წერია. იქაც „საჩუქრები“?')).toBeTruthy();
+  expect(screen.getByText('„ORBI“ კიდევ 2-ჯერ წერია. იქაც „საჩუქრები“ იყოს?')).toBeTruthy();
   await fireEvent.press(screen.getByText('კი, ყველა'));
   await wait(1000);
   expect(saved().map((x) => x[2])).toEqual(['gifts', 'gifts', 'gifts']);
@@ -106,7 +105,7 @@ test('უცნობები სათითაოდ ლაგდება', 
   await fireEvent.press(screen.getByRole('radio', { name: 'სახლი' }));
   await wait();
   await press('არ მახსოვს, შემდეგი');
-  expect(screen.getByText('კატეგორია მიეცა 1 ჩანაწერს.')).toBeTruthy();
+  expect(screen.getByText('1 ჩანაწერი თავის კატეგორიაშია.')).toBeTruthy();
   await press('დღიურში დაბრუნება');
   expect(saved()).toEqual([['გადარიცხვა', 30, 'home'], ['გადარიცხვა', 70, 'unknown']]);
 });
@@ -116,11 +115,11 @@ test('სვეტიდან კატეგორიის გვერდი
   await fireEvent.press(screen.getByLabelText(/^კაფე და რესტორანი 5/));
   await fireEvent.press(screen.getByLabelText('კაფე და რესტორანი, 6 თვე და ჩანაწერები'));
   await wait();
-  expect(screen.getByText('საშუალოდ ერთი')).toBeTruthy();
+  expect(screen.getByText('საშუალო თანხა')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('უკან'));
   await wait();
   expect(screen.getByRole('tab', { name: 'დღიური', selected: true })).toBeTruthy();
-  expect(screen.queryByText('საშუალოდ ერთი')).toBeNull();
+  expect(screen.queryByText('საშუალო თანხა')).toBeNull();
 });
 
 test('პროგნოზი რეგულარულს თვითონ კითხულობს', async () => {
@@ -130,7 +129,7 @@ test('პროგნოზი რეგულარულს თვითონ
   await fireEvent.press(screen.getByLabelText(/^თვის ბოლოს/));
   await wait();
   expect(screen.getByText('„ქირა“ 4 დღეში ჩამოიჭრება?')).toBeTruthy();
-  await press('კი, ჩათვალე');
+  await press('კი, ჩამოიჭრება');
   expect(screen.queryByText(/ჩამოიჭრება\?$/)).toBeNull();
   expect(screen.getAllByText('900\u00A0₾').length).toBeGreaterThan(0);
   expect(db.loadDecisions()).toEqual([expect.objectContaining({ on: true, period: 'month' })]);
@@ -152,8 +151,4 @@ test('ხმა პაუზაზე თავისით მთავრდ�
   expect(stop).not.toHaveBeenCalled();
   await wait(1000);
   expect(stop).toHaveBeenCalledTimes(1);
-});
-
-test('თავი ნახევრად დაკეცილი არ რჩება', () => {
-  expect([0, 0.4, 40, 100, 199.5, 200, 900].map((y) => snapHead(y, 200))).toEqual([null, null, 0, 200, null, null, null]);
 });

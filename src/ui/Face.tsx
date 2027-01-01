@@ -1,65 +1,24 @@
 import { createContext } from 'react';
-import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { brandOf } from '../brands';
-import { faceOf, type Face } from '../faces';
+import { faceOf } from '../faces';
 import type { Expense } from '../types';
+import { Chip } from './Glyph';
 import { LOGOS } from './logos';
-import { useTheme } from './theme';
-import { Tint } from './Tint';
-
-const IMAGES: Record<Face, ImageSourcePropType> = {
-  fuel: require('../../assets/faces/fuel.webp'),
-  market: require('../../assets/faces/market.webp'),
-  cafe: require('../../assets/faces/cafe.webp'),
-  transport: require('../../assets/faces/transport.webp'),
-  utilities: require('../../assets/faces/utilities.webp'),
-  telecom: require('../../assets/faces/telecom.webp'),
-  health: require('../../assets/faces/health.webp'),
-  home: require('../../assets/faces/home.webp'),
-  car: require('../../assets/faces/car.webp'),
-  clothes: require('../../assets/faces/clothes.webp'),
-  beauty: require('../../assets/faces/beauty.webp'),
-  education: require('../../assets/faces/education.webp'),
-  travel: require('../../assets/faces/travel.webp'),
-  fun: require('../../assets/faces/fun.webp'),
-  gifts: require('../../assets/faces/gifts.webp'),
-  transfer: require('../../assets/faces/transfer.webp'),
-  transferIn: require('../../assets/faces/transferIn.webp'),
-  other: require('../../assets/faces/other.webp'),
-  unknown: require('../../assets/faces/unknown.webp'),
-  salary: require('../../assets/faces/salary.webp'),
-  income: require('../../assets/faces/income.webp'),
-};
-
-/** კატეგორიის 3D ხატულა. სახელი გვერდით ყოველთვის წერია, ამიტომ ეკრანის წამკითხველი მას ტოვებს. */
-export const FaceIcon = ({ face, size = 26 }: { face: Face; size?: number }) => (
-  <Image source={IMAGES[face]} style={{ width: size, height: size }} fadeDuration={0} aria-hidden />
-);
-
-/** ხატულა თავისი ფერის წრეში */
-export function FaceCircle({ face, size = 48, icon = 26, style }: { face: Face; size?: number; icon?: number; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <Tint face={face} radius={size / 2} />
-      <FaceIcon face={face} size={icon} />
-    </View>
-  );
-}
 
 /** გამოწერების ჩანაწერები (id): სიაში ლოგო მხოლოდ მათ აქვთ, რომ დღიური ზედმეტად ჭრელი არ იყოს */
 export const Subscribed = createContext<ReadonlySet<string>>(new Set());
 
-/** რეგულარული გადახდის ნიშანი: ნაცნობი კომპანიის ლოგო ან კატეგორიის ხატულა */
-export function EntryCircle({ entry, size = 48, icon }: { entry: Pick<Expense, 'name' | 'category'>; size?: number; icon?: number }) {
-  const t = useTheme();
+/** რეგულარული გადახდის ნიშანი: ნაცნობი კომპანიის ლოგო ან კატეგორიის ნახატი */
+export function EntryChip({ entry, size = 44 }: { entry: Pick<Expense, 'name' | 'category'>; size?: number }) {
   const brand = brandOf(entry.name);
-  if (!brand) return <FaceCircle face={faceOf(entry)} size={size} icon={icon} />;
-  const round = { width: size, height: size, borderRadius: size / 2 };
+  if (!brand) return <Chip face={faceOf(entry)} size={size} />;
+  const shape = { width: size, height: size, borderRadius: size * 0.32 };
   return (
-    <View style={[round, { overflow: 'hidden' }]} aria-hidden>
-      <Image source={LOGOS[brand]} style={round} fadeDuration={0} />
-      {/* თეთრი ლოგო ღია ფონზე და შავი მუქზე კიდის გარეშე იკარგება */}
-      <View style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: 1, borderColor: t.dark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,40,0.1)' }]} />
+    <View style={[shape, { overflow: 'hidden' }]} aria-hidden>
+      <Image source={LOGOS[brand]} style={shape} fadeDuration={0} />
+      {/* შავი ლოგო მუქ ფონზე კიდის გარეშე იკარგება */}
+      <View style={[StyleSheet.absoluteFill, { borderRadius: size * 0.32, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }]} />
     </View>
   );
 }

@@ -9,7 +9,7 @@ test('ბაზა თუ ვერ გაიხსნა, მიზეზი �
   jest.spyOn(console, 'error').mockImplementation(() => {});
   const opening = jest.spyOn(jest.requireMock('expo-sqlite'), 'openDatabaseSync').mockImplementation(() => { throw new Error('disk I/O error'); });
   await render(<ErrorScreen><Diary /></ErrorScreen>);
-  screen.getByText('აპში შეცდომა მოხდა');
+  screen.getByText('რაღაც აირია');
   screen.getByText('disk I/O error');
   opening.mockRestore();
   await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'თავიდან ცდა' })); });

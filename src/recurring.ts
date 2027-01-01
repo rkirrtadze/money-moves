@@ -218,5 +218,5 @@ export function reason({ payments, period }: Recurring): string {
   const same = payments.every((e) => size(e) === size(payments[0]));
   const steady = payments.every((e) => e.date.slice(8) === payments[0].date.slice(8));
   const when = period === 'week' ? 'კვირაში ერთხელ' : steady ? 'ერთსა და იმავე რიცხვში' : 'დაახლოებით ერთსა და იმავე რიცხვში';
-  return `${count}, ${when}, ${same ? 'ერთი და იგივე თანხა' : 'თანხა ოდნავ იცვლება'}.`;
+  return same ? `${count} გადაიხადე ერთი და იგივე თანხა, ${when}.` : `${count} გადაიხადე, ${when}. თანხა ოდნავ იცვლება.`;
 }

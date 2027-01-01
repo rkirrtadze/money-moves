@@ -1,183 +1,118 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Line, Path } from 'react-native-svg';
-import type { CarKind, CarStop } from '../car';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { CarStop } from '../car';
 import { buzzTap } from '../haptics';
-import { Bursts, useBursts } from './Bursts';
-import { Car } from './Car';
-import { STOP_BOX, StopArt } from './CarStops';
-import { useEyes } from './Eye';
-import { kick, spring } from './motion';
-import { DAY, Far, GROUND, Middle, Near, NIGHT, TILE } from './roadArt';
-import { useTheme } from './theme';
+import { money } from '../money';
+import { ACT_MS, Beam, carHeight, FlatCar, Wind, type Act } from './FlatCar';
+import { Glyph } from './Glyph';
+import { spring } from './motion';
+import { Around, Hero } from './Space';
+import { C, KIND } from './theme';
+import { Txt } from './Txt';
 
-/** მანძილი გაჩერებებს შორის */
-const STEP = 236;
+const HEIGHT = 312;
+/** გზის ზედა კიდე */
+const GROUND = 252;
+/** მანძილი ხარჯებს შორის */
+const STEP = 204;
+const CAR = 194;
 const DRIVE = spring(26, 9.5);
-const SQUASH = [190, 10] as const;
-const HOP = [170, 10] as const;
-const GAP = [190, 13] as const;
-/** რა ჩანს ნახატიდან და სად დგას მანქანა */
-const PAGE = { width: 372, top: 40, height: 260, x: 166, y: 288, scale: 0.72 };
-const CARD = { width: 260, top: 128, height: 162, x: 112, y: 287, scale: 0.62 };
-/** პატარა ფილის ძირი: მარცხნივ ზემოთ თანხა წერია, ამიტომ მანქანა მარჯვნივ დგას */
-const TILE_VIEW = { width: 250, top: 186, height: 112, x: 174, y: 287, scale: 0.52 };
-/** რამდენი გაჩერებიდან მოდის გახსნისას */
-const FROM = { page: 4, card: 2 };
-/** მხოლოდ ახლო გაჩერებები იხატება */
-const NEAR = FROM.page + 1;
-const DRIVE_MS = 1050;
+/** რამდენი ხარჯიდან მოდის გახსნისას; უფრო შორს მდგომი აბრა არ იხატება */
+const FROM = 3;
+const NEAR = FROM + 1;
+/** ბორცვების ნახატი ამდენზე მეორდება */
+const WAVE = 600;
 
 /**
- * თვის გზა: ყოველი ხარჯი გაჩერებაა. მანქანა `at` გაჩერებასთან მიდის, ახალ ხარჯზე კი რეაგირებს.
+ * თვის გზა: ყოველი ხარჯი გზისპირა აბრაა. მანქანა at ხარჯთან მიდის, გზას მის ფერად ღებავს და იქ იმას აკეთებს, რაშიც გადაიხადე.
  * კადრების ციკლი არ აქვს: ფენები ერთხელ იხატება და მერე მხოლოდ სრიალებს.
  */
-export function Road({ stops, at, width, view = 'page', live, opening, label, onAt }: {
-  stops: CarStop[]; at: number; width: number;
-  /** ბარათსა და ფილაზე შეხებისა და თანხების გარეშეა */ view?: 'page' | 'card' | 'tile';
-  live: boolean; opening: boolean; label?: string; onAt?: (at: number) => void;
-}) {
-  const t = useTheme();
+export function Road({ stops, at, width, label, onAt }: { stops: CarStop[]; at: number; width: number; label: string; onAt: (at: number) => void }) {
   const still = useReducedMotion();
-  const c = t.dark ? NIGHT : DAY;
-  const small = view !== 'page';
-  /** ფილაზე მხოლოდ გზა და მანქანაა */
-  const bare = view === 'tile';
-  const v = { page: PAGE, card: CARD, tile: TILE_VIEW }[view];
-  const k = width / v.width;
   const last = stops.length - 1;
-  const jump = opening && !still;
-
-  /** სად არის მანქანა: 0 პირველი გაჩერებაა, 1 მეორე */
-  const pos = useSharedValue(jump ? Math.max(0, at - (small ? FROM.card : FROM.page)) : at);
+  /** სად დგას მანქანა ეკრანზე */
+  const middle = Math.round(width * 0.415);
+  /** სად არის გზაზე: 0 პირველი ხარჯია, 1 მეორე */
+  const pos = useSharedValue(still ? at : Math.max(0, at - FROM));
   const goal = useSharedValue(at);
-  const hop = useSharedValue(0);
-  const squash = useSharedValue(0);
-  const gap = useSharedValue(0);
-  const beam = useSharedValue(0);
-  const tilt = useDerivedValue(() => Math.max(-2, Math.min(2, (pos.get() - goal.get()) * 2.5)));
-  const way = useDerivedValue(() => (pos.get() * STEP) / v.scale);
-  const { look, eyes } = useEyes(live && !still);
-  const { list, burst } = useBursts();
+  const time = useSharedValue(0);
+  const way = useDerivedValue(() => pos.get() * STEP * 3.6);
+  const lean = useDerivedValue(() => Math.max(-3, Math.min(3, (goal.get() - pos.get()) * -3)));
 
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const later = (ms: number, run: () => void) => { timers.current.push(setTimeout(run, ms)); };
-  const flash = () => beam.set(withSequence(withTiming(1, { duration: 80 }), withDelay(350, withTiming(0, { duration: 500 }))));
-  /** მანქანის ცენტრი ნახატში */
-  const [cx, cy] = [v.x, v.y - 62 * v.scale];
-  const react = (kind: CarKind) => {
-    if (kind === 'fuel') {
-      look(6, 5);
-      squash.set(kick(0.8, 0, SQUASH));
-      gap.set(kick(0.9, 0, GAP));
-      later(520, () => hop.set(kick(0.2, 0, HOP)));
-    } else if (kind === 'service') {
-      burst('stars', cx, cy);
-      squash.set(kick(0.7, 0, SQUASH));
-      later(420, () => { burst('stars', cx, cy); squash.set(kick(-0.6, 0, SQUASH)); });
-      later(760, () => { hop.set(kick(0.45, 0, HOP)); gap.set(kick(0.7, 0, GAP)); flash(); });
-    } else if (kind === 'wash') {
-      burst('foam', cx, cy);
-      gap.set(kick(0.5, 0, GAP));
-      later(1150, () => { burst('stars', cx, cy); hop.set(kick(0.32, 0, HOP)); });
-    } else {
-      look(7, -6);
-      squash.set(kick(0.35, 0, SQUASH));
-      flash();
-    }
+  const id = stops[at].expense.id;
+  const [acting, setAct] = useState<(Act & { stop: string }) | null>(null);
+  // სხვა ხარჯისკენ დაძრულ მანქანას ძველი ქმედება აღარ მიჰყვება
+  const act = acting?.stop === id ? acting : null;
+  const count = useRef(0);
+  const arrive = (i: number) => {
+    const stop = stops[i];
+    if (!stop || still) return;
+    const { kind } = stop;
+    count.current += 1;
+    time.set(0);
+    setAct({ id: count.current, kind, stop: stop.expense.id });
+    time.set(withTiming(1, { duration: ACT_MS[kind], easing: Easing.linear }));
   };
-  const honk = () => {
-    buzzTap();
-    if (still) return;
-    hop.set(kick(0.45, 0, HOP));
-    gap.set(kick(0.6, 0, GAP));
-    flash();
-  };
-
-  const held = useRef(false);
+  /** გზაშია: ქმედება მხოლოდ მისვლისას იწყება */
+  const driving = useSharedValue(false);
+  const held = useSharedValue(false);
+  useAnimatedReaction(
+    () => driving.get() && !held.get() && Math.abs(pos.get() - goal.get()) < 0.05,
+    (there, before) => {
+      if (!there || before) return;
+      driving.set(false);
+      scheduleOnRN(arrive, Math.round(goal.get()));
+    },
+  );
   const drive = (to: number, velocity = 0) => {
+    if (Math.abs(pos.get() - to) > 0.05) time.set(0);
+    driving.set(true);
     goal.set(to);
     pos.set(withSpring(to, { ...DRIVE, velocity }));
   };
-  const seen = useRef<Set<string> | null>(null);
-  const was = useRef(at);
-  const ids = stops.map((s) => s.expense.id).join();
-  useEffect(() => {
-    const before = seen.current;
-    seen.current = new Set(stops.map((s) => s.expense.id));
-    const moved = was.current !== at;
-    was.current = at;
-    if (!before) {
-      if (jump) pos.set(withDelay(small ? 0 : 250, withSpring(at, DRIVE)));
-      return;
-    }
-    if (held.current) return;
-    if (moved) drive(at);
-    if (still) return;
-    if (moved) burst('smoke', v.x - 122 * v.scale, v.y - 22 * v.scale);
-    const { expense, kind } = stops[at];
-    if (at === last && !before.has(expense.id)) later(moved ? DRIVE_MS : 200, () => react(kind));
-  }, [at, ids]); // eslint-disable-line react-hooks/exhaustive-deps -- მხოლოდ გაჩერების ან ხარჯების შეცვლისას
 
-  // გზა თითს მიჰყვება, გაშვებისას კი უახლოეს გაჩერებასთან ჩერდება
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      pos.set(withDelay(260, withSpring(at, DRIVE)));
+      // ჯერ ბარათიდან მოფრინავს
+      setTimeout(() => driving.set(true), 620);
+    } else if (!held.get()) drive(at);
+  }, [at, id]); // eslint-disable-line react-hooks/exhaustive-deps -- მხოლოდ სხვა ხარჯთან გადასვლისას
+
+  // გზა თითს მიჰყვება, გაშვებისას კი უახლოეს ხარჯთან ჩერდება
   const start = useRef(0);
   const near = (n: number) => Math.max(0, Math.min(last, Math.round(n)));
-  const step = STEP * k * 0.87;
   const drag = usePanGesture({
-    enabled: !!onAt,
     runOnJS: true,
     activeOffsetX: [-6, 6],
     failOffsetY: [-12, 12],
-    onActivate: () => { held.current = true; start.current = pos.get(); },
+    onActivate: () => { held.set(true); start.current = pos.get(); time.set(0); setAct(null); },
     onUpdate: (e) => {
-      if (!held.current) return;
-      const to = Math.max(-0.25, Math.min(last + 0.25, start.current - e.translationX / step));
+      const to = Math.max(-0.25, Math.min(last + 0.25, start.current - e.translationX / STEP));
       goal.set(to);
       pos.set(to);
-      onAt?.(near(to));
+      onAt(near(to));
     },
     onDeactivate: (e) => {
-      if (!held.current) return;
-      held.current = false;
-      const speed = -e.velocityX / step;
-      const to = near(start.current - e.translationX / step + speed * 0.18);
-      onAt?.(to);
-      drive(to, speed);
+      const speed = -e.velocityX / STEP;
+      const to = near(pos.get() + speed * 0.16);
+      held.set(false);
+      onAt(to);
+      drive(to, still ? 0 : speed);
     },
-    onFinalize: () => { if (held.current) { held.current = false; drive(at); } },
+    onFinalize: () => { if (held.get()) { held.set(false); drive(near(pos.get())); } },
   });
+  const honk = () => { buzzTap(); arrive(at); };
 
-  const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: (v.x - pos.get() * STEP) * k }] }));
-  const dashes = useAnimatedStyle(() => ({ transform: [{ translateX: -((((pos.get() * STEP) % 62) + 62) % 62) * k }] }));
-  const scene = (
-    <View style={[styles.scene, { width, height: v.height * k }, view === 'card' && { borderRadius: 20, backgroundColor: c.sky }]}>
-      {!bare && (
-        <>
-          <Svg style={styles.layer} width={width} height={60 * k} viewBox={`0 ${v.top} ${v.width} 60`}>
-            <Path d={small ? 'M170 160h36a8 8 0 0 0 0-16 13 13 0 0 0-25-3 10 10 0 0 0-11 19Z' : 'M20 84h52a12 12 0 0 0 0-24 20 20 0 0 0-38-4 15 15 0 0 0-14 28ZM300 74h44a10 10 0 0 0 0-20 17 17 0 0 0-32-4 12 12 0 0 0-12 24Z'} fill="#FFFFFF" opacity={c.cloud} />
-          </Svg>
-          <Layer pos={pos} speed={0.12} from={44} top={v.top} k={k}><Far c={c} /></Layer>
-          <Layer pos={pos} speed={0.3} from={170} top={v.top} k={k}><Middle c={c} /></Layer>
-          <Layer pos={pos} speed={0.62} from={164} top={v.top} k={k}><Near c={c} /></Layer>
-        </>
-      )}
-      <View style={[styles.layer, { top: (246 - v.top) * k, width, height: 60 * k, backgroundColor: bare ? t.path : c.road, borderTopWidth: bare ? 0 : 4 * k, borderColor: c.edge }]} />
-      <Animated.View style={[styles.layer, { top: (276 - v.top) * k }, dashes]}>
-        <Svg width={(v.width + 124) * k} height={8 * k} viewBox={`0 0 ${v.width + 124} 8`}>
-          <Line x1={4} x2={v.width + 124} y1={4} y2={4} stroke="#FFFFFF" strokeWidth={5} strokeDasharray="34 28" strokeLinecap="round" />
-        </Svg>
-      </Animated.View>
-      <Animated.View style={[styles.layer, { top: (GROUND - v.top) * k }, sliding]}>
-        {!bare && stops.map((s, i) => Math.abs(i - at) <= NEAR && <Place key={s.expense.id} stop={s} i={i} k={k} pos={pos} plain={small} />)}
-      </Animated.View>
-      <Car x={v.x * k} y={(v.y - v.top) * k} k={v.scale * k} motion={{ hop, squash, gap, beam, way, tilt, eyes }} />
-      <Bursts list={list} k={k} top={v.top} />
-    </View>
-  );
-  if (small) return <View style={styles.quiet} aria-hidden>{scene}</View>;
+  const world = useAnimatedStyle(() => ({ transform: [{ translateX: middle - pos.get() * STEP }] }));
+  const dashes = useAnimatedStyle(() => ({ transform: [{ translateX: -((((pos.get() * STEP) % 40) + 40) % 40) }] }));
+  const wind = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, Math.abs(goal.get() - pos.get()) - 0.35)) }));
   return (
     <GestureDetector gesture={drag} touchAction="pan-y">
       <Pressable
@@ -186,40 +121,83 @@ export function Road({ stops, at, width, view = 'page', live, opening, label, on
         accessibilityLabel="თვის გზა"
         accessibilityValue={{ text: label }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => onAt?.(near(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1)))}
+        onAccessibilityAction={(e) => onAt(near(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1)))}
         collapsable={false}
+        style={{ height: HEIGHT }}
       >
-        <View style={styles.quiet}>{scene}</View>
+        <Around style={styles.scene}>
+          <Hills pos={pos} speed={0.1} top={GROUND - 128} height={130} wave={46} count={3} width={width} color="#151515" />
+          <Hills pos={pos} speed={0.3} top={GROUND - 88} height={90} wave={34} count={5} width={width} color="#1E1E1E" />
+          <View style={[styles.layer, styles.road]} />
+          <Animated.View style={[styles.layer, { bottom: 0 }, world]}>
+            {stops.map((s, i) => Math.abs(i - at) <= NEAR && <Paint key={s.expense.id} i={i} pos={pos} color={KIND[s.kind]} />)}
+            {stops.map((s, i) => Math.abs(i - at) <= NEAR && <Billboard key={s.expense.id} stop={s} i={i} pos={pos} />)}
+          </Animated.View>
+          <Animated.View style={[styles.layer, { top: GROUND + 14 }, dashes]}>
+            <Svg width={width + 80} height={4}><Line x1={0} x2={width + 80} y1={2} y2={2} stroke={C.bg} strokeWidth={4} strokeDasharray="22 18" /></Svg>
+          </Animated.View>
+          <View style={[styles.car, { left: middle - CAR / 2 }]}>
+            <Beam width={CAR} />
+            <Animated.View style={[StyleSheet.absoluteFill, wind]}><Wind width={CAR} /></Animated.View>
+          </View>
+        </Around>
+        {/* მანქანა ჩარჩოს გარეთაა, რომ ბარათიდან მოფრენილი არ მოიჭრას */}
+        <Hero style={[styles.car, styles.quiet, { left: middle - CAR / 2 }]}><FlatCar width={CAR} motion={{ act, time, way, lean }} /></Hero>
       </Pressable>
     </GestureDetector>
   );
 }
 
-/** ფონის ფენა: რაც უფრო შორსაა, მით ნელა მოძრაობს */
-function Layer({ pos, speed, from, top, k, children }: { pos: SharedValue<number>; speed: number; /** ფენის ზედა კიდე */ from: number; top: number; k: number; children: ReactNode }) {
-  const going = useAnimatedStyle(() => ({ transform: [{ translateX: -((((pos.get() * STEP + 90) * speed) % TILE + TILE) % TILE) * k }] }));
-  const height = GROUND - from;
+/** ბორცვები: რაც უფრო შორსაა, მით ნელა მოძრაობს */
+function Hills({ pos, speed, top, height, wave, count, width, color }: { pos: SharedValue<number>; speed: number; top: number; height: number; wave: number; count: number; width: number; color: string }) {
+  const going = useAnimatedStyle(() => ({ transform: [{ translateX: -((((pos.get() * STEP * speed) % WAVE) + WAVE) % WAVE) }] }));
+  const step = WAVE / count;
+  const waves = Array.from({ length: count * 2 }, (_, i) => `q${step / 4} ${-wave * (i % 2 ? 0.7 : 1)} ${step / 2} 0t${step / 2} 0`).join('');
   return (
-    <Animated.View style={[styles.layer, { top: (from - top) * k }, going]}>
-      <Svg width={2 * TILE * k} height={height * k} viewBox={`0 ${from} ${2 * TILE} ${height}`}>{children}</Svg>
+    <Animated.View style={[styles.layer, { top }, going]}>
+      <Svg width={WAVE + width} height={height}><Path d={`M0 ${height}V${height * 0.6}${waves}V${height}Z`} fill={color} /></Svg>
     </Animated.View>
   );
 }
 
-/** გაჩერება: მანქანა რომ უახლოვდება, იზრდება */
-function Place({ stop, i, k, pos, plain }: { stop: CarStop; i: number; k: number; pos: SharedValue<number>; plain?: boolean }) {
-  const growing = useAnimatedStyle(() => ({ transform: [{ scale: plain ? 1 : 1.04 + Math.max(0, 1 - Math.abs(i - pos.get()) * 1.6) * 0.3 }] }));
-  const { left, top, width, height } = STOP_BOX;
+/** გავლილი გზა იმ ხარჯის ფერია, რომლისკენაც მიდიოდა */
+function Paint({ i, pos, color }: { i: number; pos: SharedValue<number>; color: string }) {
+  const width = i ? STEP - 4 : 260;
+  const covering = useAnimatedStyle(() => {
+    const done = i ? Math.max(0, Math.min(1, pos.get() - i + 1)) : 1;
+    return { opacity: done > 0.01 ? 1 : 0, transform: [{ scaleX: Math.max(0.001, done) }] };
+  });
+  return <Animated.View style={[styles.paint, { left: i ? (i - 1) * STEP + 4 : -260, width, backgroundColor: color }, covering]} />;
+}
+
+function Billboard({ stop: { kind, expense }, i, pos }: { stop: CarStop; i: number; pos: SharedValue<number> }) {
+  const nearing = useAnimatedStyle(() => {
+    const off = i - pos.get();
+    const far = Math.min(1, Math.abs(off));
+    return { opacity: off > 0.5 ? 0.45 : 1 - far * 0.25, transform: [{ scale: 1.12 - far * 0.2 }] };
+  });
   return (
-    <Animated.View style={[styles.layer, styles.base, { left: (i * STEP + left) * k, top: top * k, width: width * k, height: height * k }, growing]}>
-      <StopArt stop={stop} k={k} plain={plain} />
+    <Animated.View style={[styles.sign, { left: i * STEP - 69 }, nearing]}>
+      <View style={[styles.leg, { left: 36 }]} />
+      <View style={[styles.leg, { right: 36 }]} />
+      <View style={[styles.board, { backgroundColor: KIND[kind] }]}>
+        <Glyph kind={kind} size={42} style={styles.glyph} />
+        <Txt size={20} weight="bold" color={C.black} numberOfLines={1} allowFontScaling={false} style={styles.price}>{money(expense.amount)}</Txt>
+      </View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  scene: { overflow: 'hidden' },
+  scene: { ...StyleSheet.absoluteFill, overflow: 'hidden', pointerEvents: 'none' },
   layer: { position: 'absolute', left: 0, top: 0 },
-  base: { transformOrigin: `50% ${(-STOP_BOX.top / STOP_BOX.height) * 100}%` },
+  road: { right: 0, top: GROUND, height: 32, backgroundColor: C.inner },
+  paint: { position: 'absolute', top: GROUND, height: 32, transformOrigin: 'left' },
+  sign: { position: 'absolute', bottom: HEIGHT - GROUND, width: 138, height: 188, transformOrigin: 'bottom' },
+  leg: { position: 'absolute', bottom: 0, height: 98, width: 8, backgroundColor: '#3A3A3A' },
+  board: { height: 92, borderRadius: 18, overflow: 'hidden' },
+  glyph: { position: 'absolute', right: 9, top: 9 },
+  price: { position: 'absolute', left: 13, right: 8, bottom: 9, lineHeight: 22 },
+  car: { position: 'absolute', top: GROUND + 2 - carHeight(CAR), width: CAR, height: carHeight(CAR) },
   quiet: { pointerEvents: 'none' },
 });
