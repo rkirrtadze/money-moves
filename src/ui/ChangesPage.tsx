@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { monthIn, monthName } from '../dates';
 import { faceLabel } from '../faces';
 import { money } from '../money';
@@ -9,7 +9,7 @@ import { Big } from './Big';
 import { Chip, Glyph } from './Glyph';
 import { Grow, Press } from './motion';
 import { SidePage, type SidePageRef, type Stage } from './SidePage';
-import { C, CARD, FACE } from './theme';
+import { C, CARD, FACE, themed } from './theme';
 import { Txt } from './Txt';
 
 type Change = ReturnType<typeof changes>['more'][number];
@@ -60,10 +60,10 @@ export function ChangesPage({ ref, summary, stage, covered, onTopic, onClose }: 
 
 const Head = ({ text }: { text: string }) => <Txt size={17} weight="bold" accessibilityRole="header" style={{ marginBottom: 2 }}>{text}</Txt>;
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   card: { ...CARD, marginTop: 4, padding: 14, paddingBottom: 8 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, paddingVertical: 4 },
   names: { flexDirection: 'row', gap: 8 },
   track: { height: 10, borderRadius: 3, marginVertical: 4 },
   bar: { height: 10, borderRadius: 3 },
-});
+}));

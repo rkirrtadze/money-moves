@@ -1,4 +1,4 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import type { RecurringState } from '../hooks/useRecurring';
 import { money } from '../money';
 import { monthIn } from '../dates';
@@ -6,7 +6,7 @@ import { Go } from './AskCard';
 import { EntryChip } from './Face';
 import { Glyph } from './Glyph';
 import { Press } from './motion';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 
 /** ბარათი დღიურში: ჯერ უპასუხო რჩევები, მათ გარეშე კი რამდენი ჩამოიჭრება თვის ბოლომდე. სიასთან ერთადერთი გზაა, ამიტომ თუ სია უკვე არის, ყოველთვის მას ხსნის. */
@@ -32,9 +32,9 @@ export function RecurringCard({ recurring, today, onReview, onOpen }: { recurrin
   );
 }
 
-const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, padding: 10, borderRadius: 18, backgroundColor: C.card },
+const styles = themed(() => ({
+  card: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, padding: 10, borderRadius: 18, backgroundColor: C.card, ...EDGE },
   faces: { flexDirection: 'row' },
   // ბარათის ფერის კიდე ერთმანეთზე გადასულ ნიშნებს აშორებს
   face: { padding: 2, borderRadius: 15, backgroundColor: C.card },
-});
+}));

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeOutDown } from 'react-native-reanimated';
 import { Press, Rise } from './motion';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 
 export type ToastData = { id: number; lines: string[]; actions?: { label: string; run: () => void }[] };
@@ -35,10 +35,10 @@ export function Toast({ data, bottom, onDone }: { data: ToastData; bottom: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   place: { position: 'absolute', left: 14, right: 14, zIndex: 11, pointerEvents: 'box-none' },
-  box: { borderRadius: 18, backgroundColor: C.ink, minHeight: 52, paddingLeft: 18, paddingRight: 6, paddingVertical: 4, justifyContent: 'center' },
+  box: { borderRadius: 18, backgroundColor: C.white, ...EDGE, minHeight: 52, paddingLeft: 18, paddingRight: 6, paddingVertical: 4, justifyContent: 'center' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4 },
   action: { minHeight: 44, paddingHorizontal: 14, justifyContent: 'center' },
-});
+}));

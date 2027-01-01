@@ -11,7 +11,7 @@ import { ACT_MS, Beam, carHeight, FlatCar, Wind, type Act } from './FlatCar';
 import { Glyph } from './Glyph';
 import { spring } from './motion';
 import { Around, Hero } from './Space';
-import { C, KIND } from './theme';
+import { C, EDGE, KIND, themed } from './theme';
 import { Txt } from './Txt';
 
 const HEIGHT = 312;
@@ -126,8 +126,8 @@ export function Road({ stops, at, width, label, onAt }: { stops: CarStop[]; at: 
         style={{ height: HEIGHT }}
       >
         <Around style={styles.scene}>
-          <Hills pos={pos} speed={0.1} top={GROUND - 128} height={130} wave={46} count={3} width={width} color="#151515" />
-          <Hills pos={pos} speed={0.3} top={GROUND - 88} height={90} wave={34} count={5} width={width} color="#1E1E1E" />
+          <Hills pos={pos} speed={0.1} top={GROUND - 128} height={130} wave={46} count={3} width={width} color={C.hillFar} />
+          <Hills pos={pos} speed={0.3} top={GROUND - 88} height={90} wave={34} count={5} width={width} color={C.hillNear} />
           <View style={[styles.layer, styles.road]} />
           <Animated.View style={[styles.layer, { bottom: 0 }, world]}>
             {stops.map((s, i) => Math.abs(i - at) <= NEAR && <Paint key={s.expense.id} i={i} pos={pos} color={KIND[s.kind]} />)}
@@ -188,16 +188,16 @@ function Billboard({ stop: { kind, expense }, i, pos }: { stop: CarStop; i: numb
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   scene: { ...StyleSheet.absoluteFill, overflow: 'hidden', pointerEvents: 'none' },
   layer: { position: 'absolute', left: 0, top: 0 },
-  road: { right: 0, top: GROUND, height: 32, backgroundColor: C.inner },
+  road: { right: 0, top: GROUND, height: 32, backgroundColor: C.road },
   paint: { position: 'absolute', top: GROUND, height: 32, transformOrigin: 'left' },
   sign: { position: 'absolute', bottom: HEIGHT - GROUND, width: 138, height: 188, transformOrigin: 'bottom' },
-  leg: { position: 'absolute', bottom: 0, height: 98, width: 8, backgroundColor: '#3A3A3A' },
-  board: { height: 92, borderRadius: 18, overflow: 'hidden' },
+  leg: { position: 'absolute', bottom: 0, height: 98, width: 8, backgroundColor: C.leg },
+  board: { height: 92, borderRadius: 18, overflow: 'hidden', ...EDGE },
   glyph: { position: 'absolute', right: 9, top: 9 },
   price: { position: 'absolute', left: 13, right: 8, bottom: 9, lineHeight: 22 },
   car: { position: 'absolute', top: GROUND + 2 - carHeight(CAR), width: CAR, height: carHeight(CAR) },
   quiet: { pointerEvents: 'none' },
-});
+}));

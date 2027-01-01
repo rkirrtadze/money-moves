@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { monthIn, monthName } from '../dates';
 import { faceOf } from '../faces';
@@ -12,7 +12,7 @@ import { Glyph } from './Glyph';
 import { Grow, Press, Rise } from './motion';
 import { Sheet, SheetScroll, useSheet } from './Sheet';
 import { PeriodSwitch } from './Switch';
-import { C, CARD, FACE } from './theme';
+import { C, CARD, EDGE, FACE, themed } from './theme';
 import { Txt } from './Txt';
 
 const inOwn = (r: Recurring, amount: number) => (r.last.foreign ? foreignMoney(r.last.foreign.currency, amount) : money(amount));
@@ -62,7 +62,7 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
                 {month.ahead > 0 && <View style={{ flex: month.ahead, borderRadius: 6, overflow: 'hidden' }}><Stripes /></View>}
               </View>
               <View style={styles.legend}>
-                <Txt size={13} weight="medium" color={C.green}>გადახდილია {money(month.paid)}</Txt>
+                <Txt size={13} weight="medium" color={C.greenText}>გადახდილია {money(month.paid)}</Txt>
                 <Txt size={13} weight="medium" color={C.soft}>თვეში სულ {money(total)}</Txt>
               </View>
             </View>
@@ -81,7 +81,7 @@ function List({ recurring, today, onReview, onOpen }: { recurring: RecurringStat
           </View>
           <View style={styles.lostActions}>
             <Press onPress={() => decide({ key: r.key, on: true, period: r.period, keptAt: today })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.inner }]}><Txt weight="semibold">ისევ ვიხდი</Txt></Press>
-            <Press onPress={() => decide({ key: r.key, on: false, period: r.period })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.ink }]}><Txt weight="semibold" color={C.black}>აღარ ვიხდი</Txt></Press>
+            <Press onPress={() => decide({ key: r.key, on: false, period: r.period })} accessibilityRole="button" style={[styles.small, { backgroundColor: C.ink }]}><Txt weight="semibold" color={C.onInk}>აღარ ვიხდი</Txt></Press>
           </View>
         </View>
       ))}
@@ -188,7 +188,7 @@ function Detail({ item, today, onPeriod, onStop }: { item: Recurring; today: str
           <PeriodSwitch value={item.period} onChange={onPeriod} />
         </>
       )}
-      <Press onPress={onStop} accessibilityRole="button" style={styles.stop}><Txt size={16} weight="semibold" color={C.red}>აღარ ვიხდი</Txt></Press>
+      <Press onPress={onStop} accessibilityRole="button" style={styles.stop}><Txt size={16} weight="semibold" color={C.redText}>აღარ ვიხდი</Txt></Press>
       <Txt size={13} color={C.soft} style={{ marginTop: 8, textAlign: 'center' }}>{item.loan ? 'სიიდან გაქრება. ბანკი თუ ისევ შეგახსენებს, დავაბრუნებ.' : 'სიიდან გაქრება, ჩანაწერები კი დღიურში დარჩება.'}</Txt>
     </>
   );
@@ -207,10 +207,10 @@ const Stripes = () => (
   </Svg>
 );
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   body: { marginHorizontal: -20 },
   content: { paddingHorizontal: 20 },
-  found: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 18, paddingHorizontal: 16, marginTop: 6, marginBottom: 8, backgroundColor: C.plum },
+  found: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, borderRadius: 18, paddingHorizontal: 16, marginTop: 6, marginBottom: 8, backgroundColor: C.plum, ...EDGE },
   bar: { flexDirection: 'row', gap: 4, height: 22, marginTop: 10 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginTop: 8, marginBottom: 14 },
   section: { ...CARD, backgroundColor: C.field, marginTop: 4, padding: 14, paddingBottom: 8 },
@@ -222,13 +222,13 @@ const styles = StyleSheet.create({
   lost: { ...CARD, backgroundColor: C.field, padding: 14, marginTop: 4 },
   lostHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   lostActions: { flexDirection: 'row', gap: 4, marginTop: 10 },
-  small: { flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  small: { ...EDGE, flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   hero: { alignItems: 'center' },
   tiles: { flexDirection: 'row', gap: 4, marginTop: 18 },
-  tile: { flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
+  tile: { ...EDGE, flex: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 },
   history: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 14 },
   column: { flex: 1, maxWidth: 90, alignItems: 'center', gap: 6 },
-  pillar: { alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 },
+  pillar: { ...EDGE, alignSelf: 'stretch', borderRadius: 14, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 10, paddingHorizontal: 4 },
   bank: { ...CARD, backgroundColor: C.field, padding: 14, gap: 4, marginTop: 20 },
-  stop: { height: 56, borderRadius: 18, marginTop: 24, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' },
-});
+  stop: { ...EDGE, height: 56, borderRadius: 18, marginTop: 24, backgroundColor: C.field, alignItems: 'center', justifyContent: 'center' },
+}));

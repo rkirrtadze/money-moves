@@ -7,7 +7,7 @@ import { Fade } from './Fade';
 import { Chip } from './Glyph';
 import { OUT } from './motion';
 import { Square } from './Square';
-import { C } from './theme';
+import { C, themed } from './theme';
 import { Txt } from './Txt';
 
 const SLIDE_MS = 320;
@@ -86,10 +86,10 @@ export function SidePage({ ref, title, face, stage, covered, onClose, onLeave, c
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   // ქვედა ზოლი ამ გვერდის თავზე რჩება
   layer: { ...StyleSheet.absoluteFill, zIndex: 6, overflow: 'hidden', backgroundColor: C.bg },
   head: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   veil: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: C.bg, pointerEvents: 'none' },
   edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 14 },
-});
+}));

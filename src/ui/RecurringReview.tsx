@@ -9,7 +9,7 @@ import { EntryChip } from './Face';
 import { Chip, Glyph } from './Glyph';
 import { Press, Rise } from './motion';
 import { Square } from './Square';
-import { C, FACE } from './theme';
+import { C, EDGE, FACE, themed } from './theme';
 import { Txt } from './Txt';
 
 const paid = ({ amount, foreign }: Expense) => (foreign ? foreignMoney(foreign.currency, foreign.amount) : money(amount));
@@ -46,7 +46,7 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
       </View>
       {item && face ? (
         <>
-          <Rise key={at} delay={0} x={at ? 60 : 0} y={at ? 0 : 60} ms={420} style={[styles.card, { backgroundColor: FACE[face] }]}>
+          <Rise key={at} delay={0} x={at ? 60 : 0} y={at ? 0 : 60} ms={420} style={[styles.card, { backgroundColor: FACE[face], ...EDGE }]}>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
               <View style={styles.middle}>
                 <Rise delay={90} scale={0.5} turn={-20} ms={620} spring>{brandOf(item.last.name) ? <EntryChip entry={item.last} size={112} /> : <Glyph face={face} size={112} />}</Rise>
@@ -87,17 +87,17 @@ export function RecurringReview({ list, top, bottom, onDecide, onList, onClose }
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   layer: { ...StyleSheet.absoluteFill, zIndex: 12, overflow: 'hidden', backgroundColor: C.bg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   card: { flex: 1, marginHorizontal: 16, marginTop: 12, borderRadius: 28, padding: 6 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24, paddingHorizontal: 12 },
   title: { textAlign: 'center', marginTop: 16 },
   centre: { textAlign: 'center' },
-  why: { borderRadius: 22, padding: 14, backgroundColor: C.card },
+  why: { borderRadius: 22, padding: 14, backgroundColor: C.card, ...EDGE },
   proofs: { flexDirection: 'row', gap: 4, marginTop: 10 },
   proof: { flex: 1, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', backgroundColor: C.inner },
   actions: { flexDirection: 'row', gap: 4 },
-  action: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  action: { ...EDGE, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 60 },
-});
+}));

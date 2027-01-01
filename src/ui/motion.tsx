@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { EDGE } from './theme';
 
 // ყველა მოძრაობის საერთო ენა. „მოძრაობის შემცირება“ თუ ჩართულია, Reanimated საბოლოო მდგომარეობას მაშინვე აჩვენებს.
 
@@ -95,7 +96,7 @@ export function Highlight({ box, color }: { box: Box | null; color: string }) {
     shown.set(withTiming(box ? 1 : 0, { duration: 200 }));
   }, [box?.x, box?.width]); // eslint-disable-line react-hooks/exhaustive-deps
   const sliding = useAnimatedStyle(() => ({ opacity: shown.get(), width: width.get(), transform: [{ translateX: x.get() }] }));
-  return <Animated.View style={[styles.slider, { backgroundColor: color }, sliding]} />;
+  return <Animated.View style={[styles.slider, { backgroundColor: color, ...EDGE }, sliding]} />;
 }
 
 /** ღილაკების ადგილები მონიშვნისთვის: `measure(i)` ღილაკის onLayout-ია. */

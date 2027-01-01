@@ -2,7 +2,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { CarKind } from '../car';
 import type { Face } from '../faces';
-import { C, FACE, KIND } from './theme';
+import { C, EDGE, FACE, KIND } from './theme';
 
 // შავი სქელი ნახატები ფერად ბარათებზე, 100×100 ყუთში. „fill“ მთლიანად შავია, დანარჩენი ხაზია.
 
@@ -86,7 +86,7 @@ export function Glyph({ size = 26, color = C.black, style, ...what }: Drawn & { 
 /** ნახატი თავის ფერად, მომრგვალებულ კვადრატში */
 export function Chip({ size = 44, glyph = size * 0.58, color, style, ...what }: Drawn & { size?: number; glyph?: number; color?: string; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.chip, { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color ?? colorOf(what as Drawn) }, style]} aria-hidden>
+    <View style={[styles.chip, { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color ?? colorOf(what as Drawn), ...EDGE }, style]} aria-hidden>
       <Glyph {...(what as Drawn)} size={glyph} />
     </View>
   );

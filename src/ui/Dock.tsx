@@ -6,7 +6,7 @@ import type { Expense } from '../types';
 import { Glyph, type Mark } from './Glyph';
 import { Press, Rise } from './motion';
 import type { TabId, Turn } from './tabs';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 import { Bars, Clock, Heard, Problem, useLoudness } from './VoiceBar';
 import type { Point } from './where';
@@ -97,7 +97,7 @@ export function Dock({ tab, turn, stage, voice, onTab, onMic, onHeard }: {
             <Animated.View exiting={FadeOut.duration(140)} style={styles.over}>
               <Rise delay={0} scale={0.6} ms={360} spring>
                 <Press onPress={voice.finish} to={0.93} accessibilityRole="button" accessibilityLabel="ჩაწერის დასრულება" style={[styles.mic, { backgroundColor: C.ink }]}>
-                  <Glyph mark="ok" size={36} color={C.black} />
+                  <Glyph mark="ok" size={36} color={C.onInk} />
                 </Press>
               </Rise>
             </Animated.View>
@@ -140,21 +140,21 @@ function Pulse({ on, children }: { on: boolean; children: ReactNode }) {
   return <Animated.View style={beating}>{children}</Animated.View>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   dock: { position: 'absolute', left: 12, right: 12, zIndex: 6, pointerEvents: 'box-none' },
-  bar: { height: BAR, borderRadius: 22, overflow: 'hidden', backgroundColor: C.card },
+  bar: { height: BAR, borderRadius: 22, overflow: 'hidden', backgroundColor: C.card, ...EDGE },
   tabs: { flex: 1, flexDirection: 'row' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   lit: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 2, pointerEvents: 'none' },
   // მიკროფონი ზოლს ზემოდან სცდება
   middle: { position: 'absolute', alignSelf: 'center', bottom: 2, padding: RING, borderRadius: 22 + RING, backgroundColor: C.bg },
-  mic: { width: MIC, height: MIC, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.purple },
+  mic: { width: MIC, height: MIC, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.purple, ...EDGE },
   // ჩაწერის ნაწილები
   shield: { ...StyleSheet.absoluteFill, zIndex: 6 },
-  fill: { ...StyleSheet.absoluteFill, borderRadius: 22, backgroundColor: C.purple, pointerEvents: 'none' },
+  fill: { ...StyleSheet.absoluteFill, borderRadius: C.edge ? 0 : 22, backgroundColor: C.purple, pointerEvents: 'none' },
   sides: { ...StyleSheet.absoluteFill, flexDirection: 'row', gap: MIC + 2 * RING + 12, pointerEvents: 'box-none' },
   side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   off: { width: 56, height: BAR, alignItems: 'center', justifyContent: 'center' },
   over: { position: 'absolute', left: RING, top: RING },
   above: { position: 'absolute', left: 16, right: 16, zIndex: 6, alignItems: 'center', gap: 4, pointerEvents: 'none' },
-});
+}));

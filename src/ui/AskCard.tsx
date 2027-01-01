@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { dayTitle } from '../dates';
 import { fullMoney, money } from '../money';
 import type { Twins } from '../twins';
 import { Chip } from './Glyph';
 import { Press } from './motion';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 
 /** კითხვა ორი პასუხით */
@@ -14,8 +14,8 @@ export function Ask({ title, note, no, yes, onNo, onYes }: { title: string; note
       <Txt size={16} weight="semibold">{title}</Txt>
       <Txt size={14} color={C.soft} style={{ marginTop: 2 }}>{note}</Txt>
       <View style={styles.answers}>
-        <Press onPress={onNo} accessibilityRole="button" style={[styles.answer, { flex: 1, backgroundColor: C.inner }]}><Txt tight weight="semibold" numberOfLines={1}>{no}</Txt></Press>
-        <Press onPress={onYes} accessibilityRole="button" style={[styles.answer, { flex: 1.4, backgroundColor: C.purple }]}><Txt tight weight="semibold" color={C.black} numberOfLines={1}>{yes}</Txt></Press>
+        <Press onPress={onNo} accessibilityRole="button" style={[styles.answer, { flex: 1, backgroundColor: C.inner, ...EDGE }]}><Txt tight weight="semibold" numberOfLines={1}>{no}</Txt></Press>
+        <Press onPress={onYes} accessibilityRole="button" style={[styles.answer, { flex: 1.4, backgroundColor: C.purple, ...EDGE }]}><Txt tight weight="semibold" color={C.black} numberOfLines={1}>{yes}</Txt></Press>
       </View>
     </>
   );
@@ -55,11 +55,11 @@ export function UnknownCard({ count, total, share, onSort }: { count: number; to
 /** იისფერი ღილაკი ბარათის კიდეში; დაჭერას მთელი ბარათი იღებს */
 export const Go = ({ children }: { children: string }) => <View style={styles.go}><Txt tight size={14} weight="semibold" color={C.black}>{children}</Txt></View>;
 
-const styles = StyleSheet.create({
-  card: { borderRadius: 18, backgroundColor: C.card },
+const styles = themed(() => ({
+  card: { borderRadius: 18, backgroundColor: C.card, ...EDGE },
   tall: { padding: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, padding: 10 },
   answers: { flexDirection: 'row', gap: 6, marginTop: 12 },
   answer: { height: 44, borderRadius: 14, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  go: { height: 44, borderRadius: 14, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: C.purple },
-});
+  go: { height: 44, borderRadius: 14, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: C.purple, ...EDGE },
+}));

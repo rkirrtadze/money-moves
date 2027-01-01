@@ -10,7 +10,7 @@ import { Fade } from './Fade';
 import { Chip } from './Glyph';
 import { Press, Rise } from './motion';
 import { Square } from './Square';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 
 /** ქვემოთ სია ღილაკამდე რბილად ქრება: ჩანს, რომ კიდევ გრძელდება */
@@ -83,10 +83,10 @@ export function UnknownReview({ list, entries, today, top, bottom, onPick, onClo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   layer: { ...StyleSheet.absoluteFill, zIndex: 12, overflow: 'hidden', backgroundColor: C.bg },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   what: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 10, paddingBottom: 16 },
-  action: { height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  action: { ...EDGE, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, paddingBottom: 60 },
-});
+}));

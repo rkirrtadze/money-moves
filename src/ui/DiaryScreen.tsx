@@ -399,7 +399,7 @@ export function DiaryScreen() {
         {flight.flying && <Flight key={flight.flying.id} flying={flight.flying} />}
       </View>
       </Subscribed>
-      <StatusBar style="light" />
+      <StatusBar style={C.light ? 'dark' : 'light'} />
     </GestureHandlerRootView>
   );
 }

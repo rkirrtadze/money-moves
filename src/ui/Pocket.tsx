@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -7,7 +7,7 @@ import { buzzTap } from '../haptics';
 import { formatAmount } from '../money';
 import { kick, spring } from './motion';
 import { FIELD, fullness, MOUTH, notePose, notesIn, shape } from './pocketShape';
-import { C, mix } from './theme';
+import { C, mix, themed } from './theme';
 import { Txt } from './Txt';
 
 const Shape = Animated.createAnimatedComponent(Path);
@@ -194,7 +194,7 @@ function Coin({ k, away }: { k: number; away: SharedValue<number> }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   field: { pointerEvents: 'none' },
   layer: { position: 'absolute', left: 0, top: 0 },
   top: { alignItems: 'center' },
@@ -204,4 +204,4 @@ const styles = StyleSheet.create({
   tag: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
   label: { backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   sum: { flexDirection: 'row', alignItems: 'center' },
-});
+}));

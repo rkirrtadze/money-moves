@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import { faceOf } from '../faces';
 import { fullMoney } from '../money';
 import type { Expense } from '../types';
 import { Chip } from './Glyph';
 import { Rise, type ViewRef } from './motion';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Txt } from './Txt';
 import { where, type Point } from './where';
 
@@ -90,10 +90,10 @@ export function Heard({ items, left, onShown }: {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   bars: { flex: 1, height: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
   bar: { width: 4, height: 34, borderRadius: 1, backgroundColor: C.black },
-  problem: { maxWidth: 340, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 14, backgroundColor: C.ink },
-  item: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 10, paddingRight: 16, backgroundColor: C.ink },
-  more: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.ink },
-});
+  problem: { maxWidth: 340, borderRadius: 18, paddingHorizontal: 20, paddingVertical: 14, backgroundColor: C.white, ...EDGE },
+  item: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 10, paddingRight: 16, backgroundColor: C.white, ...EDGE },
+  more: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.white, ...EDGE },
+}));

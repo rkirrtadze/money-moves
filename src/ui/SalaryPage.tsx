@@ -12,7 +12,7 @@ import { OUT, Rise } from './motion';
 import { Pocket } from './Pocket';
 import { Label } from './Smile';
 import { Hero, Part, Space, type Stage } from './Space';
-import { C } from './theme';
+import { C, EDGE, themed } from './theme';
 import { Total } from './Total';
 import { Txt } from './Txt';
 import type { Rect } from './where';
@@ -92,12 +92,12 @@ function Hatch({ width }: { width: number }) {
   return <Svg width={width} height={22} style={StyleSheet.absoluteFill}><Path d={lines} stroke={C.inner} strokeWidth={8} /></Svg>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => ({
   center: { alignItems: 'center' },
-  answer: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 64, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: 18, backgroundColor: C.card },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 64, paddingVertical: 10, paddingLeft: 10, paddingRight: 14, borderRadius: 18, backgroundColor: C.card, ...EDGE },
   ends: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
   until: { position: 'absolute', top: 0, width: 80, marginLeft: -40, alignItems: 'center' },
-  track: { flex: 1, borderRadius: 11, overflow: 'hidden', backgroundColor: '#1A1A1A' },
+  track: { flex: 1, borderRadius: 11, overflow: 'hidden', backgroundColor: C.track, ...EDGE },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   cash: { textAlign: 'center', marginTop: 18 },
-});
+}));

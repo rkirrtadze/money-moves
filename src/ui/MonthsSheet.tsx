@@ -4,7 +4,7 @@ import { monthName, monthTitle } from '../dates';
 import { money } from '../money';
 import { Press, Rise } from './motion';
 import { Sheet, useSheet } from './Sheet';
-import { C } from './theme';
+import { C, EDGE } from './theme';
 import { Txt } from './Txt';
 
 /** თვის არჩევა: სვეტის სიმაღლე თვის ხარჯია. ოთხზე მეტი თვე გვერდზე სქროლავს, ბოლო თვეებიდან. */
@@ -33,7 +33,7 @@ export function MonthsSheet({ months, month, onPick, onClose }: { months: { mont
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${monthTitle(m)}, ${money(total)}`}
-                style={[styles.month, { height: 90 + (total / max) * 130, backgroundColor: on ? C.purple : C.inner }]}
+                style={[styles.month, { height: 90 + (total / max) * 130, backgroundColor: on ? C.purple : C.inner, ...EDGE }]}
               >
                 <Txt tight size={18} weight="bold" color={on ? C.black : C.ink} numberOfLines={1} adjustsFontSizeToFit>{money(Math.round(total / 100) * 100)}</Txt>
                 <Txt tight size={14} weight="medium" color={on ? C.black : C.soft} numberOfLines={1} adjustsFontSizeToFit>{monthName(m)}</Txt>

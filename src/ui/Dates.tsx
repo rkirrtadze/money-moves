@@ -2,7 +2,7 @@ import { useRef, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { addDays, dayTitle, monthName } from '../dates';
 import { Press } from './motion';
-import { C } from './theme';
+import { C, EDGE } from './theme';
 import { Txt } from './Txt';
 
 const DAYS = 31;
@@ -40,9 +40,9 @@ export function Dates({ value, today, onChange }: { value: string; today: string
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             accessibilityLabel={dayTitle(d, today)}
-            style={[styles.day, { backgroundColor: on ? C.ink : C.field }]}
+            style={[styles.day, { backgroundColor: on ? C.ink : C.field, ...EDGE }]}
           >
-            <Txt size={14} weight="medium" color={on ? C.black : C.ink}>{label(d)}</Txt>
+            <Txt size={14} weight="medium" color={on ? C.onInk : C.ink}>{label(d)}</Txt>
           </Press>
         );
       })}

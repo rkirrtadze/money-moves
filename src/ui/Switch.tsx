@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Period } from '../recurring';
 import type { Currency } from '../types';
 import { Highlight, Press, useBoxes } from './motion';
-import { C } from './theme';
+import { C, EDGE } from './theme';
 import { Txt } from './Txt';
 
 type Option<T> = { value: T; label: string; /** ეკრანის წამკითხველისთვის, თუ სხვაა */ name?: string };
@@ -17,7 +17,7 @@ function Switch<T>({ options, value, name, on = C.ink, tile = C.field, wide, siz
   const at = options.findIndex((o) => o.value === value);
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={name} style={styles.row}>
-      {boxes.map((b, i) => b && <View key={options[i]?.label ?? i} style={[styles.tile, { left: b.x, width: b.width, backgroundColor: tile }]} />)}
+      {boxes.map((b, i) => b && <View key={options[i]?.label ?? i} style={[styles.tile, { left: b.x, width: b.width, backgroundColor: tile, ...EDGE }]} />)}
       <Highlight box={boxes[at] ?? null} color={on} />
       {options.map((o, i) => (
         <Press
@@ -29,7 +29,7 @@ function Switch<T>({ options, value, name, on = C.ink, tile = C.field, wide, siz
           accessibilityState={{ checked: i === at }}
           style={[styles.option, wide ? { flex: 1 } : { paddingHorizontal: pad, minWidth: 44 }]}
         >
-          <Txt tight size={size} weight="semibold" color={i === at ? C.black : C.ink}>{o.label}</Txt>
+          <Txt tight size={size} weight="semibold" color={i === at ? (on === C.ink ? C.onInk : C.black) : C.ink}>{o.label}</Txt>
         </Press>
       ))}
     </View>
