@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import { Keyboard } from 'react-native';
-import { readArrived } from '../arrived';
+import { readArrived, readOld } from '../arrived';
 import { addDays, toISO } from '../dates';
 import * as db from '../db';
 import { askNames } from '../ask';
 import { buzzDone, buzzTap } from '../haptics';
 import { isSmsId, newId } from '../id';
 import type { Arrived } from '../inbox';
-import { addedLine, loanLine, moreLike, ownLine, refundLine, smsLines } from '../messages';
+import { addedLine, loanLine, moreLike, oldLines, ownLine, refundLine, smsLines } from '../messages';
 import { money, toLari } from '../money';
 import { nameless, pairOwn } from '../own';
 import { categoryLabel, nameKey } from '../parser/categories';
@@ -177,6 +177,17 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     if (lines.length) reportSms(list, own.fresh, lines, [...own.undo, ...back.undo, ...debts.undo]);
   };
 
+  /** ხელით ჩატვირთული ძველი SMS-ები: ემატება მხოლოდ ის, რაც დღიურს აკლდა */
+  const addOld = (old: Arrived[], files?: string[]) => {
+    const { items, loans, skipped, seen } = readOld(old, knownIds(), store.learned, ownNames());
+    const debts = remember(loans);
+    const own = sortOwn(items, skipped);
+    const list = recordSms(own.fresh, files);
+    const back = takeBack(own.skipped);
+    const more = [...own.lines, ...debts.lines, ...back.lines];
+    reportSms(list, own.fresh, [...oldLines(list, seen, back.skipped, more.length), ...more], [...own.undo, ...back.undo, ...debts.undo]);
+  };
+
   const record = (items: Parsed[], leftover: string[] = []): Expense[] => {
     const created = Date.now();
     const list = items.map((p, i): Expense => ({
@@ -257,5 +268,5 @@ export function useEntries({ store, rates, toast, apiKey, onMonth, onEdit, onAdd
     toast.show([`წაიშალა: ${e.name} ${money(e.amount)}`], [{ label: 'დაბრუნება', run: back }]);
   };
 
-  return { add, addForm, addSms, addArrived, save, del };
+  return { add, addForm, addSms, addArrived, addOld, save, del };
 }

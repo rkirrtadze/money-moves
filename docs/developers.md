@@ -90,6 +90,7 @@ Expo Go can't take messages from Shortcuts; the installed app can. The **iPhone 
 1. Run the workflow (**Actions** → **iPhone app** → **Run workflow**) and download the `MoneyMoves-ipa` artifact.
 2. Install the file with [Sideloadly](https://sideloadly.io) and your own Apple ID. A free Apple ID signs an app for 7 days; Sideloadly can renew it.
 3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and press **Shortcut-ის დაყენება**. The app makes the shortcut, with its automation, and hands it to Shortcuts; add it there and turn it on once.
+4. For older messages press **ჩამტვირთავის დაყენება** on the same page, add that shortcut too, then press **SMS-ების ჩატვირთვა**.
 
 > iPhones only accept signed shortcuts, and signing needs a Mac, so the app sends the shortcut to [Shortcuty](https://github.com/Shortcuty/Signing-Server-API-Documentation) to be signed. It contains the app's name, bundle identifier and Apple team identifier, never messages or entries.
 
@@ -140,6 +141,8 @@ flowchart LR
     F -->|"when the app opens"| Q["SMS parser"]
     Q --> D[("SQLite")]
 ```
+
+**Old and missed messages** come the same way, all at once. A second shortcut, `MoneyMoves-SMS`, is started by hand from Settings: it reads the messages of the last 3 months (iOS 27's *Find Message*), keeps the ones that name money and hands them over as one text with the time of each. The app adds only what the diary lacks. If the bank wrote but the automation didn't deliver, or nothing has come for 3 days, the home page says so.
 
 In Expo Go, copy the messages and paste them together.
 

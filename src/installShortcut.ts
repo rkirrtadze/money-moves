@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
-import { Share } from 'react-native';
-import { buildShortcut, readIdentity, type AppIdentity } from './shortcut';
+import { Linking, Share } from 'react-native';
+import { buildHistoryShortcut, buildShortcut, readIdentity, type AppIdentity } from './shortcut';
 
 /** iPhone მხოლოდ ხელმოწერილ Shortcut-ს იღებს; ხელმოწერა Mac-ს სჭირდება, ამიტომ ამ სერვისს ვთხოვთ. SMS-ები და ჩანაწერები მას არ ეგზავნება. */
 const SIGNER = 'https://sign.shortcuty.app/api/v1/sign';
@@ -17,16 +17,26 @@ export function appIdentity(): AppIdentity | null {
   }
 }
 
+/** ძველი SMS-ების Shortcut ამ სახელით ეშვება; სახელს iPhone ფაილიდან იღებს */
+const HISTORY = 'MoneyMoves-SMS';
+
 /** აწყობს Shortcut-ს ამ აპისთვის და გაზიარების ფანჯარას ხსნის, საიდანაც ის Shortcuts-ში გადადის */
-export async function installShortcut(app: AppIdentity): Promise<void> {
+export const installShortcut = (app: AppIdentity): Promise<void> => hand('MoneyMoves', buildShortcut(app));
+export const installHistory = (app: AppIdentity): Promise<void> => hand(HISTORY, buildHistoryShortcut(app));
+
+/** გახსნის Shortcuts-ს და უშვებს; დასრულებისას iPhone აპში თავისით აბრუნებს */
+export const runHistory = (): Promise<void> =>
+  Linking.openURL(`shortcuts://x-callback-url/run-shortcut?name=${HISTORY}&x-success=${encodeURIComponent('moneymoves://')}`);
+
+async function hand(name: string, shortcut: string): Promise<void> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 45_000);
-  const file = new File(Paths.cache, 'MoneyMoves.shortcut');
+  const file = new File(Paths.cache, `${name}.shortcut`);
   try {
     const res = await fetch(SIGNER, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': file.name },
-      body: buildShortcut(app),
+      body: shortcut,
       signal: stop.signal,
     });
     if (!res.ok) throw new Error(`signer ${res.status}`);

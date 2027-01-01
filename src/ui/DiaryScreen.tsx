@@ -16,13 +16,14 @@ import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useVoice } from '../hooks/useVoice';
 import { carMonth } from '../car';
+import { newestBank, readHistory, smsTrouble } from '../history';
 import { loadKey } from '../key';
 import { decisionFor, dueThisMonth, keyFor, recurringMonth, type Period, type Recurring } from '../recurring';
 import { salaryNow } from '../salary';
 import { aboutEnd, forecast } from '../stats';
 import { monthSummary, monthTotals } from '../summary';
 import type { Expense } from '../types';
-import { TwinCard, UnknownCard } from './AskCard';
+import { SmsCard, TwinCard, UnknownCard } from './AskCard';
 import { CarPage } from './CarPage';
 import { ChangesPage } from './ChangesPage';
 import { Dock, dockTop } from './Dock';
@@ -109,12 +110,24 @@ export function DiaryScreen() {
     onAdded: (list) => { flight.hold(list); changeTab('list'); },
   });
   const [lastSms, setLastSms] = useState(db.loadLastSms);
+  const [history, setHistory] = useState(db.loadHistory);
   useSmsInbox((list, files) => {
-    const { at } = list[list.length - 1];
-    db.saveLastSms(at);
-    setLastSms(at);
-    entries.addArrived(list, files);
+    const fresh = list.filter((sms) => readHistory(sms.text) === null);
+    if (fresh.length) {
+      const { at } = fresh[fresh.length - 1];
+      db.saveLastSms(at);
+      setLastSms(at);
+      entries.addArrived(fresh, files);
+    }
+    if (fresh.length === list.length) return;
+    // ძველებიდან მხოლოდ ის ემატება, რაც აკლია, ამიტომ ახლები პირველი იწერება
+    const old = list.flatMap((sms) => readHistory(sms.text) ?? []);
+    const load = { at: list[list.length - 1].at, newest: newestBank(old) };
+    db.saveHistory(load);
+    setHistory(load);
+    entries.addOld(old, files);
   });
+  const trouble = month === today.slice(0, 7) ? smsTrouble(lastSms, history, today) : null;
 
   const { waiting } = flight;
   // სანამ ახალი ხარჯის ნიშანი მოფრინავს, ღიმილი, ხელფასი და მანქანა ელოდება და მის დაშვებაზე ერთად რეაგირებს
@@ -210,8 +223,9 @@ export function DiaryScreen() {
   const unknownTotal = unknown.reduce((n, e) => n + e.amount, 0);
   const regular = month === today.slice(0, 7) && (recurring.suggestions.length > 0 || recurring.list.length > 0);
   const showSalary = salary !== null && month === today.slice(0, 7);
-  const cards = pair || unknown.length > 1 || regular || showSalary || car ? (
+  const cards = trouble || pair || unknown.length > 1 || regular || showSalary || car ? (
     <>
+      {trouble && <SmsCard trouble={trouble} onOpen={() => { hideToast(); setOpen({ name: 'settings', page: 'sms' }); }} />}
       {(showSalary || car) && (
         <Tiles>
           {showSalary && <SalaryTile salary={salary} today={today} half={!!car} away={space?.name === 'salary'} left={stage.left} onOpen={(from) => setSpace({ name: 'salary', from })} />}
@@ -392,6 +406,8 @@ export function DiaryScreen() {
             apiKey={apiKey}
             today={today}
             lastSms={lastSms}
+            history={history}
+            missed={trouble?.kind === 'missed'}
             onKey={setApiKey}
             onClose={closeOpen}
           />

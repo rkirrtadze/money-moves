@@ -1,3 +1,4 @@
+import type { HistoryLoad } from './history';
 import type { OwnMove, OwnNames } from './own';
 import type { Decision } from './recurring';
 import type { Cash, Expense, Learned, Loan, Rates } from './types';
@@ -49,6 +50,9 @@ export const saveOwnMoves = (list: OwnMove[]): void => write('ownMoves', list);
 
 export const loadLastSms = (): number | null => read<number | null>('lastSms', null);
 export const saveLastSms = (at: number): void => write('lastSms', at);
+
+export const loadHistory = (): HistoryLoad | null => read<HistoryLoad | null>('history', null);
+export const saveHistory = (load: HistoryLoad): void => write('history', load);
 
 export const loadCash = (): Cash[] => read<Cash[]>('cash', []);
 export const saveCash = (list: Cash[]): void => write('cash', list);

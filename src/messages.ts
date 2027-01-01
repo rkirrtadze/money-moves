@@ -18,6 +18,13 @@ export const refundLine = (refund: Refund, before: Expense, after: Expense | nul
 /** უკვე ჩაწერილი, რომელიც მეორე ბანკის SMS-ით შენივე ფული აღმოჩნდა */
 export const ownLine = (e: Expense): string => `${fullMoney(e)} შენივე ფულია, ${isIncome(e) ? 'შემოსავლიდან' : 'ხარჯიდან'} ამოვიღე`;
 
+/** ძველი SMS-ების ჩატვირთვა. რაც ჩვეულებრივ არ იწერება, აქ არ ჩამოვთვლით: სამ თვეში ასეთი ბევრია. */
+export function oldLines(added: Expense[], seen: number, skipped: SmsResult['skipped'], other: number): string[] {
+  const lost = skipped.filter((s) => s.reason === 'unknown' || s.reason === 'currency');
+  if (added.length || other) return smsLines(added, seen, lost);
+  return [seen ? `ახალი არაფერია: ${seen} SMS უკვე ჩაწერილი იყო` : 'ბანკის SMS-ები ვერ ვიპოვე', ...(lost.length ? [skippedLine(lost)] : [])];
+}
+
 /** იმავე სახელის სხვა ჩანაწერები ძველ კატეგორიაში დარჩა */
 export const moreLike = (e: Expense, n: number): string => `„${e.name}“ კიდევ ${n > 1 ? `${n}-ჯერ` : 'ერთხელ'} წერია. იქაც „${categoryLabel(e.category)}“ იყოს?`;
 
