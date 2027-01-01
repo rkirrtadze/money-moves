@@ -24,8 +24,9 @@ export function readHistory(text: string): Arrived[] | null {
     .sort((a, b) => a.at - b.at);
 }
 
-/** at — როდის ჩაიტვირთა; newest — ჩატვირთულებში ბანკის ბოლო SMS როდის მოვიდა */
-export type HistoryLoad = { at: number; newest: number | null };
+/** at — როდის ჩაიტვირთა; newest — ჩატვირთულებში ბანკის ბოლო SMS როდის მოვიდა; added — რამდენი დაემატა დღიურს */
+export type HistoryLoad = { at: number; newest: number | null; added?: number };
+export type SmsTrouble = ReturnType<typeof smsTrouble>;
 
 export const newestBank = (list: Arrived[]): number | null =>
   list.reduce<number | null>((last, sms) => (looksLikeBankSms(sms.text) ? Math.max(last ?? 0, sms.at) : last), null);
@@ -36,10 +37,11 @@ const QUIET_DAYS = 3;
 /**
  * რატომ შეიძლება აკლდეს დღიურს SMS-ები. missed — ბანკმა მოგვწერა, Shortcut-მა კი აპს არ გადასცა;
  * quiet — რამდენიმე დღეა არაფერი მოსულა, და არ ვიცით, ბანკი დუმს თუ Shortcut.
+ * setup — როდის ჩართეს თავიდან: მანამდე დაკარგული აღარ ითვლება.
  */
-export function smsTrouble(lastSms: number | null, load: HistoryLoad | null, today: string): { kind: 'missed' } | { kind: 'quiet'; days: number } | null {
+export function smsTrouble(lastSms: number | null, load: HistoryLoad | null, today: string, setup: number | null = null): { kind: 'missed' } | { kind: 'quiet'; days: number } | null {
   if (lastSms === null) return null;
-  if (load?.newest && load.newest > lastSms + LATE) return { kind: 'missed' };
-  const days = daysBetween(toISO(new Date(Math.max(lastSms, load?.at ?? 0))), today);
+  if (load?.newest && load.newest > Math.max(lastSms, setup ?? 0) + LATE) return { kind: 'missed' };
+  const days = daysBetween(toISO(new Date(Math.max(lastSms, load?.at ?? 0, setup ?? 0))), today);
   return days >= QUIET_DAYS ? { kind: 'quiet', days } : null;
 }

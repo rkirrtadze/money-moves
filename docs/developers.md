@@ -31,7 +31,7 @@ One phone app with no account and no server of its own. The interface is in Geor
 - **Car road**: everything spent on the car this month (fuel, service, car wash, parking, insurance) is a road with a roadside board for each payment. Drag it and the car drives there and acts it out, taking petrol or a wash; a new bank SMS adds a board and the car drives to it. It only shows what is already in the diary, and there is no card in a month without car spending.
 - **Recurring payments**: the app notices what repeats (internet, gym, subscriptions), asks once about each, then shows what is still to be charged this month, what is paid, what got pricier and what stopped. Any entry can also be marked by hand.
 - **Loans**: the bank's reminder before a loan payment puts the loan among the recurring payments by itself, with its date and amount. It isn't spending until the money is charged. If neither a reminder nor a payment comes the next month, the loan leaves the list.
-- **Own transfers don't count**: money moved between your own accounts is recognised by your name (Georgian and Latin spelling, both entered in Settings). The other bank's message, which often has no name in it, is matched by amount and day even if it comes later or was already saved.
+- **Own transfers don't count**: money moved between your own accounts is recognised by your name. The app finds it in paired transfers and asks "is this you?"; typed by hand, the Latin spelling is filled in and can be corrected. Once the name is known, own transfers already in the diary are taken out too. The other bank's message, which often has no name in it, is matched by amount and day even if it comes later or was already saved.
 - **A home screen that smiles**: the salary is the whole arc and spending fills it with a colour per category, up to the flag. The more is spent, the flatter the smile. The eyes follow what you pick, and a new entry flies into its own colour.
 - **Dark and light**, following the phone's setting: `paint()` in `src/ui/theme.ts` repaints the one shared theme object, styles are built with `themed()`, and the root is remounted. A change is taken only while the app is open. Motion is calmer when Reduce Motion is on.
 
@@ -89,8 +89,8 @@ Expo Go can't take messages from Shortcuts; the installed app can. The **iPhone 
 
 1. Run the workflow (**Actions** → **iPhone app** → **Run workflow**) and download the `MoneyMoves-ipa` artifact.
 2. Install the file with [Sideloadly](https://sideloadly.io) and your own Apple ID. A free Apple ID signs an app for 7 days; Sideloadly can renew it.
-3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and press **Shortcut-ის დაყენება**. The app makes the shortcut, with its automation, and hands it to Shortcuts; add it there and turn it on once.
-4. For older messages press **ჩამტვირთავის დაყენება** on the same page, add that shortcut too, then press **SMS-ების ჩატვირთვა**.
+3. In the app open **პარამეტრები** (Settings) → **ბანკის SMS-ები** and press **ჩართვა**. The app makes the shortcut, with its automation, hands it to Shortcuts and shows, one step per screen, what to turn on there.
+4. The fourth step offers older messages: add one more shortcut, then press **SMS-ების წაკითხვა**. Later the same is under **რომელიმე ხარჯი არ ჩანს?**.
 
 > iPhones only accept signed shortcuts, and signing needs a Mac, so the app sends the shortcut to [Shortcuty](https://github.com/Shortcuty/Signing-Server-API-Documentation) to be signed. It contains the app's name, bundle identifier and Apple team identifier, never messages or entries.
 

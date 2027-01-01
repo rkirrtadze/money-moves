@@ -60,8 +60,8 @@ export function SmsCard({ trouble, onOpen }: { trouble: NonNullable<ReturnType<t
     <Press onPress={onOpen} to={0.98} accessibilityRole="button" style={[styles.card, styles.row]}>
       <Chip mark="sms" color={C.cyan} />
       <View style={{ flex: 1 }}>
-        <Txt weight="semibold">{missed ? 'SMS-ები თავისით აღარ მოდის' : `${trouble.days} დღეა, SMS არ მოსულა`}</Txt>
-        <Txt size={13} color={C.soft}>{missed ? 'Shortcut თავიდან დააყენე' : 'ნახე, რამე ხომ არ აკლია'}</Txt>
+        <Txt weight="semibold">{missed ? 'SMS-ები აღარ მოდის' : `${trouble.days} დღეა, SMS არ მოსულა`}</Txt>
+        <Txt size={13} color={C.soft}>{missed ? 'თავიდან ჩართე' : 'შევამოწმოთ, რამე ხომ არ გამოგვრჩა'}</Txt>
       </View>
       <Go>ნახვა</Go>
     </Press>

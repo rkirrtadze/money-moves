@@ -101,6 +101,10 @@ export const saveOwnMoves = (list: OwnMove[]): void => saveSetting('ownMoves', J
 export const loadLastSms = (): number | null => Number(loadSetting('lastSms')) || null;
 export const saveLastSms = (at: number): void => saveSetting('lastSms', String(at));
 
+/** როდის ჩართეს SMS-ების მიღება ბოლოს, მილიწამებში */
+export const loadSmsSetup = (): number | null => Number(loadSetting('smsSetup')) || null;
+export const saveSmsSetup = (at: number): void => saveSetting('smsSetup', String(at));
+
 /** როდის ჩაიტვირთა ძველი SMS-ები ბოლოს */
 export const loadHistory = (): HistoryLoad | null => JSON.parse(loadSetting('history') ?? 'null');
 export const saveHistory = (load: HistoryLoad): void => saveSetting('history', JSON.stringify(load));

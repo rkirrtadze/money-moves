@@ -51,6 +51,9 @@ export const saveOwnMoves = (list: OwnMove[]): void => write('ownMoves', list);
 export const loadLastSms = (): number | null => read<number | null>('lastSms', null);
 export const saveLastSms = (at: number): void => write('lastSms', at);
 
+export const loadSmsSetup = (): number | null => read<number | null>('smsSetup', null);
+export const saveSmsSetup = (at: number): void => write('smsSetup', at);
+
 export const loadHistory = (): HistoryLoad | null => read<HistoryLoad | null>('history', null);
 export const saveHistory = (load: HistoryLoad): void => write('history', load);
 
